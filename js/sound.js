@@ -25,6 +25,10 @@
     if (ctx) return ctx;
     const AC = global.AudioContext || global.webkitAudioContext;
     ctx = new AC({ latencyHint: 'interactive' });
+    const mine = ctx;
+    ctx.onstatechange = function () {
+      if (mine === ctx && mine.state !== 'running' && mine.state !== 'suspended') stale = true; // 'interrupted' など
+    };
     out = ctx.createGain();
     out.gain.value = 0.9;
     // 音割れ防止だけが目的。強くかけると、ドンが鳴った瞬間にカッや音楽が引っこんでしまう。
@@ -104,9 +108,14 @@
    * - 無音を一瞬鳴らすことで、古い iOS でも音の出口が開く。
    */
   function unlock() {
+    // アプリを離れて戻ってきたあとは、音の出口を作り直す。
+    // iPhone では、戻ったあと「動いている」と表示されるのに音だけ出ない、という状態になることがあるため。
+    if (stale && ctx) rebuild();
+    stale = false;
     ensure();
     try {
       if (navigator.audioSession) navigator.audioSession.type = 'playback';
+      else if (IS_IOS) keepAwake(); // 古い iOS 向け：消音スイッチが入っていても鳴るようにする
     } catch (e) {
       /* 対応していない端末 */
     }
@@ -121,10 +130,61 @@
     }
   }
 
+  /* ---- アプリを離れて戻ったときの手当て ---- */
+
+  let stale = false; // true なら、次にさわったとき音の出口を作り直す
+  const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let silentEl = null;
+
+  /** 音の出口（AudioContext）を新しく作り直す。読みこみ済みの音源はそのまま使える。 */
+  function rebuild() {
+    const old = ctx;
+    ctx = null;
+    out = null;
+    bgmNode = null;
+    try {
+      if (old) old.close();
+    } catch (e) {
+      /* すでに閉じている */
+    }
+    ensure();
+  }
+
+  /**
+   * 無音をくり返し流しておく。古い iOS では、これが鳴っている間は
+   * 消音スイッチが入っていてもウェブの音が出る。
+   */
+  function keepAwake() {
+    if (!silentEl) {
+      const rate = 8000;
+      const n = rate / 2;
+      const buf = new ArrayBuffer(44 + n);
+      const v = new DataView(buf);
+      const str = function (o, t) { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+      str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVEfmt ');
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+      str(36, 'data'); v.setUint32(40, n, true);
+      for (let i = 0; i < n; i++) v.setUint8(44 + i, 128); // 8bit の無音
+      silentEl = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
+      silentEl.loop = true;
+      silentEl.setAttribute('playsinline', '');
+    }
+    const p = silentEl.play();
+    if (p && p.catch) p.catch(function () { /* 鳴らせなくても続ける */ });
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stale = true;
+  });
+  global.addEventListener('pagehide', function () { stale = true; });
+  global.addEventListener('pageshow', function (e) { if (e.persisted) stale = true; });
+
   // どこをさわっても音が出る状態に戻す（電話や別アプリから戻ったあと、音が止まったままになるのを防ぐ）
   ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (ev) {
     document.addEventListener(ev, function () {
-      if (!ctx || ctx.state !== 'running') unlock();
+      if (!ctx || ctx.state !== 'running' || stale) unlock();
     }, true);
   });
 
@@ -361,6 +421,8 @@
     init: init,
     ready: ready,
     state: state,
+    /** 次にさわったとき、音の出口を作り直させる（音が出なくなったときの手当て）。 */
+    refresh: function () { stale = true; },
     now: now,
     latency: latency,
     don: don,

@@ -20,6 +20,9 @@
     <p>たたいて、おぼえて、けいさんして。あたまの体操。<br>気になるものから、ためしてみてください。</p>
   </header>
 
+  <p style="margin:0 0 4px"><button type="button" class="secondary" id="soundtest" style="font-size:18px;padding:10px">🔊 音が出るか ためす</button></p>
+  <p class="hint" id="soundhint" style="text-align:left;margin-bottom:6px">音が出ないときは、ここをおしてください。それでも出なければ、音量と、iPhone は本体の横の消音スイッチをたしかめてね。</p>
+
   <div id="cards"></div>
 
   <h2 class="section-title">あそんだら、感想をきかせてね</h2>
@@ -47,6 +50,7 @@
   </details>
 </div>
 
+<script src="js/sound.js"></script>
 <script src="js/games-list.js"></script>
 <script src="js/pwa.js"></script>
 <script>
@@ -67,6 +71,19 @@
       return '<div>🏆 ' + LABEL[k] + '：' + mine[k].text + '</div>';
     }).join('') + '</div>';
   }
+
+  // 音をためす：音の出口を作り直してから鳴らすので、「途中から出なくなった」ときの手当てにもなる
+  document.getElementById('soundtest').addEventListener('click', function () {
+    const b = this;
+    window.Sound.refresh();
+    window.Sound.init();
+    b.textContent = '🔊 じゅんび中…';
+    window.Sound.ready(5000).then(function () {
+      window.Sound.don();
+      setTimeout(function () { window.Sound.ka(); }, 350);
+      b.textContent = '🔊 ドン・カッと聞こえた？（もういちど）';
+    });
+  });
 
   const root = document.getElementById('cards');
   window.GAME_CATS.forEach(function (cat) {
