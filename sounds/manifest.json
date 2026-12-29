@@ -1,7 +1,13 @@
 {
   "samples": {
-    "don": "don.wav",
-    "ka": "ka.wav",
+    "don": {
+      "file": "don.wav",
+      "pan": -0.35
+    },
+    "ka": {
+      "file": "ka.wav",
+      "pan": 0.35
+    },
     "tick": "tick.wav",
     "tickAccent": "tickAccent.wav",
     "pop": "pop.wav",
@@ -15,21 +21,24 @@
       "bpm": 72,
       "offset": 0.0,
       "volume": 0.55,
-      "loop": false
+      "loop": false,
+      "firstSound": 0.0001
     },
     "normal": {
       "file": "bgm_normal.m4a",
       "bpm": 92,
       "offset": 0.0,
       "volume": 0.55,
-      "loop": false
+      "loop": false,
+      "firstSound": 0.0001
     },
     "fast": {
       "file": "bgm_fast.m4a",
       "bpm": 112,
       "offset": 0.0,
       "volume": 0.55,
-      "loop": false
+      "loop": false,
+      "firstSound": 0.0001
     }
   }
 }

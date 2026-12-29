@@ -19,7 +19,8 @@
 (function () {
   'use strict';
 
-  const ROUND = 8;   // 1回＝8拍（前半4拍：きく／後半4拍：まねする）
+  const ROUND = 12;  // 1回＝12拍（4拍：きく → 4拍：まねする → 4拍：ひとやすみ）
+                     // ひとやすみの間に結果の音を鳴らすので、次のお手本の最初の音と重ならない
   const HALF = 4;
   const MATCH = 0.2; // まねの判定の幅（秒）
 
@@ -54,7 +55,7 @@
     rules: [
       '「<b>きいてね</b>」のあいだは、お手本を聞いておぼえる。',
       '「<b>まねして！</b>」になったら、同じリズムでたたく。',
-      '「ドン」と「カッ」の順番もおぼえてね。だんだん長くなります。',
+      '「ドン」と「カッ」の順番もおぼえてね。1回ごとに「ひとやすみ」が入ります。',
     ],
     beats: 64,
     backing: 'light',
@@ -64,7 +65,7 @@
       const cells = new Array(9).join('<div class="cell"></div>');
       stage.innerHTML =
         '<div class="phase" id="ph">👂 きいてね</div>' +
-        '<div class="hud"><b id="rn">1</b> / ' + (api.total / ROUND) + ' 回目</div>' +
+        '<div class="hud"><b id="rn">1</b> / ' + Math.floor(api.total / ROUND) + ' 回目</div>' +
         '<div class="tl-wrap">' +
         '<div class="tl-label">お手本</div>' +
         '<div class="tl-box">' +
@@ -87,11 +88,13 @@
 
       const offset = api.speed === 'fast' ? 2 : api.speed === 'normal' ? 1 : 0;
       st.rounds = [];
-      for (let r = 0; r < api.total / ROUND; r++) {
-        st.rounds.push({ notes: makePattern(r + offset), final: false });
+      const count = Math.floor(api.total / ROUND);
+      for (let r = 0; r < count; r++) {
+        // 回数が少ないぶん、1回ごとにしっかり難しくしていく
+        st.rounds.push({ notes: makePattern(Math.round(r * 1.6) + offset), final: false });
       }
       st.cur = -1;
-      st.echo = null;
+      st.phase = null;
       st.perfectRounds = 0;
 
       function mark(cell, lane, extra) {
@@ -169,26 +172,31 @@
       const bb = Math.max(0, b);
       const r = Math.min(st.rounds.length - 1, Math.floor(bb / ROUND));
       const inR = bb - r * ROUND;
-      const echo = inR >= HALF;
+      const last = r === st.rounds.length - 1;
+      const phase = inR < HALF ? 'listen' : inR < HALF * 2 ? 'echo' : inR < ROUND - 1.5 || last ? 'rest' : 'ready';
 
       if (r !== st.cur) {
         st.finalize(st.cur);
         st.cur = r;
-        st.echo = null;
+        st.phase = null;
         st.rnEl.textContent = r + 1;
         st.demoCells.concat(st.mineCells).forEach(function (c) { c.innerHTML = ''; });
       }
 
-      if (echo !== st.echo) {
-        st.echo = echo;
-        st.phEl.textContent = echo ? '🥁 まねして！' : '👂 きいてね';
+      if (phase !== st.phase) {
+        st.phase = phase;
+        const echo = phase === 'echo';
+        st.phEl.textContent = { listen: '👂 きいてね', echo: '🥁 まねして！', rest: last ? '🍵 おつかれさま' : '🍵 ひとやすみ', ready: '👂 つぎ、いくよ' }[phase];
         st.phEl.classList.toggle('echo', echo);
         st.demoEl.classList.toggle('hide', echo && !st.hint);
         st.demoEl.classList.toggle('faint', echo && st.hint);
+        st.headEl.style.display = phase === 'listen' || echo ? '' : 'none';
+        // まねし終わったら、すぐ結果を出す（ひとやすみの小節の頭）
+        if (phase === 'rest') st.finalize(r);
       }
 
       // お手本の音に合わせて、しるしを出し、ボタンを光らせる
-      if (!echo && b >= 0) {
+      if (phase === 'listen' && b >= 0) {
         st.rounds[r].notes.forEach(function (n) {
           if (n.shown || n.pos > inR) return;
           n.shown = true;

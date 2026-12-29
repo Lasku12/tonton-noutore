@@ -16,6 +16,7 @@
   let out = null;
   let noise = null;
   let manifest = { samples: {}, bgm: {} };
+  const sampleCfg = {}; // 音ごとの音量と左右の位置
   const buffers = {};
   let bgmNode = null;
   let loading = null;
@@ -26,7 +27,13 @@
     ctx = new AC({ latencyHint: 'interactive' });
     out = ctx.createGain();
     out.gain.value = 0.9;
+    // 音割れ防止だけが目的。強くかけると、ドンが鳴った瞬間にカッや音楽が引っこんでしまう。
     const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -6;
+    comp.knee.value = 6;
+    comp.ratio.value = 4;
+    comp.attack.value = 0.002;
+    comp.release.value = 0.08;
     out.connect(comp);
     comp.connect(ctx.destination);
 
@@ -48,8 +55,21 @@
       .then(function (ab) {
         return new Promise(function (res, rej) { ctx.decodeAudioData(ab, res, rej); });
       })
-      .then(function (buf) { buffers[key] = buf; })
+      .then(function (buf) {
+        buf.firstSoundSec = firstSound(buf);
+        buffers[key] = buf;
+      })
       .catch(function (e) { console.warn('音源を読みこめませんでした:', key, e); });
+  }
+
+  /** 最初に音が鳴りはじめる位置（秒）。形式によって頭に付く無音を見つけるために使う。 */
+  function firstSound(buf) {
+    const d = buf.getChannelData(0);
+    let peak = 0;
+    for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; }
+    const thr = peak * 0.05;
+    for (let i = 0; i < d.length; i++) { if (Math.abs(d[i]) > thr) return i / buf.sampleRate; }
+    return 0;
   }
 
   /** ページを開いたときに音源を先読みする。 */
@@ -62,7 +82,11 @@
         manifest = { samples: m.samples || {}, bgm: m.bgm || {} };
         const jobs = [];
         Object.keys(manifest.samples).forEach(function (k) {
-          jobs.push(loadOne(k, manifest.samples[k]));
+          // "don.wav" と書いても、{ "file": "don.wav", "volume": 0.9, "pan": -0.3 } と書いてもよい
+          const e = manifest.samples[k];
+          const cfg = typeof e === 'string' ? { file: e } : e;
+          sampleCfg[k] = cfg;
+          jobs.push(loadOne(k, cfg.file));
         });
         Object.keys(manifest.bgm).forEach(function (k) {
           jobs.push(loadOne('bgm:' + k, manifest.bgm[k].file));
@@ -101,10 +125,18 @@
     if (!buf) return false;
     const s = ctx.createBufferSource();
     s.buffer = buf;
+    const cfg = sampleCfg[name] || {};
     const g = ctx.createGain();
-    g.gain.value = vol == null ? 1 : vol;
+    g.gain.value = (vol == null ? 1 : vol) * (cfg.volume == null ? 1 : cfg.volume);
     s.connect(g);
-    g.connect(out);
+    if (cfg.pan && ctx.createStereoPanner) {
+      const p = ctx.createStereoPanner();
+      p.pan.value = cfg.pan;
+      g.connect(p);
+      p.connect(out);
+    } else {
+      g.connect(out);
+    }
     s.start(t);
     return true;
   }
@@ -162,9 +194,9 @@
 
   /* ---- 合図・効果音 ---- */
 
-  function tick(t, accent) {
+  function tick(t, accent, vol) {
     t = at(t);
-    if (sample(accent ? 'tickAccent' : 'tick', t) || (accent && sample('tick', t))) return;
+    if (sample(accent ? 'tickAccent' : 'tick', t, vol) || (accent && sample('tick', t, vol))) return;
     osc('square', accent ? 1500 : 1050, accent ? 1500 : 1050, t, 0.045, 0.16);
   }
 
@@ -204,7 +236,7 @@
    *   offset = ファイルの頭から1拍目までの秒数
    * 曲のBPMとあそびのBPMが違うときは再生速度で合わせる（音の高さも少し変わる）。
    */
-  function startBgm(speedKey, t0, bpm) {
+  function startBgm(speedKey, t0, bpm, scale) {
     stopBgm();
     const key = buffers['bgm:' + speedKey] ? speedKey : 'any';
     const buf = buffers['bgm:' + key];
@@ -217,10 +249,14 @@
     s.loopEnd = def.loopEnd || buf.duration;
     s.playbackRate.value = def.bpm ? bpm / def.bpm : 1;
     const g = ctx.createGain();
-    g.gain.value = def.volume == null ? 0.6 : def.volume;
+    g.gain.value = (def.volume == null ? 0.6 : def.volume) * (scale == null ? 1 : scale);
     s.connect(g);
     g.connect(out);
-    s.start(t0, def.offset || 0);
+    // 圧縮形式（m4a など）は、ブラウザによって頭に数十ミリ秒の無音が付くことがある。
+    // 元の音源で測った「最初の音の位置」（firstSound）との差を、その無音として読みとばす。
+    let lead = 0;
+    if (def.firstSound != null) lead = Math.max(0, Math.min(0.2, buf.firstSoundSec - def.firstSound));
+    s.start(t0, (def.offset || 0) + lead);
     bgmNode = { src: s, gain: g };
     return true;
   }

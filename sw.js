@@ -3,11 +3,12 @@
  * 「まずネットから取りに行き、だめなら保存してあるものを使う」方式なので、
  * 公開しなおせば次に開いたとき自動で新しくなる。
  */
-const CACHE = 'tonton-v2';
+const CACHE = 'tonton-v3';
 const ASSETS = [
   './',
   './index.html',
   './kansou.html',
+  './chousei.html',
   './manifest.webmanifest',
   './css/style.css',
   './js/sound.js',

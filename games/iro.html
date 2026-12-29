@@ -117,8 +117,7 @@
     schedule: function (n, t, api) {
       if (n < CYCLE || n + (CYCLE - (n % CYCLE)) > api.total) return;
       const m = n % CYCLE;
-      if (m === 0) api.sound.pop(t);
-      else if (m === 1) api.sound.tick(t, false);
+      if (m === 0) api.sound.pop(t); // 「いち・に」の音は、共通の拍の合図が鳴らす
     },
 
     frame: function (b, api) {

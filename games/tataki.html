@@ -95,6 +95,7 @@
         '<div class="pads"></div>';
 
       st.lanes = Array.prototype.slice.call(stage.querySelectorAll('.lane'));
+      st.targets = st.lanes.map(function (l) { return l.querySelector('.target'); });
       st.comboEl = stage.querySelector('#combo');
       st.notes = makeChart(api);
       st.perfect = 0;
@@ -123,6 +124,11 @@
           el.classList.add('pop');
           setTimeout(function () { el.remove(); }, 260);
         }
+        const tg = st.targets[lane];
+        tg.classList.remove('flash', 'perfect');
+        void tg.offsetWidth;
+        tg.classList.add('flash');
+        if (g === 'perfect') tg.classList.add('perfect');
         st[g]++;
         st.combo++;
         st.maxCombo = Math.max(st.maxCombo, st.combo);

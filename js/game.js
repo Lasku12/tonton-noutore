@@ -6,7 +6,8 @@
  * 定義（def）に書くもの:
  *   id, emoji, title, lead, rules[]      … 説明画面の内容
  *   beats                                … 全体の長さ（拍数。既定 64）
- *   backing                              … 'full'（既定）か 'light'
+ *   backing                              … 'full'（既定）か 'light'（音楽をひかえめにする）
+ *   guide                                … 拍の合図の音量（既定 0.3、0 で鳴らさない）
  *   build(stage, api)                    … プレイ画面の中身を作る
  *   schedule(n, t, api)                  … n拍目の音を時刻 t に予約したいときに使う（任意）
  *   frame(b, api)                        … 毎フレーム呼ばれる。b は現在の拍位置（小数）
@@ -149,7 +150,11 @@
       // 0拍目が鳴る時刻（AudioContext の時計）
       const t0 = S.now() + 0.5 + COUNT_IN * spb;
       // 録音BGMがあればそれを流す。無ければ仮の伴奏を1拍ずつ予約する。
-      const recorded = S.startBgm(sp.key, t0, sp.bpm);
+      const recorded = S.startBgm(sp.key, t0, sp.bpm, def.backing === 'light' ? 0.55 : 1);
+      // 拍ぴったりに鳴る合図。音楽の音が拍からずれていても、これを頼りにたたける。
+      const guide = def.guide == null ? 0.3 : def.guide;
+      // 「タイミング合わせ」で測った、その人・その端末のたたき遅れ（秒）。判定のときだけ差し引く。
+      const inputOffset = Number(store.get('offset', 0)) || 0;
       const keys = {};
       const me = { stopped: false, timer: 0, raf: 0, onKey: null };
       session = me;
@@ -202,7 +207,8 @@
             if (me.stopped) return;
             b.classList.add('hit');
             setTimeout(function () { b.classList.remove('hit'); }, 90);
-            opts.onHit(api.time());
+            if (navigator.vibrate) navigator.vibrate(8); // 対応する端末では指先に小さく返す
+            opts.onHit(api.time() - inputOffset);
           };
           b.addEventListener('pointerdown', fire);
           b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -236,6 +242,7 @@
           const t = t0 + next * spb;
           if (next < 0) S.tick(t, next === -COUNT_IN);
           else if (!recorded) S.backing(next, t, spb, def.backing || 'full');
+          if (next >= 0 && guide > 0) S.tick(t, next % 4 === 0, guide);
           if (def.schedule) def.schedule(next, t, api);
           next++;
         }

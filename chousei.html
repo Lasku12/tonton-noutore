@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#e8590c">
+<title>タイミング合わせ｜トントン脳トレ</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .cal-dots { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+  .cal-dots i { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid var(--line); }
+  .cal-dots i.wait { border-style: dashed; }
+  .cal-dots i.now { background: var(--a); border-color: var(--a); transform: scale(1.3); }
+  .cal-dots i.hit { background: var(--ok); border-color: var(--ok); }
+  .cal-msg { font-size: 22px; font-weight: 800; text-align: center; min-height: 2.6em; margin: 6px 0; }
+  .cal-result { background: #fff; border: 2px solid var(--line); border-radius: var(--r); padding: 14px 16px; }
+</style>
+</head>
+<body style="user-select:none;-webkit-user-select:none">
+<div class="wrap">
+  <p><a class="back" href="index.html">‹ もどる</a></p>
+  <header class="hero">
+    <h1>タイミング合わせ</h1>
+    <p>スマホやイヤホンによって、たたいてから音が出るまでの時間がちがいます。
+    ここで一度たたいておくと、あなたの機械に合わせて「ぴったり」の判定をなおします。</p>
+  </header>
+
+  <ol class="rules">
+    <li>「カッ・カッ・カッ…」と同じ間かくで音が鳴ります。</li>
+    <li>はじめの4回は聞くだけ。5回目から、音にぴったり合わせて下のボタンをたたく。</li>
+    <li>12回たたいたら、おわりです。</li>
+  </ol>
+
+  <div class="cal-dots" id="dots"></div>
+  <div class="cal-msg" id="msg">「はじめる」をおしてね</div>
+
+  <div class="pads"><button type="button" class="pad l" id="pad" disabled style="opacity:.5">
+    <span class="pad-label">トン</span><span class="pad-sub">音に合わせて</span></button></div>
+
+  <p style="margin-top:14px"><button type="button" class="primary" id="go">▶ はじめる</button></p>
+
+  <div class="cal-result" id="result">
+    <b>いまの設定：</b><span id="cur"></span>
+    <p style="margin:8px 0 0"><button type="button" class="secondary" id="reset" style="font-size:17px;padding:10px">もとにもどす（合わせない）</button></p>
+  </div>
+</div>
+
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script>
+<script src="js/pwa.js"></script>
+<script>
+(function () {
+  'use strict';
+  const S = window.Sound;
+  const store = window.Game.store;
+  const BPM = 92;
+  const SPB = 60 / BPM;
+  const LISTEN = 4;   // 聞くだけの回数
+  const TAPS = 12;    // たたく回数
+  const TOTAL = LISTEN + TAPS;
+
+  const dotsEl = document.getElementById('dots');
+  const msgEl = document.getElementById('msg');
+  const pad = document.getElementById('pad');
+  const go = document.getElementById('go');
+  const curEl = document.getElementById('cur');
+  let run = null;
+
+  function showCurrent() {
+    const off = Number(store.get('offset', 0)) || 0;
+    const ms = Math.round(off * 1000);
+    curEl.textContent = ms === 0 ? '合わせていません' : (ms > 0 ? ms + 'ミリ秒 おそめにたたく人向け' : -ms + 'ミリ秒 はやめにたたく人向け');
+  }
+  showCurrent();
+
+  document.getElementById('reset').addEventListener('click', function () {
+    store.set('offset', 0);
+    showCurrent();
+    msgEl.textContent = 'もとにもどしました';
+  });
+
+  function start() {
+    S.init();
+    dotsEl.innerHTML = '';
+    const dots = [];
+    for (let i = 0; i < TOTAL; i++) {
+      const d = document.createElement('i');
+      if (i < LISTEN) d.className = 'wait';
+      dotsEl.appendChild(d);
+      dots.push(d);
+    }
+    const t0 = S.now() + 0.6;
+    for (let i = 0; i < TOTAL; i++) S.tick(t0 + i * SPB, i === 0 || i === LISTEN, 1);
+    run = { t0: t0, diffs: [], used: {}, dots: dots, done: false };
+    pad.disabled = false;
+    pad.style.opacity = 1;
+    go.disabled = true;
+    go.style.opacity = 0.4;
+    msgEl.textContent = 'まずは聞いてね';
+    requestAnimationFrame(frame);
+  }
+
+  function frame() {
+    if (!run || run.done) return;
+    const b = (S.now() - run.t0 - S.latency()) / SPB;
+    const k = Math.round(b);
+    run.dots.forEach(function (d, i) { d.classList.toggle('now', i === k && Math.abs(b - k) < 0.2); });
+    if (b >= LISTEN - 0.6 && b < TOTAL - 0.5) msgEl.textContent = '音に合わせて、トン！';
+    if (b > TOTAL - 0.4) return finish();
+    requestAnimationFrame(frame);
+  }
+
+  function tap(e) {
+    if (e) e.preventDefault();
+    if (!run || run.done) return;
+    pad.classList.add('hit');
+    setTimeout(function () { pad.classList.remove('hit'); }, 90);
+    const t = S.now() - run.t0 - S.latency();
+    const k = Math.round(t / SPB);
+    if (k < LISTEN || k >= TOTAL || run.used[k]) return;
+    const d = t - k * SPB;
+    if (Math.abs(d) > 0.3) return;
+    run.used[k] = true;
+    run.diffs.push(d);
+    run.dots[k].classList.add('hit');
+  }
+
+  function finish() {
+    run.done = true;
+    pad.disabled = true;
+    pad.style.opacity = 0.5;
+    go.disabled = false;
+    go.style.opacity = 1;
+    go.textContent = '▶ もういちど';
+    const a = run.diffs.slice().sort(function (x, y) { return x - y; });
+    if (a.length < 6) {
+      msgEl.textContent = 'たたいた回数が少なかったので、もういちどおねがいします';
+      return;
+    }
+    // まん中の値を使う（うっかりの1〜2回に引っぱられない）
+    const mid = a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2;
+    const spread = a[Math.floor(a.length * 0.75)] - a[Math.floor(a.length * 0.25)];
+    const off = Math.max(-0.25, Math.min(0.25, mid));
+    store.set('offset', Math.round(off * 1000) / 1000);
+    showCurrent();
+    const ms = Math.round(off * 1000);
+    msgEl.textContent = (Math.abs(ms) < 15 ? 'ほぼぴったりでした！' : ms > 0 ? ms + 'ミリ秒 おそめでした。' : -ms + 'ミリ秒 はやめでした。') +
+      ' 合わせておきました。' + (spread > 0.12 ? '（ばらつきが大きめです。もういちどやると、より正確になります）' : '');
+    S.ok();
+  }
+
+  go.addEventListener('click', start);
+  pad.addEventListener('pointerdown', tap);
+  pad.style.touchAction = 'none';
+  document.addEventListener('keydown', function (e) {
+    if (e.repeat) return;
+    if (e.key === ' ' || e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'j') tap(e);
+  });
+})();
+</script>
+</body>
+</html>

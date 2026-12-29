@@ -58,6 +58,7 @@
       'けいさんに気を取られても、手は止めないで！',
     ],
     beats: 64,
+    guide: 0.7, // 拍の合図をはっきり鳴らす（計算しながらでも拍を見失わないように）
 
     build: function (stage, api) {
       const st = api.state;
@@ -95,8 +96,11 @@
         api.sound.don();
         const k = Math.round(t / api.spb);
         if (k < 0 || k >= api.total || st.hits[k]) return;
-        const g = api.grade(t - k * api.spb);
-        if (!g) return;
+        // 2つ同時にやるあそびなので、拍の判定はほかより広め（±0.24秒）
+        if (Math.abs(t - k * api.spb) > 0.24) return;
+        st.padEl.classList.remove('ontime');
+        void st.padEl.offsetWidth;
+        st.padEl.classList.add('ontime');
         st.hits[k] = true;
         st.beatHits++;
         st.bhEl.textContent = st.beatHits;
@@ -136,7 +140,10 @@
       });
 
       const pads = stage.querySelector('.pads');
-      pads.appendChild(api.pad({ cls: 'l', label: 'トン', sub: '音楽に合わせてたたき続ける', keys: ['f', 'j', ' '], onHit: drum }));
+      st.padEl = api.pad({ cls: 'l beatpad', label: 'トン', sub: '輪が小さくなりきったらたたく', keys: ['f', 'j', ' '], onHit: drum });
+      st.padEl.insertAdjacentHTML('afterbegin', '<span class="beat-core"></span><span class="beat-ring"></span>');
+      st.ringEl = st.padEl.querySelector('.beat-ring');
+      pads.appendChild(st.padEl);
     },
 
     frame: function (b, api) {
@@ -148,6 +155,11 @@
         st.lastDot = dot;
         st.dots.forEach(function (d, i) { d.classList.toggle('on', i === dot); });
       }
+
+      // 拍に向かって輪が縮む。縮みきった瞬間が拍。
+      const frac = b - Math.floor(b);
+      st.ringEl.style.transform = 'translate(-50%,-50%) scale(' + (1 + 1.6 * (1 - frac)).toFixed(3) + ')';
+      st.ringEl.style.opacity = (0.25 + 0.75 * frac).toFixed(2);
 
       const q = st.q;
       if (q && !q.done) {
