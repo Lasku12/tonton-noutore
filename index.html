@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e8590c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="トントン脳トレ">
+<title>トントン脳トレ</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <span class="badge">おためし版</span>
+    <h1>トントン脳トレ</h1>
+    <p>音に合わせてたたいて、あたまの体操。<br>気になるものから、ためしてみてください。</p>
+  </header>
+
+  <ul class="cards" id="cards"></ul>
+
+  <h2 class="section-title">あそんだら、感想をきかせてね</h2>
+  <a class="primary" href="kansou.html">💌 感想をおくる</a>
+
+  <h2 class="section-title">アプリのように使うには</h2>
+  <details class="note-box">
+    <summary>iPhone・iPad の場合</summary>
+    <ol>
+      <li>このページを <b>Safari</b> で開く（LINEの中で開いたときは、右下のボタンから「Safariで開く」）。</li>
+      <li>画面の下（または上）にある <b>共有ボタン（□に↑）</b> を押す。</li>
+      <li><b>「ホーム画面に追加」</b> を押す。</li>
+    </ol>
+  </details>
+  <details class="note-box" style="margin-top:10px">
+    <summary>Android の場合</summary>
+    <ol>
+      <li>このページを <b>Chrome</b> で開く。</li>
+      <li>右上の <b>︙</b> を押す。</li>
+      <li><b>「ホーム画面に追加」</b>（または「アプリをインストール」）を押す。</li>
+    </ol>
+  </details>
+</div>
+
+<script src="js/games-list.js"></script>
+<script src="js/pwa.js"></script>
+<script>
+(function () {
+  'use strict';
+  let plays = {};
+  try { plays = JSON.parse(localStorage.getItem('tonton.plays')) || {}; } catch (e) { /* はじめて */ }
+
+  const list = document.getElementById('cards');
+  window.GAMES.forEach(function (g, i) {
+    const p = plays[g.id];
+    const li = document.createElement('li');
+    li.innerHTML =
+      '<a class="card" href="' + g.href + '">' +
+      '<span class="emoji" aria-hidden="true">' + g.emoji + '</span>' +
+      '<div>' +
+      '<h2>' + (i + 1) + '. ' + g.title + '</h2>' +
+      '<p>' + g.desc + '</p>' +
+      '<span class="tag">' + g.tag + '</span> ' +
+      (p ? '<span class="tag done">✓ あそんだ ' + '★'.repeat(p.stars || 1) + '</span>' : '') +
+      '</div>' +
+      '<span class="go" aria-hidden="true">›</span>' +
+      '</a>';
+    list.appendChild(li);
+  });
+})();
+</script>
+</body>
+</html>

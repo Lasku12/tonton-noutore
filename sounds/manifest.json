@@ -1,0 +1,35 @@
+{
+  "samples": {
+    "don": "don.wav",
+    "ka": "ka.wav",
+    "tick": "tick.wav",
+    "tickAccent": "tickAccent.wav",
+    "pop": "pop.wav",
+    "ok": "ok.wav",
+    "ng": "ng.wav",
+    "fanfare": "fanfare.wav"
+  },
+  "bgm": {
+    "slow": {
+      "file": "bgm_slow.m4a",
+      "bpm": 72,
+      "offset": 0.0,
+      "volume": 0.55,
+      "loop": false
+    },
+    "normal": {
+      "file": "bgm_normal.m4a",
+      "bpm": 92,
+      "offset": 0.0,
+      "volume": 0.55,
+      "loop": false
+    },
+    "fast": {
+      "file": "bgm_fast.m4a",
+      "bpm": 112,
+      "offset": 0.0,
+      "volume": 0.55,
+      "loop": false
+    }
+  }
+}

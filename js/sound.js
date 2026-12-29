@@ -1,0 +1,296 @@
+/*
+ * 音（Web Audio API）
+ *
+ * 本番の音は「録音された音源ファイル」を使う方針。
+ *   app/sounds/ にファイルを置き、app/sounds/manifest.json に書くと、その音が鳴る。
+ *   書かれていない音だけ、下の「仮の音（合成）」で代用する。＝仮の音は差し替え前提。
+ *
+ * 時刻はすべて AudioContext の時計（秒）で指定する。
+ */
+(function (global) {
+  'use strict';
+
+  const SOUND_DIR = new URL('../sounds/', document.currentScript.src);
+
+  let ctx = null;
+  let out = null;
+  let noise = null;
+  let manifest = { samples: {}, bgm: {} };
+  const buffers = {};
+  let bgmNode = null;
+  let loading = null;
+
+  function ensure() {
+    if (ctx) return ctx;
+    const AC = global.AudioContext || global.webkitAudioContext;
+    ctx = new AC({ latencyHint: 'interactive' });
+    out = ctx.createGain();
+    out.gain.value = 0.9;
+    const comp = ctx.createDynamicsCompressor();
+    out.connect(comp);
+    comp.connect(ctx.destination);
+
+    const len = ctx.sampleRate;
+    noise = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return ctx;
+  }
+
+  /* ---- 録音音源の読みこみ ---- */
+
+  function loadOne(key, file) {
+    return fetch(new URL(file, SOUND_DIR))
+      .then(function (r) {
+        if (!r.ok) throw new Error(file + ' ' + r.status);
+        return r.arrayBuffer();
+      })
+      .then(function (ab) {
+        return new Promise(function (res, rej) { ctx.decodeAudioData(ab, res, rej); });
+      })
+      .then(function (buf) { buffers[key] = buf; })
+      .catch(function (e) { console.warn('音源を読みこめませんでした:', key, e); });
+  }
+
+  /** ページを開いたときに音源を先読みする。 */
+  function preload() {
+    if (loading) return loading;
+    ensure();
+    loading = fetch(new URL('manifest.json', SOUND_DIR))
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (m) {
+        manifest = { samples: m.samples || {}, bgm: m.bgm || {} };
+        const jobs = [];
+        Object.keys(manifest.samples).forEach(function (k) {
+          jobs.push(loadOne(k, manifest.samples[k]));
+        });
+        Object.keys(manifest.bgm).forEach(function (k) {
+          jobs.push(loadOne('bgm:' + k, manifest.bgm[k].file));
+        });
+        return Promise.all(jobs);
+      })
+      .catch(function () { /* 一覧が無ければ仮の音だけで動く */ });
+    return loading;
+  }
+
+  /** 最初のタップ（ユーザー操作）の中で呼ぶ。スマホは操作なしでは音が出せない。 */
+  function init() {
+    ensure();
+    preload();
+    if (ctx.state !== 'running') ctx.resume();
+    return ctx;
+  }
+
+  function now() {
+    return ctx ? ctx.currentTime : 0;
+  }
+
+  /** 鳴らしてから耳に届くまでの遅れ（秒）。判定のずれ補正に使う。 */
+  function latency() {
+    if (!ctx) return 0;
+    return ctx.outputLatency || ctx.baseLatency || 0;
+  }
+
+  function at(t) {
+    return Math.max(t || 0, ctx.currentTime);
+  }
+
+  /** 録音音源があれば鳴らして true を返す。 */
+  function sample(name, t, vol) {
+    const buf = buffers[name];
+    if (!buf) return false;
+    const s = ctx.createBufferSource();
+    s.buffer = buf;
+    const g = ctx.createGain();
+    g.gain.value = vol == null ? 1 : vol;
+    s.connect(g);
+    g.connect(out);
+    s.start(t);
+    return true;
+  }
+
+  /* ---- 仮の音（合成）の部品 ---- */
+
+  function osc(type, f0, f1, t, dur, vol) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g);
+    g.connect(out);
+    o.start(t);
+    o.stop(t + dur + 0.03);
+  }
+
+  function burst(t, dur, vol, type, freq, q) {
+    const s = ctx.createBufferSource();
+    s.buffer = noise;
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q || 1;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f);
+    f.connect(g);
+    g.connect(out);
+    s.start(t, Math.random() * 0.5, dur + 0.03);
+  }
+
+  /* ---- たいこ ---- */
+
+  /** ドン（低いたいこ） */
+  function don(t) {
+    t = at(t);
+    if (sample('don', t)) return;
+    osc('sine', 175, 52, t, 0.32, 1.0);
+    burst(t, 0.03, 0.45, 'lowpass', 900, 1);
+  }
+
+  /** カッ（ふちをたたく高い音） */
+  function ka(t) {
+    t = at(t);
+    if (sample('ka', t)) return;
+    burst(t, 0.07, 0.75, 'bandpass', 2400, 1.6);
+    osc('triangle', 1150, 820, t, 0.05, 0.3);
+  }
+
+  /* ---- 合図・効果音 ---- */
+
+  function tick(t, accent) {
+    t = at(t);
+    if (sample(accent ? 'tickAccent' : 'tick', t) || (accent && sample('tick', t))) return;
+    osc('square', accent ? 1500 : 1050, accent ? 1500 : 1050, t, 0.045, 0.16);
+  }
+
+  function pop(t) {
+    t = at(t);
+    if (sample('pop', t)) return;
+    osc('sine', 620, 940, t, 0.09, 0.28);
+  }
+
+  function ok(t) {
+    t = at(t);
+    if (sample('ok', t)) return;
+    osc('sine', 880, 880, t, 0.13, 0.22);
+    osc('sine', 1318.5, 1318.5, t + 0.09, 0.22, 0.22);
+  }
+
+  function ng(t) {
+    t = at(t);
+    if (sample('ng', t)) return;
+    osc('sawtooth', 165, 110, t, 0.24, 0.16);
+  }
+
+  function fanfare(t) {
+    t = at(t);
+    if (sample('fanfare', t)) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+      osc('triangle', f, f, t + i * 0.11, 0.3, 0.26);
+    });
+  }
+
+  /* ---- BGM ---- */
+
+  /**
+   * 録音BGMがあれば、1拍目が時刻 t0 に来るように流して true を返す。
+   * manifest.json の bgm に、はやさごと（slow / normal / fast）または "any" で書く:
+   *   { "file": "bgm.mp3", "bpm": 92, "offset": 0.0, "volume": 0.6 }
+   *   offset = ファイルの頭から1拍目までの秒数
+   * 曲のBPMとあそびのBPMが違うときは再生速度で合わせる（音の高さも少し変わる）。
+   */
+  function startBgm(speedKey, t0, bpm) {
+    stopBgm();
+    const key = buffers['bgm:' + speedKey] ? speedKey : 'any';
+    const buf = buffers['bgm:' + key];
+    const def = manifest.bgm[key];
+    if (!buf || !def) return false;
+    const s = ctx.createBufferSource();
+    s.buffer = buf;
+    s.loop = def.loop !== false; // "loop": false なら1回だけ流す（1回のあそびぶんの長さの曲）
+    s.loopStart = def.offset || 0;
+    s.loopEnd = def.loopEnd || buf.duration;
+    s.playbackRate.value = def.bpm ? bpm / def.bpm : 1;
+    const g = ctx.createGain();
+    g.gain.value = def.volume == null ? 0.6 : def.volume;
+    s.connect(g);
+    g.connect(out);
+    s.start(t0, def.offset || 0);
+    bgmNode = { src: s, gain: g };
+    return true;
+  }
+
+  function stopBgm() {
+    if (!bgmNode) return;
+    const n = bgmNode;
+    bgmNode = null;
+    try {
+      n.gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08);
+      n.src.stop(ctx.currentTime + 0.5);
+    } catch (e) {
+      /* すでに止まっている */
+    }
+  }
+
+  // 仮の伴奏：4小節でひと回り（C → Am → F → G）
+  const CHORDS = [
+    { bass: 130.81, tones: [261.63, 329.63, 392.0] },
+    { bass: 110.0, tones: [220.0, 261.63, 329.63] },
+    { bass: 87.31, tones: [174.61, 220.0, 261.63] },
+    { bass: 98.0, tones: [196.0, 246.94, 293.66] },
+  ];
+  const ARP = [0, 1, 2, 1];
+
+  /**
+   * 仮の伴奏。録音BGMが無いときだけ使う。n拍目（0始まり）を時刻 t に予約する。
+   * style: 'full' = ベース＋アルペジオ＋ハイハット ／ 'light' = お手本を聞き取りやすいひかえめ版
+   */
+  function backing(n, t, spb, style) {
+    const inBar = ((n % 4) + 4) % 4;
+    const chord = CHORDS[Math.floor(n / 4) % CHORDS.length];
+
+    if (style === 'light') {
+      burst(t, 0.035, inBar === 0 ? 0.14 : 0.08, 'highpass', 7000, 1);
+      if (inBar === 0) osc('triangle', chord.bass, chord.bass, t, spb * 1.8, 0.22);
+      return;
+    }
+
+    if (inBar === 0 || inBar === 2) {
+      osc('triangle', chord.bass, chord.bass, t, spb * 0.95, 0.34);
+    }
+    burst(t, 0.035, 0.12, 'highpass', 7000, 1);
+    burst(t + spb / 2, 0.03, 0.06, 'highpass', 7000, 1);
+
+    const a = chord.tones[ARP[inBar]];
+    const b = chord.tones[ARP[(inBar + 1) % 4]];
+    osc('triangle', a * 2, a * 2, t, spb * 0.45, 0.11);
+    osc('triangle', b * 2, b * 2, t + spb / 2, spb * 0.4, 0.07);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', preload);
+  } else {
+    preload();
+  }
+
+  global.Sound = {
+    init: init,
+    now: now,
+    latency: latency,
+    don: don,
+    ka: ka,
+    tick: tick,
+    pop: pop,
+    ok: ok,
+    ng: ng,
+    fanfare: fanfare,
+    startBgm: startBgm,
+    stopBgm: stopBgm,
+    backing: backing,
+  };
+})(window);
