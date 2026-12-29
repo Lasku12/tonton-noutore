@@ -51,6 +51,181 @@
     return Math.max(0, Math.min(1, v || 0));
   }
 
+  /* ---------- 結果と感想（リズムのあそびも、それ以外も共通） ---------- */
+
+  function showResult(app, def, res, levelKey, onAgain) {
+    const rate = clamp01(res.rate);
+    const stars = rate >= 0.85 ? 3 : rate >= 0.55 ? 2 : 1;
+    const msg = ['ナイスチャレンジ！', 'いい調子！', 'すばらしい！'][stars - 1];
+    S.fanfare(S.now() + 0.05);
+
+    const plays = store.get('plays', {});
+    const prev = plays[def.id] || { count: 0 };
+    plays[def.id] = { count: prev.count + 1, rate: rate, stars: stars, speed: levelKey, at: Date.now() };
+    store.set('plays', plays);
+
+    const fbAll = store.get('fb', {});
+    const fb = fbAll[def.id] || {};
+
+    const group = function (name, items) {
+      return '<div class="seg wide" data-q="' + name + '">' +
+        items.map(function (it) {
+          const on = fb[name] === it[0];
+          return '<button type="button" data-v="' + it[0] + '" class="' + (on ? 'on' : '') +
+            '" aria-pressed="' + on + '">' + it[1] + '</button>';
+        }).join('') + '</div>';
+    };
+
+    app.innerHTML =
+      '<header class="bar">' +
+      '<a class="back" href="../index.html">‹ もどる</a>' +
+      '<h1>' + def.emoji + ' ' + def.title + '</h1>' +
+      '</header>' +
+      '<main class="screen result">' +
+      '<div class="stars" aria-label="星' + stars + 'つ">' +
+      '<span class="on">★</span>' +
+      '<span class="' + (stars >= 2 ? 'on' : '') + '">★</span>' +
+      '<span class="' + (stars >= 3 ? 'on' : '') + '">★</span>' +
+      '</div>' +
+      '<p class="result-msg">' + msg + '</p>' +
+      '<dl class="rows">' +
+      res.rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') +
+      '</dl>' +
+      '<section class="fb">' +
+      '<h2>このあそび、どうでしたか？</h2>' +
+      group('fun', [['like', '😊 すき'], ['ok', '😐 ふつう'], ['no', '😣 にがて']]) +
+      '<h2>むずかしさは？</h2>' +
+      group('level', [['easy', 'かんたん'], ['fit', 'ちょうどいい'], ['hard', 'むずかしい']]) +
+      '<p class="fb-saved" id="saved" hidden>✓ おぼえました。ありがとう！</p>' +
+      '</section>' +
+      '<div class="actions">' +
+      '<button type="button" class="primary" id="again">もういちど</button>' +
+      '<a class="secondary" href="../index.html">ほかのあそびへ</a>' +
+      '</div>' +
+      '</main>';
+
+    app.querySelectorAll('.fb .seg').forEach(function (seg) {
+      seg.querySelectorAll('button').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const all = store.get('fb', {});
+          const cur = all[def.id] || {};
+          cur[seg.dataset.q] = b.dataset.v;
+          cur.speed = levelKey;
+          cur.stars = stars;
+          cur.at = Date.now();
+          all[def.id] = cur;
+          store.set('fb', all);
+          seg.querySelectorAll('button').forEach(function (x) {
+            const on = x === b;
+            x.classList.toggle('on', on);
+            x.setAttribute('aria-pressed', on);
+          });
+          app.querySelector('#saved').hidden = false;
+        });
+      });
+    });
+    app.querySelector('#again').addEventListener('click', onAgain);
+  }
+
+  /*
+   * リズムを使わないあそび用（記憶・計算など）。
+   * Game.simple({ id, emoji, title, lead, rules[], build(stage, api), result(api) })
+   *   api.level   … 'easy' / 'normal' / 'hard'
+   *   api.finish()… あそびが終わったら呼ぶ（結果画面へ）
+   *   api.elapsed()… 始めてからの秒数
+   *   api.say(), api.sound, api.state は run と同じ
+   */
+  const LEVELS = [
+    { key: 'easy', label: 'やさしい' },
+    { key: 'normal', label: 'ふつう' },
+    { key: 'hard', label: 'むずかしい' },
+  ];
+
+  function simple(def) {
+    const app = document.getElementById('app');
+    let levelKey = store.get('level', 'easy');
+    document.title = def.title + '｜トントン脳トレ';
+
+    function intro() {
+      app.innerHTML =
+        '<header class="bar">' +
+        '<a class="back" href="../index.html">‹ もどる</a>' +
+        '<h1>' + def.emoji + ' ' + def.title + '</h1>' +
+        '</header>' +
+        '<main class="screen intro">' +
+        '<p class="lead">' + def.lead + '</p>' +
+        '<ol class="rules">' + def.rules.map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ol>' +
+        '<div class="speed"><div class="speed-title">むずかしさ</div>' +
+        '<div class="seg" role="group" aria-label="むずかしさ">' +
+        LEVELS.map(function (l) {
+          const on = l.key === levelKey;
+          return '<button type="button" data-k="' + l.key + '" class="' + (on ? 'on' : '') +
+            '" aria-pressed="' + on + '">' + l.label + '</button>';
+        }).join('') +
+        '</div></div>' +
+        '<button type="button" class="primary" id="go">▶ はじめる</button>' +
+        '<p class="hint">音が出ないときは、<b>音量</b>を上げて、iPhone は本体の横の<b>消音スイッチ</b>をもどしてね。</p>' +
+        '</main>';
+      app.querySelectorAll('.seg button').forEach(function (b) {
+        b.addEventListener('click', function () {
+          levelKey = b.dataset.k;
+          store.set('level', levelKey);
+          app.querySelectorAll('.seg button').forEach(function (x) {
+            const on = x === b;
+            x.classList.toggle('on', on);
+            x.setAttribute('aria-pressed', on);
+          });
+        });
+      });
+      app.querySelector('#go').addEventListener('click', function () {
+        const b = this;
+        S.init();
+        b.disabled = true;
+        b.textContent = '音のじゅんび中…';
+        S.ready().then(play, play);
+      });
+    }
+
+    function play() {
+      app.innerHTML =
+        '<header class="bar slim">' +
+        '<button type="button" class="back" id="quit">✕ やめる</button>' +
+        '<div class="progress" aria-hidden="true"><i id="prog"></i></div>' +
+        '</header>' +
+        '<main class="screen play">' +
+        '<div class="stage" id="stage"></div>' +
+        '<div class="say" id="say" aria-live="polite"></div>' +
+        '</main>';
+      const sayEl = app.querySelector('#say');
+      const progEl = app.querySelector('#prog');
+      const started = Date.now();
+      let over = false;
+      const api = {
+        level: levelKey,
+        sound: S,
+        stage: app.querySelector('#stage'),
+        state: {},
+        elapsed: function () { return (Date.now() - started) / 1000; },
+        progress: function (v) { progEl.style.width = clamp01(v) * 100 + '%'; },
+        say: function (text, kind) {
+          sayEl.textContent = text;
+          sayEl.className = 'say ' + (kind || 'info');
+          void sayEl.offsetWidth;
+          sayEl.classList.add('show');
+        },
+        finish: function () {
+          if (over) return;
+          over = true;
+          showResult(app, def, def.result(api), levelKey, intro);
+        },
+      };
+      app.querySelector('#quit').addEventListener('click', function () { over = true; intro(); });
+      def.build(api.stage, api);
+    }
+
+    intro();
+  }
+
   function run(def) {
     const app = document.getElementById('app');
     let speedKey = store.get('speed', 'slow');
@@ -295,82 +470,11 @@
 
     function finish(api) {
       teardown();
-      const res = def.result(api);
-      const rate = clamp01(res.rate);
-      const stars = rate >= 0.85 ? 3 : rate >= 0.55 ? 2 : 1;
-      const msg = ['ナイスチャレンジ！', 'いい調子！', 'すばらしい！'][stars - 1];
-      S.fanfare(S.now() + 0.05);
-
-      const plays = store.get('plays', {});
-      const prev = plays[def.id] || { count: 0 };
-      plays[def.id] = { count: prev.count + 1, rate: rate, stars: stars, speed: api.speed, at: Date.now() };
-      store.set('plays', plays);
-
-      const fbAll = store.get('fb', {});
-      const fb = fbAll[def.id] || {};
-
-      const group = function (name, items) {
-        return '<div class="seg wide" data-q="' + name + '">' +
-          items.map(function (it) {
-            const on = fb[name] === it[0];
-            return '<button type="button" data-v="' + it[0] + '" class="' + (on ? 'on' : '') +
-              '" aria-pressed="' + on + '">' + it[1] + '</button>';
-          }).join('') + '</div>';
-      };
-
-      app.innerHTML =
-        '<header class="bar">' +
-        '<a class="back" href="../index.html">‹ もどる</a>' +
-        '<h1>' + def.emoji + ' ' + def.title + '</h1>' +
-        '</header>' +
-        '<main class="screen result">' +
-        '<div class="stars" aria-label="星' + stars + 'つ">' +
-        '<span class="on">★</span>' +
-        '<span class="' + (stars >= 2 ? 'on' : '') + '">★</span>' +
-        '<span class="' + (stars >= 3 ? 'on' : '') + '">★</span>' +
-        '</div>' +
-        '<p class="result-msg">' + msg + '</p>' +
-        '<dl class="rows">' +
-        res.rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') +
-        '</dl>' +
-        '<section class="fb">' +
-        '<h2>このあそび、どうでしたか？</h2>' +
-        group('fun', [['like', '😊 すき'], ['ok', '😐 ふつう'], ['no', '😣 にがて']]) +
-        '<h2>むずかしさは？</h2>' +
-        group('level', [['easy', 'かんたん'], ['fit', 'ちょうどいい'], ['hard', 'むずかしい']]) +
-        '<p class="fb-saved" id="saved" hidden>✓ おぼえました。ありがとう！</p>' +
-        '</section>' +
-        '<div class="actions">' +
-        '<button type="button" class="primary" id="again">もういちど</button>' +
-        '<a class="secondary" href="../index.html">ほかのあそびへ</a>' +
-        '</div>' +
-        '</main>';
-
-      app.querySelectorAll('.fb .seg').forEach(function (seg) {
-        seg.querySelectorAll('button').forEach(function (b) {
-          b.addEventListener('click', function () {
-            const all = store.get('fb', {});
-            const cur = all[def.id] || {};
-            cur[seg.dataset.q] = b.dataset.v;
-            cur.speed = api.speed;
-            cur.stars = stars;
-            cur.at = Date.now();
-            all[def.id] = cur;
-            store.set('fb', all);
-            seg.querySelectorAll('button').forEach(function (x) {
-              const on = x === b;
-              x.classList.toggle('on', on);
-              x.setAttribute('aria-pressed', on);
-            });
-            app.querySelector('#saved').hidden = false;
-          });
-        });
-      });
-      app.querySelector('#again').addEventListener('click', function () { intro(); });
+      showResult(app, def, def.result(api), api.speed, function () { intro(); });
     }
 
     intro();
   }
 
-  global.Game = { run: run, store: store, SPEEDS: SPEEDS };
+  global.Game = { run: run, simple: simple, store: store, SPEEDS: SPEEDS };
 })(window);

@@ -1,7 +1,14 @@
 /* あそびの一覧（ホームと感想ページで使う）。あそびを足したらここにも足す。 */
+window.GAME_CATS = [
+  { key: 'rhythm', title: '🥁 リズム', note: '音に合わせてたたく' },
+  { key: 'memory', title: '🧠 きおく', note: 'おぼえる' },
+  { key: 'calc', title: '🔢 けいさん', note: '数をあつかう' },
+];
+
 window.GAMES = [
   {
     id: 'tataki',
+    cat: 'rhythm',
     emoji: '🥁',
     title: 'リズムたたき',
     desc: '落ちてくる玉を、左右のたいこでタイミングよくたたく。',
@@ -10,6 +17,7 @@ window.GAMES = [
   },
   {
     id: 'keisan',
+    cat: 'rhythm',
     emoji: '🧮',
     title: 'リズム＋けいさん',
     desc: 'たいこをたたき続けながら、けいさんにも答える。',
@@ -18,6 +26,7 @@ window.GAMES = [
   },
   {
     id: 'iro',
+    cat: 'rhythm',
     emoji: '🎨',
     title: '色ことばリズム',
     desc: '文字と色がおなじときだけたたく。ちがうときはがまん。',
@@ -26,10 +35,29 @@ window.GAMES = [
   },
   {
     id: 'mane',
+    cat: 'rhythm',
     emoji: '👂',
     title: 'リズムまねっこ',
     desc: 'お手本のリズムをおぼえて、同じようにたたく。',
     tag: 'おぼえる',
     href: 'games/mane.html',
+  },
+  {
+    id: 'eawase',
+    cat: 'memory',
+    emoji: '🃏',
+    title: '絵あわせ',
+    desc: 'ふせたカードをめくって、同じ絵を2まいそろえる。',
+    tag: '場所をおぼえる',
+    href: 'games/eawase.html',
+  },
+  {
+    id: 'keisan10',
+    cat: 'calc',
+    emoji: '🔢',
+    title: 'けいさん10もん',
+    desc: '自分のペースで10問。答えを4つの中からえらぶ。',
+    tag: 'けいさん',
+    href: 'games/keisan10.html',
   },
 ];

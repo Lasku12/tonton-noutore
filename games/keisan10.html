@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#e8590c">
+<title>けいさん10もん｜トントン脳トレ</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="game">
+<div id="app"></div>
+<script src="../js/sound.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/pwa.js"></script>
+<script>
+/* けいさん10もん：10問を自分のペースで。4つの中から答えをえらぶ。 */
+(function () {
+  'use strict';
+
+  const TOTAL = 10;
+
+  function rnd(a, b) {
+    return a + Math.floor(Math.random() * (b - a + 1));
+  }
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function makeQuestion(level) {
+    let text, ans;
+    if (level === 'easy') {
+      if (rnd(0, 1)) { const a = rnd(1, 9), b = rnd(1, 9); text = a + ' ＋ ' + b; ans = a + b; }
+      else { const a = rnd(5, 18), b = rnd(1, Math.min(9, a)); text = a + ' － ' + b; ans = a - b; }
+    } else if (level === 'normal') {
+      const k = rnd(0, 2);
+      if (k === 0) { const a = rnd(12, 59), b = rnd(3, 29); text = a + ' ＋ ' + b; ans = a + b; }
+      else if (k === 1) { const a = rnd(20, 79), b = rnd(3, 19); text = a + ' － ' + b; ans = a - b; }
+      else { const a = rnd(2, 9), b = rnd(2, 9); text = a + ' × ' + b; ans = a * b; }
+    } else {
+      const k = rnd(0, 2);
+      if (k === 0) { const a = rnd(25, 89), b = rnd(15, 69), c = rnd(3, 19); text = a + ' ＋ ' + b + ' － ' + c; ans = a + b - c; }
+      else if (k === 1) { const a = rnd(11, 19), b = rnd(3, 9); text = a + ' × ' + b; ans = a * b; }
+      else { const a = rnd(51, 99), b = rnd(17, 48); text = a + ' － ' + b; ans = a - b; }
+    }
+    // まぎらわしい答え：近い数と、十の位ちがい
+    const near = shuffle([ans + 1, ans - 1, ans + 2, ans - 2, ans + 10, ans - 10].filter(function (v) { return v >= 0; }));
+    return { text: text + ' = ?', answer: ans, choices: shuffle([ans, near[0], near[1], near[2]]) };
+  }
+
+  Game.simple({
+    id: 'keisan10',
+    emoji: '🔢',
+    title: 'けいさん10もん',
+    lead: 'けいさんを10問。自分のペースで、答えを4つの中からえらびます。',
+    rules: [
+      '上に出るけいさんの答えを、下の4つからえらぶ。',
+      '時間はかぎりません。ゆっくりで大丈夫。',
+      '10問おわったら、せいかいの数と、かかった時間が出ます。',
+    ],
+
+    build: function (stage, api) {
+      const st = api.state;
+      st.n = 0;
+      st.correct = 0;
+      st.lock = false;
+
+      stage.innerHTML =
+        '<div class="hud"><b id="qn">1</b> / ' + TOTAL + ' もんめ　せいかい <b id="ok">0</b></div>' +
+        '<div class="q-card"><div class="q-label">もんだい</div><div class="q-text" id="q"></div></div>' +
+        '<div class="choices4"></div>';
+      const qEl = stage.querySelector('#q');
+      const qnEl = stage.querySelector('#qn');
+      const okEl = stage.querySelector('#ok');
+      const box = stage.querySelector('.choices4');
+      const btns = [0, 1, 2, 3].map(function (i) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.addEventListener('click', function () { answer(i); });
+        box.appendChild(b);
+        return b;
+      });
+
+      function next() {
+        if (st.n >= TOTAL) {
+          st.time = api.elapsed();
+          api.finish();
+          return;
+        }
+        st.q = makeQuestion(api.level);
+        st.n++;
+        st.lock = false;
+        qnEl.textContent = st.n;
+        qEl.textContent = st.q.text;
+        btns.forEach(function (b, i) {
+          b.textContent = st.q.choices[i];
+          b.className = '';
+          b.disabled = false;
+        });
+        api.sound.pop();
+      }
+
+      function answer(i) {
+        if (st.lock) return;
+        st.lock = true;
+        const q = st.q;
+        const right = q.choices[i] === q.answer;
+        btns.forEach(function (b) { b.disabled = true; });
+        btns[q.choices.indexOf(q.answer)].classList.add('right');
+        api.progress(st.n / TOTAL);
+        if (right) {
+          st.correct++;
+          okEl.textContent = st.correct;
+          api.sound.ok();
+          api.say('せいかい！', 'good');
+          setTimeout(next, 800);
+        } else {
+          btns[i].classList.add('wrong');
+          api.sound.ng();
+          api.say('こたえは ' + q.answer, 'miss');
+          setTimeout(next, 1700);
+        }
+      }
+
+      next();
+    },
+
+    result: function (api) {
+      const st = api.state;
+      const t = Math.round(st.time || api.elapsed());
+      return {
+        rate: st.correct / TOTAL,
+        rows: [
+          ['せいかい', st.correct + ' / ' + TOTAL + ' 問'],
+          ['かかった時間', Math.floor(t / 60) + '分 ' + (t % 60) + '秒'],
+        ],
+      };
+    },
+  });
+})();
+</script>
+</body>
+</html>

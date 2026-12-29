@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#e8590c">
+<title>絵あわせ｜トントン脳トレ</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="game">
+<div id="app"></div>
+<script src="../js/sound.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/pwa.js"></script>
+<script>
+/* 絵あわせ：ふせたカードを2まいずつめくって、同じ絵をそろえる（場所をおぼえる）。 */
+(function () {
+  'use strict';
+
+  const PICTURES = ['🍎', '🍌', '🍇', '🍊', '🍓', '🍉', '🌻', '🌸', '🐶', '🐱', '🐟', '🚗'];
+  const SIZE = {
+    easy: { cols: 3, rows: 4 },    // 6組
+    normal: { cols: 4, rows: 4 },  // 8組
+    hard: { cols: 4, rows: 5 },    // 10組
+  };
+  const BACK_MS = 1000; // ちがったとき、絵を見せておく時間
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  Game.simple({
+    id: 'eawase',
+    emoji: '🃏',
+    title: '絵あわせ',
+    lead: 'ふせたカードをめくって、同じ絵を2まいそろえます。',
+    rules: [
+      'カードを1まいずつ、2まいめくる。',
+      '同じ絵なら、そのままそろう。ちがったら、もとにもどる。',
+      'どこに何があったか、おぼえておくのがコツ。急がなくて大丈夫。',
+    ],
+
+    build: function (stage, api) {
+      const st = api.state;
+      const size = SIZE[api.level] || SIZE.easy;
+      const pairs = size.cols * size.rows / 2;
+      const deck = shuffle(shuffle(PICTURES.slice()).slice(0, pairs).reduce(function (a, p) { return a.concat([p, p]); }, []));
+
+      st.pairs = pairs;
+      st.found = 0;
+      st.moves = 0;
+      st.open = [];
+      st.lock = false;
+
+      stage.innerHTML =
+        '<div class="hud">そろった <b id="fd">0</b> / ' + pairs + ' 組　めくった <b id="mv">0</b> 回</div>' +
+        '<div class="cards-grid" style="grid-template-columns:repeat(' + size.cols + ',1fr);grid-template-rows:repeat(' + size.rows + ',1fr)"></div>';
+      const grid = stage.querySelector('.cards-grid');
+      const fdEl = stage.querySelector('#fd');
+      const mvEl = stage.querySelector('#mv');
+
+      deck.forEach(function (pic) {
+        const c = document.createElement('button');
+        c.type = 'button';
+        c.className = 'mcard';
+        c.setAttribute('aria-label', 'ふせたカード');
+        c.innerHTML = '<span class="mcard-back">？</span><span class="mcard-front">' + pic + '</span>';
+        c.addEventListener('click', function () {
+          if (st.lock || c.classList.contains('open') || c.classList.contains('done')) return;
+          c.classList.add('open');
+          c.setAttribute('aria-label', pic);
+          api.sound.pop();
+          st.open.push({ el: c, pic: pic });
+          if (st.open.length < 2) return;
+
+          st.moves++;
+          mvEl.textContent = st.moves;
+          const a = st.open[0];
+          const b = st.open[1];
+          st.open = [];
+          if (a.pic === b.pic) {
+            a.el.classList.add('done');
+            b.el.classList.add('done');
+            st.found++;
+            fdEl.textContent = st.found;
+            api.progress(st.found / st.pairs);
+            api.sound.ok();
+            if (st.found === st.pairs) {
+              st.time = api.elapsed();
+              setTimeout(api.finish, 900);
+            }
+          } else {
+            st.lock = true;
+            setTimeout(function () {
+              [a.el, b.el].forEach(function (e) {
+                e.classList.remove('open');
+                e.setAttribute('aria-label', 'ふせたカード');
+              });
+              st.lock = false;
+            }, BACK_MS);
+          }
+        });
+        grid.appendChild(c);
+      });
+    },
+
+    result: function (api) {
+      const st = api.state;
+      const t = Math.round(st.time || api.elapsed());
+      return {
+        // 組の数の1.6倍くらいの回数でそろえば、かなり上手
+        rate: Math.min(1, st.pairs * 1.4 / Math.max(st.moves, 1)),
+        rows: [
+          ['そろえた', st.found + ' / ' + st.pairs + ' 組'],
+          ['めくった回数', st.moves + ' 回'],
+          ['かかった時間', Math.floor(t / 60) + '分 ' + (t % 60) + '秒'],
+        ],
+      };
+    },
+  });
+})();
+</script>
+</body>
+</html>

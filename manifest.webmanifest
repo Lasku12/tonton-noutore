@@ -1,7 +1,7 @@
 {
   "name": "トントン脳トレ",
   "short_name": "トントン脳トレ",
-  "description": "音に合わせてたたいて、あたまの体操。",
+  "description": "たたいて、おぼえて、けいさんして。あたまの体操。",
   "lang": "ja",
   "start_url": "./index.html",
   "scope": "./",

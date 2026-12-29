@@ -17,10 +17,10 @@
   <header class="hero">
     <span class="badge">おためし版</span>
     <h1>トントン脳トレ</h1>
-    <p>音に合わせてたたいて、あたまの体操。<br>気になるものから、ためしてみてください。</p>
+    <p>たたいて、おぼえて、けいさんして。あたまの体操。<br>気になるものから、ためしてみてください。</p>
   </header>
 
-  <ul class="cards" id="cards"></ul>
+  <div id="cards"></div>
 
   <h2 class="section-title">あそんだら、感想をきかせてね</h2>
   <a class="primary" href="kansou.html">💌 感想をおくる</a>
@@ -55,22 +55,33 @@
   let plays = {};
   try { plays = JSON.parse(localStorage.getItem('tonton.plays')) || {}; } catch (e) { /* はじめて */ }
 
-  const list = document.getElementById('cards');
-  window.GAMES.forEach(function (g, i) {
-    const p = plays[g.id];
-    const li = document.createElement('li');
-    li.innerHTML =
-      '<a class="card" href="' + g.href + '">' +
-      '<span class="emoji" aria-hidden="true">' + g.emoji + '</span>' +
-      '<div>' +
-      '<h2>' + (i + 1) + '. ' + g.title + '</h2>' +
-      '<p>' + g.desc + '</p>' +
-      '<span class="tag">' + g.tag + '</span> ' +
-      (p ? '<span class="tag done">✓ あそんだ ' + '★'.repeat(p.stars || 1) + '</span>' : '') +
-      '</div>' +
-      '<span class="go" aria-hidden="true">›</span>' +
-      '</a>';
-    list.appendChild(li);
+  const root = document.getElementById('cards');
+  window.GAME_CATS.forEach(function (cat) {
+    const games = window.GAMES.filter(function (g) { return g.cat === cat.key; });
+    if (!games.length) return;
+    const h = document.createElement('h2');
+    h.className = 'cat-title';
+    h.innerHTML = cat.title + ' <small>' + cat.note + '</small>';
+    root.appendChild(h);
+    const list = document.createElement('ul');
+    list.className = 'cards';
+    games.forEach(function (g) {
+      const p = plays[g.id];
+      const li = document.createElement('li');
+      li.innerHTML =
+        '<a class="card" href="' + g.href + '">' +
+        '<span class="emoji" aria-hidden="true">' + g.emoji + '</span>' +
+        '<div>' +
+        '<h2>' + g.title + '</h2>' +
+        '<p>' + g.desc + '</p>' +
+        '<span class="tag">' + g.tag + '</span> ' +
+        (p ? '<span class="tag done">✓ あそんだ ' + '★'.repeat(p.stars || 1) + '</span>' : '') +
+        '</div>' +
+        '<span class="go" aria-hidden="true">›</span>' +
+        '</a>';
+      list.appendChild(li);
+    });
+    root.appendChild(list);
   });
 })();
 </script>

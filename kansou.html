@@ -38,7 +38,7 @@
 
   const FUN = [['like', '😊 すき'], ['ok', '😐 ふつう'], ['no', '😣 にがて']];
   const LEVEL = [['easy', 'かんたん'], ['fit', 'ちょうどいい'], ['hard', 'むずかしい']];
-  const SPEED = { slow: 'ゆっくり', normal: 'ふつう', fast: 'はやい' };
+  const SPEED = { slow: 'ゆっくり', normal: 'ふつう', fast: 'はやい', easy: 'やさしい', hard: 'むずかしい' };
 
   function load(k, d) {
     try { const v = JSON.parse(localStorage.getItem('tonton.' + k)); return v == null ? d : v; } catch (e) { return d; }
@@ -71,7 +71,7 @@
   items.innerHTML = window.GAMES.map(function (g, i) {
     const p = plays[g.id];
     return '<section class="fb-item">' +
-      '<h3>' + g.emoji + ' ' + (i + 1) + '. ' + g.title + '</h3>' +
+      '<h3>' + g.emoji + ' ' + g.title + '</h3>' +
       '<div class="sub">' + (p ? 'あそんだ回数：' + p.count + ' 回' : 'まだあそんでいません') + '</div>' +
       seg(g.id, 'fun', FUN) +
       '<div class="sub">むずかしさ</div>' +
@@ -114,7 +114,7 @@
     window.GAMES.forEach(function (g, i) {
       const f = fb[g.id] || {};
       const p = plays[g.id];
-      lines.push((i + 1) + '. ' + g.title + '：' + label(FUN, f.fun) + '／' + label(LEVEL, f.level) +
+      lines.push('・' + g.title + '：' + label(FUN, f.fun) + '／' + label(LEVEL, f.level) +
         (p ? '（' + p.count + '回・' + (SPEED[p.speed] || '') + '・★' + p.stars + '）' : '（まだ）'));
     });
     const b = window.GAMES.filter(function (g) { return g.id === best; })[0];
