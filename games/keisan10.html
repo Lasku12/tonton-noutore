@@ -148,6 +148,8 @@
       const t = Math.round(st.time || api.elapsed());
       return {
         rate: st.correct / TOTAL,
+        // 正解が多いほど良い。同じなら早いほう。
+        record: { score: st.correct * 100000 - t, text: st.correct + ' / ' + TOTAL + ' 問・' + Math.floor(t / 60) + '分 ' + (t % 60) + '秒' },
         rows: [
           ['せいかい', st.correct + ' / ' + TOTAL + ' 問'],
           ['かかった時間', Math.floor(t / 60) + '分 ' + (t % 60) + '秒'],

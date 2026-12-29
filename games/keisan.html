@@ -197,6 +197,8 @@
       const calcRate = st.asked ? st.correct / st.asked : 0;
       return {
         rate: beatRate * 0.5 + calcRate * 0.5,
+        // けいさんの正解数がいちばん、同じならリズムに合った回数で比べる
+        record: { score: st.correct * 1000 + st.beatHits, text: 'けいさん ' + st.correct + ' 問・リズム ' + st.beatHits + ' 回' },
         rows: [
           ['リズムに合った', st.beatHits + ' / ' + api.total + ' 回'],
           ['けいさん せいかい', st.correct + ' / ' + st.asked + ' 問'],

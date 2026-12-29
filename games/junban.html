@@ -182,6 +182,8 @@
       const lv = st.lv;
       return {
         rate: st.best ? (st.best - lv.start + 1) / (lv.goal - lv.start + 1) * 0.9 + (st.miss === 0 ? 0.1 : 0) : 0,
+        // 長くおぼえられたほど良い。同じ長さなら、まちがいが少ないほう。
+        record: st.best ? { score: st.best * 100 - st.miss, text: st.best + ' こ' + (st.miss ? '（まちがい ' + st.miss + ' 回）' : '（まちがいなし）') } : null,
         rows: [
           ['おぼえられた長さ', st.best + ' こ'],
           ['もくひょう', lv.goal + ' こ'],

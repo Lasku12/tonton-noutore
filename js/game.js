@@ -53,7 +53,39 @@
 
   /* ---------- 結果と感想（リズムのあそびも、それ以外も共通） ---------- */
 
+  /* ---------- 最高記録 ----------
+   * はやさ・むずかしさごとに、いちばん良かった記録をその端末におぼえておく。
+   * 各あそびの result() が record: { score: 数, text: '表示', low: true（小さいほど良い場合） } を返す。
+   */
+  const KEY_LABEL = { slow: 'ゆっくり', normal: 'ふつう', fast: 'はやい', easy: 'やさしい', hard: 'むずかしい' };
+
+  function getBest(id, key) {
+    return (store.get('best', {})[id] || {})[key] || null;
+  }
+
+  /** 記録を保存して、{ best, isNew, first } を返す。 */
+  function saveRecord(id, key, rec) {
+    const all = store.get('best', {});
+    const mine = all[id] || {};
+    const prev = mine[key];
+    const better = !prev || (rec.low ? rec.score < prev.score : rec.score > prev.score);
+    if (better) {
+      mine[key] = { score: rec.score, text: rec.text, at: Date.now() };
+      all[id] = mine;
+      store.set('best', all);
+    }
+    return { best: mine[key], isNew: better && !!prev, first: !prev };
+  }
+
+  function showBest(app, id, key) {
+    const el = app.querySelector('#best');
+    if (!el) return;
+    const b = getBest(id, key);
+    el.textContent = b ? '🏆 いままでの最高（' + KEY_LABEL[key] + '）：' + b.text : '';
+  }
+
   function showResult(app, def, res, levelKey, onAgain) {
+    const rec = res.record ? saveRecord(def.id, levelKey, res.record) : null;
     const rate = clamp01(res.rate);
     const stars = rate >= 0.85 ? 3 : rate >= 0.55 ? 2 : 1;
     const msg = ['ナイスチャレンジ！', 'いい調子！', 'すばらしい！'][stars - 1];
@@ -91,6 +123,14 @@
       '<dl class="rows">' +
       res.rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') +
       '</dl>' +
+      (rec
+        ? '<div class="record' + (rec.isNew ? ' new' : '') + '">' +
+          (rec.isNew ? '<b class="record-new">🎉 新記録！</b>' : '') +
+          '<span>🏆 最高記録（' + KEY_LABEL[levelKey] + '）</span>' +
+          '<strong>' + rec.best.text + '</strong>' +
+          (rec.first ? '<small>はじめての記録です</small>' : '') +
+          '</div>'
+        : '') +
       '<section class="fb">' +
       '<h2>このあそび、どうでしたか？</h2>' +
       group('fun', [['like', '😊 すき'], ['ok', '😐 ふつう'], ['no', '😣 にがて']]) +
@@ -163,13 +203,16 @@
             '" aria-pressed="' + on + '">' + l.label + '</button>';
         }).join('') +
         '</div></div>' +
+        '<p class="bestline" id="best"></p>' +
         '<button type="button" class="primary" id="go">▶ はじめる</button>' +
         '<p class="hint">音が出ないときは、<b>音量</b>を上げて、iPhone は本体の横の<b>消音スイッチ</b>をもどしてね。</p>' +
         '</main>';
+      showBest(app, def.id, levelKey);
       app.querySelectorAll('.seg button').forEach(function (b) {
         b.addEventListener('click', function () {
           levelKey = b.dataset.k;
           store.set('level', levelKey);
+          showBest(app, def.id, levelKey);
           app.querySelectorAll('.seg button').forEach(function (x) {
             const on = x === b;
             x.classList.toggle('on', on);
@@ -275,16 +318,19 @@
             '" aria-pressed="' + on + '">' + s.label + '</button>';
         }).join('') +
         '</div></div>' +
+        '<p class="bestline" id="best"></p>' +
         '<button type="button" class="primary" id="go">▶ はじめる</button>' +
         '<button type="button" class="secondary" id="test">🔊 音が出るか ためす</button>' +
         '<p class="hint" id="soundhint">音が出ないときは、<b>音量</b>を上げて、iPhone は本体の横の<b>消音スイッチ</b>をもどしてね。<br>' +
         'パソコンでは <kbd>F</kbd> と <kbd>J</kbd> のキーでもたたけます。</p>' +
         '</main>';
 
+      showBest(app, def.id, speedKey);
       app.querySelectorAll('.seg button').forEach(function (b) {
         b.addEventListener('click', function () {
           speedKey = b.dataset.k;
           store.set('speed', speedKey);
+          showBest(app, def.id, speedKey);
           app.querySelectorAll('.seg button').forEach(function (x) {
             const on = x === b;
             x.classList.toggle('on', on);
@@ -470,11 +516,14 @@
 
     function finish(api) {
       teardown();
-      showResult(app, def, def.result(api), api.speed, function () { intro(); });
+      const res = def.result(api);
+      // 開発用に短くして遊んだとき（?beats=）は、記録に残さない
+      if (new URLSearchParams(location.search).has('beats')) res.record = null;
+      showResult(app, def, res, api.speed, function () { intro(); });
     }
 
     intro();
   }
 
-  global.Game = { run: run, simple: simple, store: store, SPEEDS: SPEEDS };
+  global.Game = { run: run, simple: simple, store: store, SPEEDS: SPEEDS, KEY_LABEL: KEY_LABEL };
 })(window);

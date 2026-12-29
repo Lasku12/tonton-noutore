@@ -180,7 +180,10 @@
       st.miss = total - st.perfect - st.good;
       return {
         rate: (st.perfect + st.good * 0.7) / total,
+        // 玉の数は回ごとに少しちがうので、100点満点になおして比べる
+        record: { score: Math.round((st.perfect + st.good * 0.7) / total * 100), text: Math.round((st.perfect + st.good * 0.7) / total * 100) + ' 点' },
         rows: [
+          ['てんすう', Math.round((st.perfect + st.good * 0.7) / total * 100) + ' 点'],
           ['ぴったり', st.perfect + ' 回'],
           ['いいね', st.good + ' 回'],
           ['のがした', st.miss + ' 回'],

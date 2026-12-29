@@ -53,7 +53,20 @@
 (function () {
   'use strict';
   let plays = {};
+  let best = {};
+  const LABEL = { slow: 'ゆっくり', normal: 'ふつう', fast: 'はやい', easy: 'やさしい', hard: 'むずかしい' };
   try { plays = JSON.parse(localStorage.getItem('tonton.plays')) || {}; } catch (e) { /* はじめて */ }
+  try { best = JSON.parse(localStorage.getItem('tonton.best')) || {}; } catch (e) { /* 記録なし */ }
+
+  // はやさ・むずかしさごとの最高記録（やさしい順にならべる）
+  function bestLines(id) {
+    const mine = best[id];
+    if (!mine) return '';
+    const order = ['slow', 'easy', 'normal', 'fast', 'hard'];
+    return '<div class="best-list">' + order.filter(function (k) { return mine[k]; }).map(function (k) {
+      return '<div>🏆 ' + LABEL[k] + '：' + mine[k].text + '</div>';
+    }).join('') + '</div>';
+  }
 
   const root = document.getElementById('cards');
   window.GAME_CATS.forEach(function (cat) {
@@ -76,6 +89,7 @@
         '<p>' + g.desc + '</p>' +
         '<span class="tag">' + g.tag + '</span> ' +
         (p ? '<span class="tag done">✓ あそんだ ' + '★'.repeat(p.stars || 1) + '</span>' : '') +
+        bestLines(g.id) +
         '</div>' +
         '<span class="go" aria-hidden="true">›</span>' +
         '</a>';

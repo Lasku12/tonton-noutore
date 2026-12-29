@@ -223,6 +223,7 @@
       });
       return {
         rate: ok / all,
+        record: { score: ok * 100 + st.perfectRounds, text: ok + ' / ' + all + ' こ' },
         rows: [
           ['まねできた音', ok + ' / ' + all + ' こ'],
           ['ぜんぶ合った回', st.perfectRounds + ' / ' + st.rounds.length + ' 回'],

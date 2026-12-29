@@ -116,6 +116,10 @@
       return {
         // 組の数の1.6倍くらいの回数でそろえば、かなり上手
         rate: Math.min(1, st.pairs * 1.4 / Math.max(st.moves, 1)),
+        // 少ない回数でそろえるほど良い。同じ回数なら早いほう。
+        record: st.found === st.pairs
+          ? { score: st.moves * 10000 + t, text: st.moves + ' 回・' + Math.floor(t / 60) + '分 ' + (t % 60) + '秒', low: true }
+          : null,
         rows: [
           ['そろえた', st.found + ' / ' + st.pairs + ' 組'],
           ['めくった回数', st.moves + ' 回'],

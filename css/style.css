@@ -1099,3 +1099,45 @@ body.game #app {
   filter: brightness(1.35) saturate(1.2);
   outline: 6px solid var(--gold);
 }
+
+/* ---------- 最高記録 ---------- */
+
+.bestline {
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+  color: var(--a-dark);
+  min-height: 1.6em;
+}
+
+.record {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: #fff9db;
+  border: 2px solid #ffe066;
+  border-radius: var(--r);
+  padding: 10px 16px;
+  text-align: center;
+}
+
+.record span { font-size: 15px; color: var(--muted); }
+.record strong { font-size: 22px; }
+.record small { font-size: 14px; color: var(--muted); }
+.record.new { border-color: var(--gold); background: #fff3bf; animation: record-pop 0.5s ease-out; }
+.record-new { font-size: 24px; color: var(--a-dark); }
+
+@keyframes record-pop {
+  0% { transform: scale(0.85); }
+  60% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
+.best-list {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--a-dark);
+  font-weight: 700;
+}

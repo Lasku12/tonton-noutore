@@ -168,6 +168,7 @@
       const nogo = st.cards.length - go;
       return {
         rate: (st.goOk + st.nogoOk) / st.cards.length,
+        record: { score: st.goOk + st.nogoOk, text: (st.goOk + st.nogoOk) + ' / ' + st.cards.length + ' 回 せいかい' },
         rows: [
           ['おなじ → たたけた', st.goOk + ' / ' + go + ' 回'],
           ['ちがう → がまんできた', st.nogoOk + ' / ' + nogo + ' 回'],
