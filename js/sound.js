@@ -97,12 +97,55 @@
     return loading;
   }
 
+  /**
+   * スマホで音を出せる状態にする。かならず指でさわった瞬間（タップの処理の中）で呼ぶ。
+   * - iPhone は、消音スイッチが入っているとウェブの音が出ない。「再生用」と宣言すると、
+   *   対応する iOS では消音スイッチに関係なく鳴る。
+   * - 無音を一瞬鳴らすことで、古い iOS でも音の出口が開く。
+   */
+  function unlock() {
+    ensure();
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    } catch (e) {
+      /* 対応していない端末 */
+    }
+    if (ctx.state !== 'running') ctx.resume();
+    try {
+      const s = ctx.createBufferSource();
+      s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+      s.connect(ctx.destination);
+      s.start(0);
+    } catch (e) {
+      /* 鳴らせなくても続ける */
+    }
+  }
+
+  // どこをさわっても音が出る状態に戻す（電話や別アプリから戻ったあと、音が止まったままになるのを防ぐ）
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (ev) {
+    document.addEventListener(ev, function () {
+      if (!ctx || ctx.state !== 'running') unlock();
+    }, true);
+  });
+
   /** 最初のタップ（ユーザー操作）の中で呼ぶ。スマホは操作なしでは音が出せない。 */
   function init() {
-    ensure();
+    unlock();
     preload();
-    if (ctx.state !== 'running') ctx.resume();
     return ctx;
+  }
+
+  /** 音源の読みこみが終わるのを待つ（最長 ms ミリ秒）。待たずに始めると仮の音で鳴ってしまう。 */
+  function ready(ms) {
+    return Promise.race([
+      preload(),
+      new Promise(function (res) { setTimeout(res, ms || 8000); }),
+    ]);
+  }
+
+  /** 音が出る状態か（'running' なら出る）。 */
+  function state() {
+    return ctx ? ctx.state : 'none';
   }
 
   function now() {
@@ -316,6 +359,8 @@
 
   global.Sound = {
     init: init,
+    ready: ready,
+    state: state,
     now: now,
     latency: latency,
     don: don,

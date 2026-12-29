@@ -101,7 +101,8 @@
         }).join('') +
         '</div></div>' +
         '<button type="button" class="primary" id="go">▶ はじめる</button>' +
-        '<p class="hint">音が出ます。音量を少し上げてね。<br>' +
+        '<button type="button" class="secondary" id="test">🔊 音が出るか ためす</button>' +
+        '<p class="hint" id="soundhint">音が出ないときは、<b>音量</b>を上げて、iPhone は本体の横の<b>消音スイッチ</b>をもどしてね。<br>' +
         'パソコンでは <kbd>F</kbd> と <kbd>J</kbd> のキーでもたたけます。</p>' +
         '</main>';
 
@@ -116,7 +117,24 @@
           });
         });
       });
-      app.querySelector('#go').addEventListener('click', play);
+      // 音源の読みこみを待ってから始める（待たないと、最初の1回だけ仮の音で鳴ってしまう）
+      app.querySelector('#go').addEventListener('click', function () {
+        const b = this;
+        S.init(); // さわった瞬間に音の出口を開く
+        b.disabled = true;
+        b.textContent = '音のじゅんび中…';
+        S.ready().then(play, play);
+      });
+      app.querySelector('#test').addEventListener('click', function () {
+        const b = this;
+        S.init();
+        b.textContent = '🔊 じゅんび中…';
+        S.ready(5000).then(function () {
+          S.don();
+          setTimeout(function () { S.ka(); }, 350);
+          b.textContent = '🔊 ドン・カッと聞こえた？';
+        });
+      });
     }
 
     /* ---------- プレイ ---------- */
