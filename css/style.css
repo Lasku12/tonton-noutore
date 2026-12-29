@@ -1036,3 +1036,66 @@ body.game #app {
 @media (max-height: 640px) {
   .choices4 button { height: 74px; font-size: 32px; }
 }
+
+/* ---------- 順番おぼえ ---------- */
+
+.q-text { max-width: 100%; }
+
+.seq-dots {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  min-height: 22px;
+  margin-bottom: 8px;
+}
+
+.seq-dots i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--line);
+}
+
+.seq-dots i.on { background: var(--ok); border-color: var(--ok); }
+
+.seq-pads {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.seq-pads.n3 .seq-pad:first-child { grid-column: 1 / 3; }
+
+.seq-pad {
+  min-height: 0;
+  border: none;
+  border-radius: 26px;
+  color: #fff;
+  font-size: min(72px, 18vw);
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  opacity: 0.55;
+  transition: opacity 0.08s, transform 0.08s;
+  margin-bottom: 7px;
+}
+
+.seq-pad.p0 { background: var(--a); box-shadow: 0 7px 0 var(--a-dark); }
+.seq-pad.p1 { background: var(--b); box-shadow: 0 7px 0 var(--b-dark); }
+.seq-pad.p2 { background: #7048e8; box-shadow: 0 7px 0 #4c2fb0; }
+.seq-pad.p3 { background: #c2255c; box-shadow: 0 7px 0 #8a1a41; }
+
+/* おす番のときは、はっきり見せる。見る番のときは、光ったものだけ目立たせる。 */
+.seq-pads:not(.watching) .seq-pad { opacity: 0.9; }
+
+.seq-pad.lit {
+  opacity: 1 !important;
+  transform: scale(1.04);
+  filter: brightness(1.35) saturate(1.2);
+  outline: 6px solid var(--gold);
+}

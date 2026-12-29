@@ -87,6 +87,17 @@
         return b;
       });
 
+      // 長い式（むずかしい の「a ＋ b － c」など）が、わくからはみ出さないようにする
+      function fit(el) {
+        el.style.fontSize = '';
+        let size = parseFloat(getComputedStyle(el).fontSize);
+        const max = el.parentElement.clientWidth - 24;
+        while (el.scrollWidth > max && size > 18) {
+          size -= 2;
+          el.style.fontSize = size + 'px';
+        }
+      }
+
       function next() {
         if (st.n >= TOTAL) {
           st.time = api.elapsed();
@@ -98,6 +109,7 @@
         st.lock = false;
         qnEl.textContent = st.n;
         qEl.textContent = st.q.text;
+        fit(qEl);
         btns.forEach(function (b, i) {
           b.textContent = st.q.choices[i];
           b.className = '';

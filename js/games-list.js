@@ -52,6 +52,15 @@ window.GAMES = [
     href: 'games/eawase.html',
   },
   {
+    id: 'junban',
+    cat: 'memory',
+    emoji: '💡',
+    title: '順番おぼえ',
+    desc: '光った順番をおぼえて、同じ順番でおす。だんだん長くなる。',
+    tag: '順番をおぼえる',
+    href: 'games/junban.html',
+  },
+  {
     id: 'keisan10',
     cat: 'calc',
     emoji: '🔢',

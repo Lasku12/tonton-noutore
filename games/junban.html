@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#e8590c">
+<title>順番おぼえ｜トントン脳トレ</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="game">
+<div id="app"></div>
+<script src="../js/sound.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/pwa.js"></script>
+<script>
+/* 順番おぼえ：光った順番をおぼえて、同じ順番でおす。うまくいくと1つずつ長くなる。 */
+(function () {
+  'use strict';
+
+  // 色だけでなく、形と音もちがう
+  const PADS = [
+    { cls: 'p0', mark: '●', name: 'まる', sound: 'don' },
+    { cls: 'p1', mark: '■', name: 'しかく', sound: 'ka' },
+    { cls: 'p2', mark: '▲', name: 'さんかく', sound: 'pop' },
+    { cls: 'p3', mark: '★', name: 'ほし', sound: 'tick' },
+  ];
+  const LEVEL = {
+    easy: { pads: 3, start: 2, goal: 6, show: 750 },
+    normal: { pads: 4, start: 3, goal: 8, show: 650 },
+    hard: { pads: 4, start: 3, goal: 10, show: 480 },
+  };
+  const CHANCES = 3; // まちがえてよい回数
+
+  Game.simple({
+    id: 'junban',
+    emoji: '💡',
+    title: '順番おぼえ',
+    lead: '光った順番をおぼえて、同じ順番でおします。',
+    rules: [
+      'まず、ボタンが順番に光る。よく見ておぼえる。',
+      '「どうぞ」と出たら、同じ順番でおす。',
+      'うまくいくと、1つずつ長くなる。まちがえても、同じ長さでやりなおせます。',
+    ],
+
+    build: function (stage, api) {
+      const st = api.state;
+      const lv = LEVEL[api.level] || LEVEL.easy;
+      st.lv = lv;
+      st.len = lv.start;
+      st.best = 0;
+      st.miss = 0;
+      st.seq = [];
+      st.pos = 0;
+      st.input = false;
+      st.timers = [];
+      st.alive = true;
+
+      stage.innerHTML =
+        '<div class="hud">いま <b id="ln">' + lv.start + '</b> こ　のこり <b id="ch">' + '♥'.repeat(CHANCES) + '</b></div>' +
+        '<div class="phase" id="ph">よく見てね</div>' +
+        '<div class="seq-dots" id="dots"></div>' +
+        '<div class="seq-pads n' + lv.pads + '"></div>';
+      const lnEl = stage.querySelector('#ln');
+      const chEl = stage.querySelector('#ch');
+      const phEl = stage.querySelector('#ph');
+      const dotsEl = stage.querySelector('#dots');
+      const box = stage.querySelector('.seq-pads');
+
+      // やめたあとにタイマーが動かないように
+      new MutationObserver(function () {
+        if (!document.body.contains(box)) { st.alive = false; st.timers.forEach(clearTimeout); }
+      }).observe(document.getElementById('app'), { childList: true });
+
+      function later(fn, ms) {
+        st.timers.push(setTimeout(function () { if (st.alive) fn(); }, ms));
+      }
+
+      function play(i) {
+        const s = PADS[i].sound;
+        if (s === 'tick') api.sound.tick(0, true, 1.4); else api.sound[s]();
+      }
+
+      function light(i, ms) {
+        const el = st.padEls[i];
+        el.classList.add('lit');
+        play(i);
+        later(function () { el.classList.remove('lit'); }, ms);
+      }
+
+      function dots() {
+        let h = '';
+        for (let k = 0; k < st.seq.length; k++) h += '<i class="' + (k < st.pos ? 'on' : '') + '"></i>';
+        dotsEl.innerHTML = h;
+      }
+
+      st.padEls = PADS.slice(0, lv.pads).map(function (p, i) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'seq-pad ' + p.cls;
+        b.setAttribute('aria-label', p.name);
+        b.innerHTML = '<span>' + p.mark + '</span>';
+        b.addEventListener('pointerdown', function (e) {
+          e.preventDefault();
+          if (!st.input) return;
+          light(i, 180);
+          if (i === st.seq[st.pos]) {
+            st.pos++;
+            dots();
+            if (st.pos === st.seq.length) success();
+          } else {
+            fail();
+          }
+        });
+        box.appendChild(b);
+        return b;
+      });
+
+      function newRound(sameLength) {
+        if (!sameLength || !st.seq.length) {
+          // 毎回あたらしい順番にする（前の続きではなく、長さだけふえる）。同じボタンが3回つづかないように。
+          st.seq = [];
+          while (st.seq.length < st.len) {
+            const n = Math.floor(Math.random() * lv.pads);
+            const L = st.seq.length;
+            if (L >= 2 && st.seq[L - 1] === n && st.seq[L - 2] === n) continue;
+            st.seq.push(n);
+          }
+        }
+        st.pos = 0;
+        st.input = false;
+        lnEl.textContent = st.len;
+        phEl.textContent = '👀 よく見てね';
+        phEl.classList.remove('echo');
+        box.classList.add('watching');
+        dots();
+        st.seq.forEach(function (n, k) {
+          later(function () { light(n, lv.show * 0.6); }, 700 + k * lv.show);
+        });
+        later(function () {
+          st.input = true;
+          phEl.textContent = '👉 どうぞ';
+          phEl.classList.add('echo');
+          box.classList.remove('watching');
+        }, 700 + st.seq.length * lv.show + 150);
+      }
+
+      function success() {
+        st.input = false;
+        st.best = Math.max(st.best, st.len);
+        api.progress((st.best - lv.start + 1) / (lv.goal - lv.start + 1));
+        phEl.textContent = '⭕ そのとおり';
+        api.sound.ok();
+        api.say('せいかい！', 'good');
+        if (st.len >= lv.goal) { later(api.finish, 1100); return; }
+        st.len++;
+        later(function () { newRound(false); }, 1300);
+      }
+
+      function fail() {
+        st.input = false;
+        st.miss++;
+        chEl.textContent = '♥'.repeat(CHANCES - st.miss) + '♡'.repeat(st.miss);
+        api.sound.ng();
+        if (st.miss >= CHANCES) {
+          api.say('ここまで！', 'miss');
+          later(api.finish, 1200);
+          return;
+        }
+        phEl.textContent = '👀 もういちど見てね';
+        phEl.classList.remove('echo');
+        api.say('おしい！ もういちど', 'miss');
+        later(function () { newRound(true); }, 1500); // 同じ順番をもういちど見せる
+      }
+
+      later(function () { newRound(false); }, 400);
+    },
+
+    result: function (api) {
+      const st = api.state;
+      const lv = st.lv;
+      return {
+        rate: st.best ? (st.best - lv.start + 1) / (lv.goal - lv.start + 1) * 0.9 + (st.miss === 0 ? 0.1 : 0) : 0,
+        rows: [
+          ['おぼえられた長さ', st.best + ' こ'],
+          ['もくひょう', lv.goal + ' こ'],
+          ['まちがえた回数', st.miss + ' 回'],
+        ],
+      };
+    },
+  });
+})();
+</script>
+</body>
+</html>

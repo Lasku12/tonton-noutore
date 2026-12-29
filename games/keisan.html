@@ -179,6 +179,8 @@
         st.q = nq;
         st.qEl.classList.remove('small');
         st.qEl.textContent = nq.text;
+        st.qEl.style.fontSize = '';
+        for (let size = parseFloat(getComputedStyle(st.qEl).fontSize); st.qEl.scrollWidth > st.qEl.parentElement.clientWidth - 24 && size > 18; size -= 2) st.qEl.style.fontSize = (size - 2) + 'px';
         st.btns.forEach(function (btn, i) {
           btn.textContent = nq.choices[i];
           btn.className = '';
