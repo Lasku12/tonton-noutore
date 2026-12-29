@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#e8590c">
+<title>おなじ絵さがし｜トントン脳トレ</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="game">
+<div id="app"></div>
+<script src="../js/sound.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/quiz.js"></script>
+<script src="../js/pwa.js"></script>
+<script>
+/* おなじ絵さがし：見本とおなじ絵を、たくさんの絵の中から1つさがす。 */
+(function () {
+  'use strict';
+  const U = Util;
+
+  const MIX = ['🍎', '🚗', '🐶', '🌻', '☂️', '⏰', '🎈', '🐟', '🔑', '✂️', '🍌', '👓', '🧦', '🍵', '🚌', '⭐'];
+  const ANIMALS = ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵'];
+  const FOODS = ['🍎', '🍊', '🍋', '🍑', '🍒', '🍓', '🍅', '🍐', '🍏', '🥭', '🍈', '🍇'];
+  const FACES = ['😀', '😃', '😄', '😁', '😆', '😊', '🙂', '😉', '😌', '😋', '😙', '😗'];
+  const MOONS = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'];
+  const CLOCKS = ['🕐', '🕑', '🕒', '🕓', '🕔', '🕕', '🕖', '🕗', '🕘', '🕙', '🕚', '🕛'];
+  const LV = {
+    easy: { cols: 3, rows: 3, sets: [MIX], pace: 3 },                    // ばらばらの絵
+    normal: { cols: 4, rows: 4, sets: [ANIMALS, FOODS], pace: 4.5 },     // 同じなかまの絵
+    hard: { cols: 5, rows: 5, sets: [FACES, MOONS, CLOCKS], pace: 7 },   // よくにた絵
+  };
+  const TOTAL = 10;
+
+  Game.simple({
+    id: 'onaji',
+    emoji: '👀',
+    title: 'おなじ絵さがし',
+    lead: '上の見本とおなじ絵を、下のたくさんの絵の中からさがします。',
+    rules: [
+      '上に見本の絵が1つ出ます。',
+      '下にならんだ絵の中に、おなじ絵が1つだけある。見つけたらおす。',
+      '10回あります。ぜんぶ見つけるまでの時間をはかります。',
+    ],
+
+    build: function (stage, api) {
+      const st = api.state;
+      const lv = LV[api.level] || LV.easy;
+      const n = lv.cols * lv.rows;
+      st.lv = lv;
+      st.round = 0;
+      st.miss = 0;
+      st.lock = false;
+
+      stage.innerHTML =
+        '<div class="hud"><b id="rn">1</b> / ' + TOTAL + ' 回目</div>' +
+        '<div class="sample-box"><span>これと おなじ絵は どこ？</span><b id="sm"></b></div>' +
+        '<div class="tile-grid" style="grid-template-columns:repeat(' + lv.cols + ',1fr);grid-template-rows:repeat(' + lv.rows + ',1fr);--fs:' +
+        (lv.cols >= 5 ? 'min(38px, 10vw)' : lv.cols === 4 ? 'min(46px, 12vw)' : 'min(56px, 15vw)') + '"></div>';
+      const rnEl = stage.querySelector('#rn');
+      const smEl = stage.querySelector('#sm');
+      const grid = stage.querySelector('.tile-grid');
+
+      function round() {
+        if (st.round >= TOTAL) { st.time = api.elapsed(); api.finish(); return; }
+        st.round++;
+        st.lock = false;
+        rnEl.textContent = st.round;
+        const set = U.pick(lv.sets);
+        const target = U.pick(set);
+        const others = U.shuffle(set.filter(function (p) { return p !== target; }));
+        const pics = [target];
+        for (let i = 0; pics.length < n; i++) pics.push(others[i % others.length]); // ほかの絵は、まんべんなく
+        U.shuffle(pics);
+        smEl.textContent = target;
+        grid.innerHTML = '';
+        pics.forEach(function (p) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'tile';
+          b.textContent = p;
+          b.addEventListener('click', function () {
+            if (st.lock) return;
+            if (p === target) {
+              st.lock = true;
+              b.classList.add('right');
+              api.progress(st.round / TOTAL);
+              api.sound.ok();
+              setTimeout(round, 600);
+            } else {
+              st.miss++;
+              b.classList.remove('shake');
+              void b.offsetWidth;
+              b.classList.add('shake', 'wrong');
+              api.sound.tick();
+            }
+          });
+          grid.appendChild(b);
+        });
+        api.sound.pop();
+      }
+
+      round();
+    },
+
+    result: function (api) {
+      const st = api.state;
+      const t = st.time || api.elapsed();
+      const done = st.round >= TOTAL && st.time;
+      return {
+        rate: done ? Math.min(1, TOTAL * st.lv.pace * 1.2 / Math.max(t, 0.1)) : 0,
+        // 早いほど良い。まちがい1回につき3秒ぶん不利にして比べる。
+        record: done ? { score: Math.round(t * 10) + st.miss * 30, text: t.toFixed(1) + '秒' + (st.miss ? '（まちがい ' + st.miss + ' 回）' : ''), low: true } : null,
+        rows: [
+          ['かかった時間', t.toFixed(1) + ' 秒'],
+          ['まちがえた回数', st.miss + ' 回'],
+        ],
+      };
+    },
+  });
+})();
+</script>
+</body>
+</html>

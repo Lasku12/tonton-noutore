@@ -1141,3 +1141,73 @@ body.game #app {
   color: var(--a-dark);
   font-weight: 700;
 }
+
+/* ---------- 10問クイズ（おつり・大きいのはどっち） ---------- */
+
+.q-rich { text-align: center; width: 100%; }
+.q-item { font-size: min(72px, 18vw); line-height: 1.1; }
+.q-line { font-size: min(30px, 7.4vw); font-weight: 700; line-height: 1.5; }
+.q-line b { font-size: 1.25em; font-weight: 800; }
+.q-line.sub { font-size: min(24px, 6vw); color: var(--muted); margin-top: 4px; }
+.q-line.sub b { color: var(--ink); }
+
+.choices4.yen button { font-size: min(32px, 8vw); }
+
+.choices4.expr { grid-template-columns: 1fr; }
+.choices4.expr button { height: 104px; font-size: min(38px, 9.5vw); }
+.choices4.expr button b { font-size: 1.1em; }
+
+/* ---------- マスをおすあそび（どこがかわった・1から順におす・おなじ絵さがし） ---------- */
+
+.tile-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 8px;
+}
+
+.tile {
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  border: 3px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  font-size: var(--fs, min(52px, 13vw));
+  font-weight: 800;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  touch-action: manipulation;
+}
+
+.tile.right { border-color: var(--ok); background: #d3f2d9; }
+.tile.wrong { border-color: var(--ng); background: #ffe3e3; }
+.tile.done { opacity: 0.22; border-style: dashed; }
+.tile.cover { background: var(--a); border-color: var(--a-dark); color: transparent; text-shadow: none; }
+.tile.shake { animation: tile-shake 0.3s; }
+
+@keyframes tile-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+.sample-box {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: #fff9db;
+  border: 2px solid #ffe066;
+  border-radius: 18px;
+  padding: 6px 14px;
+  font-weight: 700;
+}
+
+.sample-box b { font-size: min(60px, 15vw); line-height: 1.15; }
+
+.stage > .secondary { flex: none; margin-bottom: 4px; }

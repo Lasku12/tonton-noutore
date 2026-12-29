@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#e8590c">
+<title>1から順におす｜トントン脳トレ</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="game">
+<div id="app"></div>
+<script src="../js/sound.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/quiz.js"></script>
+<script src="../js/pwa.js"></script>
+<script>
+/* 1から順におす：ばらばらにならんだ数字を、1から順番にすばやくおす。 */
+(function () {
+  'use strict';
+  const U = Util;
+
+  const LV = {
+    easy: { cols: 3, rows: 4 },    // 1〜12
+    normal: { cols: 4, rows: 5 },  // 1〜20
+    hard: { cols: 5, rows: 6 },    // 1〜30
+  };
+
+  Game.simple({
+    id: 'junni',
+    emoji: '👆',
+    title: '1から順におす',
+    lead: 'ばらばらにならんだ数字を、1から順番におしていきます。',
+    rules: [
+      '1、2、3…と、小さい数から順番におす。',
+      'ちがう数をおしても大丈夫。そのまま続けられます。',
+      'ぜんぶおし終わるまでの時間をはかります。',
+    ],
+
+    build: function (stage, api) {
+      const st = api.state;
+      const lv = LV[api.level] || LV.easy;
+      const n = lv.cols * lv.rows;
+      st.n = n;
+      st.next = 1;
+      st.miss = 0;
+      st.start = 0;
+
+      stage.innerHTML =
+        '<div class="hud">つぎは <b id="nx">1</b>　<span id="tm">0.0</span> 秒</div>' +
+        '<div class="tile-grid" style="grid-template-columns:repeat(' + lv.cols + ',1fr);grid-template-rows:repeat(' + lv.rows + ',1fr);--fs:' +
+        (lv.cols >= 5 ? '26px' : lv.cols === 4 ? '32px' : '40px') + '"></div>';
+      const nxEl = stage.querySelector('#nx');
+      const tmEl = stage.querySelector('#tm');
+      const grid = stage.querySelector('.tile-grid');
+
+      const nums = [];
+      for (let i = 1; i <= n; i++) nums.push(i);
+      U.shuffle(nums).forEach(function (num) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tile';
+        b.textContent = num;
+        b.addEventListener('pointerdown', function (e) {
+          e.preventDefault();
+          if (b.classList.contains('done') || st.next > n) return;
+          if (!st.start) st.start = Date.now(); // 最初の1つをおした時から、はかりはじめる
+          if (num === st.next) {
+            b.classList.add('done');
+            st.next++;
+            api.progress((st.next - 1) / n);
+            if (st.next > n) {
+              st.time = (Date.now() - st.start) / 1000;
+              clearInterval(st.tick);
+              api.sound.ok();
+              setTimeout(api.finish, 700);
+            } else {
+              nxEl.textContent = st.next;
+              api.sound.pop();
+            }
+          } else {
+            st.miss++;
+            b.classList.remove('shake');
+            void b.offsetWidth;
+            b.classList.add('shake');
+            api.sound.tick();
+          }
+        });
+        grid.appendChild(b);
+      });
+
+      st.tick = setInterval(function () {
+        if (!document.body.contains(grid)) { clearInterval(st.tick); return; }
+        if (st.start) tmEl.textContent = ((Date.now() - st.start) / 1000).toFixed(1);
+      }, 100);
+    },
+
+    result: function (api) {
+      const st = api.state;
+      const t = st.time || 0;
+      const done = st.next > st.n;
+      return {
+        // 1つあたり1.5秒くらいでおせれば、とても速い
+        rate: done ? Math.min(1, st.n * 1.3 / Math.max(t, 0.1)) : 0,
+        // 早いほど良い。まちがい1回につき2秒ぶん不利にして比べる。
+        record: done ? { score: Math.round(t * 10) + st.miss * 20, text: t.toFixed(1) + '秒' + (st.miss ? '（まちがい ' + st.miss + ' 回）' : ''), low: true } : null,
+        rows: [
+          ['かかった時間', t.toFixed(1) + ' 秒'],
+          ['おした数', (st.next - 1) + ' / ' + st.n],
+          ['まちがえた回数', st.miss + ' 回'],
+        ],
+      };
+    },
+  });
+})();
+</script>
+</body>
+</html>

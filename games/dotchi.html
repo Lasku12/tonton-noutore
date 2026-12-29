@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#e8590c">
+<title>大きいのはどっち｜トントン脳トレ</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="game">
+<div id="app"></div>
+<script src="../js/sound.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/quiz.js"></script>
+<script src="../js/pwa.js"></script>
+<script>
+/* 大きいのはどっち：2つの式をくらべて、答えが大きいほうをえらぶ。 */
+(function () {
+  'use strict';
+  const U = Util;
+
+  function expr(level) {
+    let k = level === 'easy' ? U.rnd(0, 1) : level === 'normal' ? U.rnd(0, 3) : U.rnd(2, 6);
+    let a, b;
+    switch (k) {
+      case 0: a = U.rnd(1, 9); b = U.rnd(1, 9); return { text: a + ' ＋ ' + b, val: a + b };
+      case 1: a = U.rnd(6, 18); b = U.rnd(1, Math.min(9, a - 1)); return { text: a + ' － ' + b, val: a - b };
+      case 2: a = U.rnd(2, 9); b = U.rnd(2, 9); return { text: a + ' × ' + b, val: a * b };
+      case 3: a = U.rnd(11, 49); b = U.rnd(2, 9); return { text: a + ' ＋ ' + b, val: a + b };
+      case 4: a = U.rnd(12, 49); b = U.rnd(11, 39); return { text: a + ' ＋ ' + b, val: a + b };
+      case 5: a = U.rnd(41, 99); b = U.rnd(12, 38); return { text: a + ' － ' + b, val: a - b };
+      default: a = U.rnd(11, 19); b = U.rnd(3, 6); return { text: a + ' × ' + b, val: a * b };
+    }
+  }
+
+  function make(level) {
+    // 答えが近い2つをえらぶ（はなれすぎていると、計算しなくてもわかってしまう）
+    const near = level === 'easy' ? 6 : level === 'normal' ? 10 : 8;
+    let L, R;
+    for (let i = 0; i < 60; i++) {
+      L = expr(level);
+      R = expr(level);
+      if (L.val !== R.val && L.text !== R.text && Math.abs(L.val - R.val) <= near) break;
+    }
+    while (L.val === R.val) R = expr(level);
+    return {
+      html: '<div class="q-line">答えが <b>大きい</b> のは</div><div class="q-line">どっち？</div>',
+      choices: [L.text, R.text],
+      after: [L.text + ' ＝ <b>' + L.val + '</b>', R.text + ' ＝ <b>' + R.val + '</b>'],
+      answer: L.val > R.val ? 0 : 1,
+    };
+  }
+
+  Quiz.run({
+    id: 'dotchi',
+    emoji: '⚖️',
+    title: '大きいのはどっち',
+    lead: '2つの式をくらべて、答えが大きいほうをえらびます。',
+    rules: [
+      '2つの式が出ます。それぞれ頭の中でけいさんする。',
+      '答えが大きいほうの式をおす。',
+      'おしたあとに、それぞれの答えが出ます。10問あります。',
+    ],
+    choiceClass: 'expr',
+    make: make,
+  });
+})();
+</script>
+</body>
+</html>

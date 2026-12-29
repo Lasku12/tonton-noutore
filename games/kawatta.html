@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#e8590c">
+<title>どこがかわった？｜トントン脳トレ</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="game">
+<div id="app"></div>
+<script src="../js/sound.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/quiz.js"></script>
+<script src="../js/pwa.js"></script>
+<script>
+/* どこがかわった？：ならんだ絵をおぼえる → 1つだけ絵がかわる → かわった所をおす。 */
+(function () {
+  'use strict';
+  const U = Util;
+
+  const POOL = ['🍎', '🍌', '🍇', '🍊', '🍓', '🍉', '🌻', '🌸', '🐶', '🐱', '🐟', '🚗', '🚌', '✂️', '☂️', '🎈',
+    '🔑', '⏰', '👓', '🧦', '🍵', '🥕', '🍄', '⭐'];
+  const LV = {
+    easy: { cols: 2, rows: 3, sec: 5 },
+    normal: { cols: 3, rows: 3, sec: 6 },
+    hard: { cols: 3, rows: 4, sec: 7 },
+  };
+  const TOTAL = 8;
+
+  Game.simple({
+    id: 'kawatta',
+    emoji: '🔍',
+    title: 'どこがかわった？',
+    lead: 'ならんだ絵をおぼえます。そのあと、1つだけ絵がかわります。',
+    rules: [
+      'まず、ならんだ絵をよく見ておぼえる。おぼえたら「おぼえた！」をおしてもよい。',
+      'いちど かくれたあと、1つだけ ちがう絵にかわっている。',
+      'かわった所をおす。8回あります。',
+    ],
+
+    build: function (stage, api) {
+      const st = api.state;
+      const lv = LV[api.level] || LV.easy;
+      const n = lv.cols * lv.rows;
+      st.round = 0;
+      st.correct = 0;
+      st.input = false;
+      st.alive = true;
+      st.timers = [];
+
+      stage.innerHTML =
+        '<div class="hud"><b id="rn">1</b> / ' + TOTAL + ' 回目　せいかい <b id="ok">0</b></div>' +
+        '<div class="phase" id="ph"></div>' +
+        '<div class="q-timer"><i id="tm"></i></div>' +
+        '<div class="tile-grid" style="grid-template-columns:repeat(' + lv.cols + ',1fr);grid-template-rows:repeat(' + lv.rows + ',1fr)"></div>' +
+        '<button type="button" class="secondary" id="skip">おぼえた！</button>';
+      const rnEl = stage.querySelector('#rn');
+      const okEl = stage.querySelector('#ok');
+      const phEl = stage.querySelector('#ph');
+      const tmEl = stage.querySelector('#tm');
+      const grid = stage.querySelector('.tile-grid');
+      const skip = stage.querySelector('#skip');
+
+      new MutationObserver(function () {
+        if (!document.body.contains(grid)) { st.alive = false; st.timers.forEach(clearTimeout); clearInterval(st.tick); }
+      }).observe(document.getElementById('app'), { childList: true });
+      function later(fn, ms) {
+        const id = setTimeout(function () { if (st.alive) fn(); }, ms);
+        st.timers.push(id);
+        return id;
+      }
+
+      const cells = [];
+      for (let i = 0; i < n; i++) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tile';
+        b.addEventListener('click', function () { choose(i); });
+        grid.appendChild(b);
+        cells.push(b);
+      }
+
+      function draw() {
+        cells.forEach(function (c, i) { c.textContent = st.pics[i]; c.className = 'tile'; });
+      }
+
+      function round() {
+        st.round++;
+        st.input = false;
+        rnEl.textContent = st.round;
+        st.pics = U.shuffle(POOL.slice()).slice(0, n);
+        draw();
+        phEl.textContent = '👀 おぼえてね';
+        phEl.classList.remove('echo');
+        skip.style.visibility = 'visible';
+        const start = Date.now();
+        clearInterval(st.tick);
+        st.tick = setInterval(function () {
+          tmEl.style.width = Math.max(0, 1 - (Date.now() - start) / (lv.sec * 1000)) * 100 + '%';
+        }, 80);
+        st.hideTimer = later(hide, lv.sec * 1000);
+      }
+
+      function hide() {
+        clearTimeout(st.hideTimer);
+        clearInterval(st.tick);
+        tmEl.style.width = '0';
+        skip.style.visibility = 'hidden';
+        phEl.textContent = '🙈 かわるよ…';
+        cells.forEach(function (c) { c.classList.add('cover'); });
+        later(change, 1000);
+      }
+
+      function change() {
+        st.idx = U.rnd(0, n - 1);
+        st.before = st.pics[st.idx];
+        st.pics[st.idx] = U.pick(POOL.filter(function (p) { return st.pics.indexOf(p) < 0; }));
+        draw();
+        phEl.textContent = '👉 かわったのは どれ？';
+        phEl.classList.add('echo');
+        api.sound.pop();
+        st.input = true;
+      }
+
+      function choose(i) {
+        if (!st.input) return;
+        st.input = false;
+        cells[st.idx].classList.add('right');
+        api.progress(st.round / TOTAL);
+        if (i === st.idx) {
+          st.correct++;
+          okEl.textContent = st.correct;
+          api.sound.ok();
+          api.say('せいかい！', 'good');
+        } else {
+          cells[i].classList.add('wrong');
+          api.sound.ng();
+          api.say(st.before + ' が ' + st.pics[st.idx] + ' に', 'miss');
+        }
+        later(function () {
+          if (st.round >= TOTAL) { st.time = api.elapsed(); api.finish(); } else round();
+        }, i === st.idx ? 1300 : 2200);
+      }
+
+      skip.addEventListener('click', function () { if (!st.input && skip.style.visibility !== 'hidden') hide(); });
+      round();
+    },
+
+    result: function (api) {
+      const st = api.state;
+      const t = Math.round(st.time || api.elapsed());
+      return {
+        rate: st.correct / TOTAL,
+        record: { score: st.correct * 100000 - t, text: st.correct + ' / ' + TOTAL + ' 回・' + U.time(t) },
+        rows: [
+          ['せいかい', st.correct + ' / ' + TOTAL + ' 回'],
+          ['かかった時間', U.time(t)],
+        ],
+      };
+    },
+  });
+})();
+</script>
+</body>
+</html>

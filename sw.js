@@ -3,7 +3,7 @@
  * 「まずネットから取りに行き、だめなら保存してあるものを使う」方式なので、
  * 公開しなおせば次に開いたとき自動で新しくなる。
  */
-const CACHE = 'tonton-v7';
+const CACHE = 'tonton-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const ASSETS = [
   './js/sound.js',
   './js/game.js',
   './js/games-list.js',
+  './js/quiz.js',
   './js/pwa.js',
   './sounds/manifest.json',
   './sounds/don.wav',
@@ -34,6 +35,11 @@ const ASSETS = [
   './games/eawase.html',
   './games/keisan10.html',
   './games/junban.html',
+  './games/otsuri.html',
+  './games/dotchi.html',
+  './games/kawatta.html',
+  './games/junni.html',
+  './games/onaji.html',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',

@@ -3,6 +3,7 @@ window.GAME_CATS = [
   { key: 'rhythm', title: '🥁 リズム', note: '音に合わせてたたく' },
   { key: 'memory', title: '🧠 きおく', note: 'おぼえる' },
   { key: 'calc', title: '🔢 けいさん', note: '数をあつかう' },
+  { key: 'look', title: '👀 見る・さがす', note: 'すばやく見つける' },
 ];
 
 window.GAMES = [
@@ -61,6 +62,15 @@ window.GAMES = [
     href: 'games/junban.html',
   },
   {
+    id: 'kawatta',
+    cat: 'memory',
+    emoji: '🔍',
+    title: 'どこがかわった？',
+    desc: 'ならんだ絵をおぼえて、1つだけかわった所を見つける。',
+    tag: '見ておぼえる',
+    href: 'games/kawatta.html',
+  },
+  {
     id: 'keisan10',
     cat: 'calc',
     emoji: '🔢',
@@ -68,5 +78,41 @@ window.GAMES = [
     desc: '自分のペースで10問。答えを4つの中からえらぶ。',
     tag: 'けいさん',
     href: 'games/keisan10.html',
+  },
+  {
+    id: 'otsuri',
+    cat: 'calc',
+    emoji: '👛',
+    title: 'おつりはいくら',
+    desc: '買いものの おつり を、4つの中からえらぶ。',
+    tag: 'ひき算・お金',
+    href: 'games/otsuri.html',
+  },
+  {
+    id: 'dotchi',
+    cat: 'calc',
+    emoji: '⚖️',
+    title: '大きいのはどっち',
+    desc: '2つの式をくらべて、答えが大きいほうをえらぶ。',
+    tag: 'けいさん・くらべる',
+    href: 'games/dotchi.html',
+  },
+  {
+    id: 'junni',
+    cat: 'look',
+    emoji: '👆',
+    title: '1から順におす',
+    desc: 'ばらばらの数字を、1から順番にすばやくおす。',
+    tag: 'さがす・すばやさ',
+    href: 'games/junni.html',
+  },
+  {
+    id: 'onaji',
+    cat: 'look',
+    emoji: '👀',
+    title: 'おなじ絵さがし',
+    desc: '見本とおなじ絵を、たくさんの中から1つさがす。',
+    tag: '見くらべる',
+    href: 'games/onaji.html',
   },
 ];
