@@ -204,10 +204,12 @@
 .screen.intro > *, .screen.result > * { flex-shrink: 0; } /* 中身が長いとき、つぶさずにスクロールさせる */
 .machigai-book { background: #fff; border: 2px solid var(--line); border-radius: var(--r); padding: 10px 12px 12px; }
 .machigai-book h2 { margin: 0 0 2px; font-size: 19px; line-height: 1.5; display: flex; justify-content: space-between; align-items: baseline; }
-.machigai-book h2 small { margin-left: 8px; font-size: 16px; font-weight: 400; color: var(--muted); }
+.machigai-book h2 small { display: inline-block; margin-left: 8px; font-size: 16px; font-weight: 400; color: var(--muted); white-space: nowrap; }
 .machigai-book h2 b { font-size: 22px; color: #c92a2a; white-space: nowrap; }
 .machigai-book p { margin: 0 0 8px; font-size: 16px; line-height: 1.5; color: var(--muted); }
 .machigai-book p.up { color: #c92a2a; font-weight: 700; font-size: 18px; }
+.machigai-next { margin: 0; text-align: center; font-size: 20px; font-weight: 700; }
+.machigai-next b { font-size: 24px; color: #c92a2a; }
 .machigai-cells { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .machigai-cell { position: relative; min-width: 0; min-height: 74px; padding: 4px 0 2px; border: 2px solid var(--line); border-radius: 14px; background: var(--bg); font-size: 14px; font-weight: 700; line-height: 1.3; letter-spacing: -0.05em; white-space: nowrap; text-align: center; color: var(--muted); }
 .machigai-cell > svg { display: block; width: 42px; height: 42px; margin: 0 auto 2px; opacity: 0.32; filter: grayscale(1); }
@@ -2010,6 +2012,7 @@
   let fresh = {}; // 今回のあそびで はなまるがついた場面
   let begin = null; // 今回のあそびを始めたときの帳面
   let want = '';   // はなまる帳でおした絵（つぎのあそびは、この絵から）
+  let played = 'easy'; // 今遊んでいる（さっき遊んだ）むずかしさ
   function stampOn(level, kind) {
     const all = Game.store.get('machigai.hana', {}), mine = all[level] || (all[level] = {});
     mine[kind] = (mine[kind] || 0) + 1;
@@ -2024,14 +2027,16 @@
     const on = KINDS.filter(function (k, i) { return n[i] >= no; });
     return { no: no, on: on, full: on.length === KINDS.length };
   }
+  /** 見せる帳面。あそびの途中で1さつそろったときは、つぎの帳面に進んでいても、まず そろった帳面を見せる */
+  function shown(level, after) {
+    const b = book(level);
+    return after && begin && !begin.full && b.no > begin.no ? { no: begin.no, on: KINDS, full: true } : b;
+  }
   function bookHtml(level, after) {
-    let b = book(level);
-    // あそびの途中で1さつそろったときは、つぎの帳面に進んでいても、まず そろった帳面を見せる
-    if (after && begin && !begin.full && b.no > begin.no) b = { no: begin.no, on: KINDS, full: true };
-    const left = KINDS.length - b.on.length;
+    const b = shown(level, after), left = KINDS.length - b.on.length;
     const msg = b.full ? (after ? '🎉 ' : '') + 'ぜんぶ そろいました！' + (NEXT[level] ? ' つぎは「' + NEXT[level] + '」で あつめてみませんか。' : ' つぎの帳面は、' + (b.no === 1 ? '金の' : '色ちがいの') + ' はなまるです。')
       : after ? 'あと ' + left + 'まいで、ぜんぶ そろいます。' : '見たい絵をおすと、その絵から はじまります。';
-    return '<h2><span>はなまる帳<small>' + Game.KEY_LABEL[level] + (b.no > 1 ? '・' + b.no + 'さつめ' : '') + '</small></span><b>' + b.on.length + ' / ' + KINDS.length + '</b></h2>' +
+    return '<h2><span>はなまる帳<small>' + Game.KEY_LABEL[level] + (b.no > 1 ? '　' + b.no + 'さつめ' : '') + '</small></span><b>' + b.on.length + ' / ' + KINDS.length + '</b></h2>' +
       '<p class="' + (after ? 'up' : '') + '">' + msg + '</p><div class="machigai-cells">' +
       KINDS.map(function (k) {
         const on = b.on.indexOf(k) >= 0, tagName = after ? 'div' : 'button';
@@ -2046,13 +2051,19 @@
     const box = document.createElement('section');
     box.className = 'machigai-book';
     if (res) {
-      box.innerHTML = bookHtml(Game.store.get('level', 'easy'), true);
+      box.innerHTML = bookHtml(played, true);
       res.insertBefore(box, res.querySelector('.fb'));
+      // 帳面は「もういちど」の下になるので、すすみぐあいだけをボタンの上にも出す
+      const b = shown(played, true), act = res.querySelector('.actions'), p = document.createElement('p');
+      p.className = 'machigai-next';
+      p.innerHTML = b.full ? '🎉 はなまる帳が ぜんぶ そろいました！' : 'はなまる帳 <b>' + b.on.length + ' / ' + KINDS.length + '</b>　あと ' + (KINDS.length - b.on.length) + 'まい';
+      if (act) res.insertBefore(p, act);
       return;
     }
     fresh = {};
     want = '';
-    const draw = function () { box.innerHTML = bookHtml(Game.store.get('level', 'easy'), false); };
+    // どの保存場所を使うかは共通部品しだいなので、画面で選ばれているボタンを見る
+    const draw = function () { const on = intro.querySelector('.seg button.on'); box.innerHTML = bookHtml((on && on.dataset.k) || 'easy', false); };
     draw();
     intro.appendChild(box);
     intro.querySelectorAll('.seg button').forEach(function (b) { b.addEventListener('click', draw); });
@@ -2090,6 +2101,7 @@
       const st = api.state, lv = A.LV[api.level] || A.LV.easy;
       st.kinds = pickScenes(SHEETS[api.level] || 3, api.level);
       st.total = st.kinds.length * lv.n;
+      played = api.level;
       begin = book(api.level);
       fresh = {};
       st.no = 0;

@@ -28,7 +28,7 @@
 .kaimono-title {
   flex: none;
   text-align: center;
-  font-size: min(27px, 7vw);
+  font-size: min(26px, 6.4vw);
   font-weight: 800;
   line-height: 1.35;
   padding: 4px 0 8px;
@@ -108,7 +108,6 @@
   border-bottom: 2px dotted #e3d6ab;
 }
 
-.kaimono-list li.long { font-size: min(26px, 6.8vw); }
 .kaimono-list .kaimono-pic { flex: none; font-size: min(62px, 16vw, calc(var(--h) * 8)); width: 1.2em; }
 .kaimono-list.many li { font-size: min(27px, 7.2vw); }
 .kaimono-list.many .kaimono-pic { font-size: min(44px, 12vw, calc(var(--h) * 5.2)); }
@@ -137,6 +136,29 @@
 .kaimono-road u { position: absolute; left: 34%; bottom: 4px; font-size: 50px; line-height: 1; text-decoration: none; animation: kaimono-meet 0.4s cubic-bezier(0.2, 1.4, 0.5, 1) 0.6s backwards; }
 .kaimono-road u.sky { left: 42%; bottom: 84px; }
 .kaimono-walk p { margin: 0; font-size: 25px; font-weight: 800; line-height: 1.6; color: var(--muted); text-align: center; }
+.kaimono-walk .kaimono-hint { font-size: 16px; }
+
+.kaimono-level { margin: 8px 0 0; font-size: min(18px, 4.9vw); font-weight: 700; line-height: 1.4; color: var(--b-dark); text-align: center; }
+
+/* 道でかかってくる電話 */
+.kaimono-call {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 14px 20px;
+  background: #fff;
+  border: 3px solid var(--b);
+  border-radius: 26px;
+  animation: kaimono-meet 0.35s ease-out;
+}
+.kaimono-call > b { font-size: 60px; line-height: 1.1; }
+.kaimono-call > b i { display: inline-block; font-style: normal; font-size: 0.8em; animation: kaimono-ring 0.5s ease-in-out 3; }
+.kaimono-call p { color: var(--ink); font-size: min(27px, 7vw); line-height: 1.7; }
+.kaimono-call p .kaimono-pic { font-size: 1.5em; vertical-align: -0.28em; }
+.kaimono-call p strong { white-space: nowrap; font-weight: 800; color: var(--a-dark); }
+.kaimono-call p b { all: unset; }
 .kaimono-walk p b { color: var(--a-dark); animation: kaimono-meet 0.4s ease-out 0.6s backwards; display: inline-block; }
 
 /* ---- お店の棚 ---- */
@@ -173,7 +195,6 @@
 }
 
 .kaimono-item .kaimono-pic { font-size: var(--pic, 44px); }
-.kaimono-item.long { font-size: min(16px, 4.1vw); }
 .kaimono-item.on { background: #fff3bf; border-color: var(--a); box-shadow: none; transform: translateY(2px); }
 .kaimono-item.on::after {
   content: '✓';
@@ -209,16 +230,14 @@
 .kaimono-view > .primary:disabled { background: #e9dfd0; box-shadow: 0 6px 0 #d6c8b2; color: var(--muted); }
 
 /* ---- 答え合わせ ---- */
-.kaimono-list li em { margin-left: auto; flex: none; font-style: normal; font-weight: 800; }
-.kaimono-list li.got em { color: var(--ok); font-size: 34px; line-height: 1; }
-.kaimono-list li.forgot { gap: 8px; font-size: min(27px, 7.1vw); background: #fff3bf; border: 3px dashed var(--a); border-radius: 14px; }
-.kaimono-list li.forgot em { font-size: 17px; color: var(--a-dark); }
-.kaimono-list li.forgot.long { font-size: min(21px, 5.4vw); }
+.kaimono-list li em { margin-left: auto; flex: none; font-style: normal; font-size: 34px; font-weight: 800; line-height: 1; color: var(--ok); }
+.kaimono-none { flex: 1; display: grid; place-items: center; margin: 0; font-size: 22px; font-weight: 700; color: var(--muted); }
 
+/* わすれたもの・おまけ・お礼 */
 .kaimono-extra {
   flex: none;
   margin-top: 8px;
-  padding: 6px 12px;
+  padding: 7px 12px;
   font-size: min(20px, 5.3vw);
   font-weight: 700;
   line-height: 1.5;
@@ -226,8 +245,9 @@
   border-radius: 14px;
 }
 
+.kaimono-extra.next { background: #fff3bf; }
+.kaimono-extra.gift { background: #ffe3ec; text-align: center; font-size: min(22px, 5.8vw); }
 .kaimono-extra b { display: inline-block; white-space: nowrap; margin-right: 0.7em; }
-
 .kaimono-extra .kaimono-pic { font-size: 1.3em; vertical-align: -0.2em; }
 
 .kaimono-stamp {
@@ -248,6 +268,12 @@
 @keyframes kaimono-walk {
   0% { left: 0; }
   100% { left: 56%; }
+}
+
+@keyframes kaimono-ring {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-16deg); }
+  75% { transform: rotate(16deg); }
 }
 
 @keyframes kaimono-meet {
@@ -275,7 +301,8 @@
 <script>
 /*
  * 買いものメモ：どうぶつにたのまれた買いものをおぼえて、お店の棚から同じものを かごに入れる。
- * 「むずかしい」では、よくにた品物（りんごとなし、ねぎとにら…）が となりにならぶ。
+ * お店へ行く道で電話がかかり、買うものが ふえたり かわったりする（おぼえた中身を書きかえる）。
+ * 「むずかしい」では、よくにた品物（りんごとなし、ねぎとにら…）も棚にならぶ。
  */
 (function () {
   'use strict';
@@ -323,6 +350,8 @@
     'さとう': bag('#d6457a', '砂糖', 18),
     'しょうゆ': bottle('#d6332c', '#3d1c10', '#fff4dc', '<circle cx="32" cy="44" r="6.500" fill="#d6332c"/>'),
     'ソース': bottle('#1f7a4d', '#5a3218', '#f7d154', '<path d="M32 37 34.500 42 40 42.600 36 46.300 37 51.500 32 49 27 51.500 28 46.300 24 42.600 29.500 42Z" fill="#1f7a4d"/>'),
+    'あんパン': svg('<ellipse cx="32" cy="38" rx="28" ry="20" fill="#a9662c"/><ellipse cx="32" cy="34" rx="28" ry="20" fill="#cf8a43"/>' +
+      '<ellipse cx="32" cy="29" rx="22" ry="13" fill="#e2a55f"/><g fill="#33241a"><circle cx="27" cy="25" r="1.7"/><circle cx="33" cy="23" r="1.7"/><circle cx="38" cy="26" r="1.7"/><circle cx="30" cy="29" r="1.7"/><circle cx="35" cy="30" r="1.7"/></g>'),
     'なっとう': svg('<rect x="6" y="14" width="52" height="38" rx="7" fill="#fff" stroke="#c2a35c" stroke-width="2"/><rect x="6" y="22" width="52" height="22" fill="#f2c14e"/>' +
       '<text x="32" y="39.500" font-size="19" font-weight="800" text-anchor="middle" fill="#6b3d10">納豆</text>'),
   };
@@ -330,29 +359,38 @@
   // よくにた品物の組（「むずかしい」で、たのまれた品のとなりに ならべる）
   const PAIRS = [
     ['りんご', 'なし'], ['ねぎ', 'にら'], ['とうふ', 'こんにゃく'], ['だいこん', 'かぶ'], ['しお', 'さとう'], ['しょうゆ', 'ソース'],
-    ['たまねぎ', 'にんにく'], ['じゃがいも', 'さつまいも'], ['みかん', 'レモン'], ['チーズ', 'バター'], ['食パン', 'フランスパン'],
+    ['たまねぎ', 'にんにく'], ['じゃがいも', 'さつまいも'], ['みかん', 'レモン'], ['チーズ', 'バター'], ['食パン', 'あんパン'],
     ['とり肉', '牛肉'], ['えび', 'かに'], ['いか', 'たこ'], ['コーヒー', 'お茶'], ['せんべい', 'クッキー'], ['もも', 'さくらんぼ'],
     ['きゅうり', 'なす'], ['ぶどう', 'いちご'], ['せっけん', 'スポンジ'], ['プリン', 'アイス'],
   ];
   const EMOJI = {
     'りんご': '🍎', 'なし': '🍐', 'たまねぎ': '🧅', 'にんにく': '🧄', 'じゃがいも': '🥔', 'さつまいも': '🍠', 'みかん': '🍊', 'レモン': '🍋',
-    'チーズ': '🧀', 'バター': '🧈', '食パン': '🍞', 'フランスパン': '🥖', 'とり肉': '🍗', '牛肉': '🥩', 'えび': '🦐', 'かに': '🦀',
+    'チーズ': '🧀', 'バター': '🧈', '食パン': '🍞', 'とり肉': '🍗', '牛肉': '🥩', 'えび': '🦐', 'かに': '🦀',
     'いか': '🦑', 'たこ': '🐙', 'コーヒー': '☕', 'お茶': '🍵', 'せんべい': '🍘', 'クッキー': '🍪', 'もも': '🍑', 'さくらんぼ': '🍒',
     'きゅうり': '🥒', 'なす': '🍆', 'ぶどう': '🍇', 'いちご': '🍓', 'せっけん': '🧼', 'スポンジ': '🧽', 'プリン': '🍮', 'アイス': '🍦',
     '牛乳': '🥛', 'たまご': '🥚', 'にんじん': '🥕', 'トマト': '🍅', 'きのこ': '🍄', 'バナナ': '🍌', '魚': '🐟', 'はちみつ': '🍯',
-    'くり': '🌰', 'でんち': '🔋', 'おにぎり': '🍙', 'ビール': '🍺', 'とうもろこし': '🌽', 'ブロッコリー': '🥦',
+    'くり': '🌰', 'でんち': '🔋', 'おにぎり': '🍙', 'ビール': '🍺', 'コーン': '🌽',
   };
   const GOODS = Object.keys(EMOJI).concat(Object.keys(DRAW));
 
-  // おつかいを たのむ どうぶつと、その好物
+  // おつかいを たのむ どうぶつ。love … 好物、gift … ぴったりのときの お礼
   const WHO = [
-    { face: '🐰', name: 'うさぎさん', love: 'にんじん' },
-    { face: '🐻', name: 'くまさん', love: 'はちみつ' },
-    { face: '🐱', name: 'ねこさん', love: '魚' },
-    { face: '🐵', name: 'おさるさん', love: 'バナナ' },
-    { face: '🐭', name: 'ねずみさん', love: 'チーズ' },
-    { face: '🐿️', name: 'りすさん', love: 'くり' },
-    { face: '🐶', name: 'いぬさん', love: 'とり肉' },
+    { face: '🐰', name: 'うさぎさん', love: 'にんじん', gift: '🥕' },
+    { face: '🐻', name: 'くまさん', love: 'はちみつ', gift: '🍯' },
+    { face: '🐱', name: 'ねこさん', love: '魚', gift: '🐟' },
+    { face: '🐵', name: 'おさるさん', love: 'バナナ', gift: '🍌' },
+    { face: '🐭', name: 'ねずみさん', love: 'チーズ', gift: '🧀' },
+    { face: '🐿️', name: 'りすさん', love: 'くり', gift: '🌰' },
+    { face: '🐶', name: 'いぬさん', love: 'とり肉', gift: '🍗' },
+  ];
+
+  // 献立のメモ。つなげておぼえるコツに気づける（棚には、メモに無い材料もならぶ）
+  const THEMES = [
+    { name: 'カレー', items: ['じゃがいも', 'にんじん', 'たまねぎ', '牛肉', 'りんご', 'はちみつ', 'トマト'] },
+    { name: 'おなべ', items: ['とうふ', 'ねぎ', 'きのこ', 'えび', 'だいこん', 'とり肉', 'しょうゆ'] },
+    { name: '朝ごはん', items: ['食パン', '牛乳', 'たまご', 'バター', 'バナナ', 'コーヒー', 'いちご'] },
+    { name: 'おやつ', items: ['プリン', 'クッキー', 'お茶', 'いちご', 'もも', 'あんパン', '牛乳'] },
+    { name: 'サラダ', items: ['トマト', 'きゅうり', 'チーズ', 'レモン', 'えび', 'たまご', 'コーン'] },
   ];
 
   // お店へ行く道で出会うもの（おぼえたことを、ちょっとだけ じゃまする）
@@ -362,10 +400,12 @@
     ['🎈', 'ふうせんが ふわふわ', 'sky'], ['🐦', 'ことりが ちゅんちゅん', 'sky'], ['☁️', 'おもしろい形の 雲', 'sky'],
   ];
 
+  // want … メモの数、call … 道でかかる電話（add ふえる／cut へる／swap いれかわる）
+  // sec … メモを見せておく秒数（1つあたり）。0 なら「おぼえた！」をおすまで消えない
   const LV = {
-    easy: { want: [3, 3, 3, 3, 3], shelf: 8, cols: 2, sec: 8 },
-    normal: { want: [4, 4, 4, 5, 5], shelf: 12, cols: 3, sec: 10 },
-    hard: { want: [6, 6, 6, 6, 6], shelf: 15, cols: 3, sec: 11 },
+    easy: { want: [3, 3, 3, 3, 3], call: ['', '', 'add', '', 'add'], shelf: 8, cols: 2, sec: 0, theme: 0.3 },
+    normal: { want: [4, 4, 4, 5, 5], call: ['', 'add', '', 'cut', 'swap'], shelf: 12, cols: 3, sec: 2.6, theme: 0.4 },
+    hard: { want: [4, 5, 5, 6, 6], call: ['', 'add', 'cut', 'swap', 'swap'], shelf: 15, cols: 3, sec: 2.4, theme: 0.4 },
   };
 
   function pic(name) {
@@ -377,38 +417,68 @@
     return p ? p[p[0] === name ? 1 : 0] : null;
   }
 
-  /** 1回ぶん：たのまれた品（want）と、棚にならぶ品（shelf）。 */
+  /**
+   * 1回ぶん。memo … メモの品、call … 電話の中身 { kind, plus, minus }（無ければ null）、
+   * want … さいごに買うべき品、shelf … 棚にならぶ品
+   */
   function makeShop(level, round, who) {
     const lv = LV[level];
-    const want = [];
-    const add = function (list, name) { if (name && list.indexOf(name) < 0) list.push(name); };
-    // 好物は、やさしい ではかならず。ほかは2回に1回（たのまれていない好物が 棚にあるのも おもしろい）
-    if (level === 'easy' || Math.random() < 0.5) want.push(who.love);
-    const from = U.shuffle(level === 'hard' ? PAIRS.map(function (p) { return U.pick(p); }) : GOODS.slice());
-    for (let i = 0; want.length < lv.want[round]; i++) {
-      // よくにた2つが、いっしょにメモにのらないように
-      if (want.indexOf(twinOf(from[i])) < 0) add(want, from[i]);
+    const theme = Math.random() < lv.theme ? U.pick(THEMES) : null;
+    const memo = [];
+    // よくにた2つが、いっしょにメモにのらないように
+    const free = function (n) { return memo.indexOf(n) < 0 && memo.indexOf(twinOf(n)) < 0; };
+    const fill = function (from) {
+      U.shuffle(from.slice()).forEach(function (n) { if (memo.length < lv.want[round] && free(n)) memo.push(n); });
+    };
+    if (theme) fill(theme.items);
+    else {
+      // 好物は、やさしい ではかならず。ほかは2回に1回（たのまれていない好物が 棚にあるのも おもしろい）
+      if (level === 'easy' || Math.random() < 0.5) memo.push(who.love);
+      if (level === 'hard') fill(PAIRS.map(function (p) { return U.pick(p); }));
     }
-    const shelf = want.slice();
-    if (level === 'hard') want.forEach(function (n) { add(shelf, twinOf(n)); });
-    if (level !== 'easy') add(shelf, who.love);
-    const rest = U.shuffle(GOODS.slice());
-    for (let i = 0; shelf.length < lv.shelf; i++) {
-      if (level === 'easy' && want.indexOf(twinOf(rest[i])) >= 0) continue; // やさしい では、にた品をならべない
-      add(shelf, rest[i]);
+    fill(GOODS);
+
+    // 道でかかってくる電話
+    let call = null;
+    const kind = lv.call[round];
+    if (kind) {
+      const minus = kind === 'add' ? null : U.pick(memo);
+      let plus = null;
+      if (kind !== 'cut') {
+        // むずかしい では「りんごを やめて、なしに」のように、よくにた品にかわることがある
+        if (level === 'hard' && twinOf(minus)) plus = twinOf(minus);
+        else plus = U.pick(GOODS.filter(free));
+      }
+      call = { kind: kind, plus: plus, minus: minus };
     }
-    return { want: U.shuffle(want), shelf: U.shuffle(shelf) };
+    const want = memo.filter(function (n) { return !call || n !== call.minus; });
+    if (call && call.plus) want.push(call.plus);
+
+    // 棚：買う品と やめた品は かならず置く。のこりに、まよいやすい品をまぜる
+    const shelf = [];
+    const put = function (n) { if (n && shelf.length < lv.shelf && shelf.indexOf(n) < 0) shelf.push(n); };
+    memo.concat(want).forEach(put);
+    if (level === 'hard') want.forEach(function (n) { put(twinOf(n)); });
+    if (level !== 'easy') {
+      put(who.love);
+      if (theme) theme.items.forEach(put);
+    }
+    U.shuffle(GOODS.slice()).forEach(function (n) {
+      // やさしい では、にた品をならべない
+      if (level !== 'easy' || !shelf.some(function (x) { return twinOf(x) === n; })) put(n);
+    });
+    return { theme: theme ? theme.name : '', memo: memo, call: call, want: want, shelf: U.shuffle(shelf) };
   }
 
   Game.simple({
     id: 'kaimono',
     emoji: '🛒',
     title: '買いものメモ',
-    lead: 'たのまれた買いものをおぼえて、お店でおなじものをえらびます。',
+    lead: 'たのまれた買いものをおぼえて、お店でえらびます。',
     rules: [
-      'メモに 買うものが出ます。おぼえたら「おぼえた！」をおす。（しばらくすると 自然に消えます）',
-      'お店の棚から、メモにあったものを ぜんぶ かごに入れる。もういちどおすと もどせます。',
-      '入れおわったら「これでよし」。おつかいは5回あります。',
+      'メモに 買うものが出ます。おぼえたら「おぼえた！」。',
+      'お店で、メモの品を ぜんぶ かごに入れて「これでよし」。',
+      'とちゅうで 電話がかかってくることも…？',
     ],
 
     build: function (stage, api) {
@@ -420,12 +490,13 @@
       st.want = 0;
       st.extra = 0;
       st.shopping = 0; // 棚の前にいた時間の合計（ミリ秒）
+      st.gifts = [];
       st.mode = '';
       st.who = U.shuffle(WHO.slice()).slice(0, TOTAL);
       st.meets = U.shuffle(MEETS.slice());
 
       stage.innerHTML =
-        '<div class="hud"><b id="rn">1</b> / ' + TOTAL + ' 回目　ぴったり <b id="ok">0</b> 回</div>' +
+        '<div class="hud"><b id="rn">1</b> / ' + TOTAL + ' 回目　お礼 <b id="gifts">0</b> こ</div>' +
         '<div class="kaimono-view"></div>';
       const view = stage.querySelector('.kaimono-view');
 
@@ -459,44 +530,77 @@
       /* ---- メモを見る ---- */
       function memo() {
         st.mode = 'memo';
-        const want = st.shop.want;
+        const list = st.shop.memo;
         view.innerHTML =
           '<div class="kaimono-title">👀 おぼえてね</div>' +
           '<div class="kaimono-paper">' +
-          '<div class="kaimono-from"><b>' + st.owner.face + '</b>' + st.owner.name + 'の メモ（' + want.length + 'つ）</div>' +
-          '<ul class="kaimono-list' + (want.length > 4 ? ' many' : '') + '">' +
-          want.map(function (n) { return '<li' + (n.length > 5 ? ' class="long"' : '') + '>' + pic(n) + n + '</li>'; }).join('') + '</ul>' +
+          '<div class="kaimono-from"><b>' + st.owner.face + '</b>' + st.owner.name + (st.shop.theme ? '：' + st.shop.theme : 'の メモ（' + list.length + 'つ）') + '</div>' +
+          '<ul class="kaimono-list' + (list.length > 4 ? ' many' : '') + '">' +
+          list.map(function (n) { return '<li>' + pic(n) + n + '</li>'; }).join('') + '</ul>' +
           '</div>' +
-          '<div class="q-timer"><i></i></div>' +
+          (lv.sec ? '<div class="q-timer"><i></i></div>' : '') +
           '<button type="button" class="secondary">おぼえた！</button>';
         api.sound.pop();
-        const bar = view.querySelector('.q-timer i');
-        const start = Date.now();
-        clearInterval(st.tick);
-        st.tick = setInterval(function () {
-          bar.style.width = Math.max(0, 1 - (Date.now() - start) / (lv.sec * 1000)) * 100 + '%';
-        }, 80);
-        st.hideTimer = later(walk, lv.sec * 1000);
         view.querySelector('button').addEventListener('click', walk);
+        clearInterval(st.tick);
+        clearTimeout(st.hideTimer);
+        if (!lv.sec) return; // やさしい は、「おぼえた！」をおすまで消えない
+        const bar = view.querySelector('.q-timer i');
+        const ms = lv.sec * 1000 * list.length;
+        const start = Date.now();
+        st.tick = setInterval(function () {
+          bar.style.width = Math.max(0, 1 - (Date.now() - start) / ms) * 100 + '%';
+        }, 80);
+        st.hideTimer = later(walk, ms);
       }
 
-      /* ---- お店まで歩く（すこし間をおく） ---- */
-      function walk() {
+      /* ---- お店まで歩く。とちゅうで電話がかかることがある ---- */
+      function walk(e) {
         if (st.mode !== 'memo') return;
+        if (e) e.stopPropagation(); // 「おぼえた！」のタップで、そのままお店に着かないように
         st.mode = 'walk';
         clearTimeout(st.hideTimer);
         clearInterval(st.tick);
         const meet = st.meets[st.round - 1];
+        const call = st.shop.call;
         view.innerHTML =
           '<div class="kaimono-walk"><div class="kaimono-road"><b>🏪</b><u class="' + (meet[2] || '') + '">' + meet[0] + '</u><i><span>🚶‍♀️</span></i></div>' +
           '<p>お店へ てくてく…<br><b>' + meet[1] + '</b></p></div>';
-        [150, 570, 990, 1410, 1830].forEach(function (ms) { later(function () { api.sound.tick(0, false, 0.7); }, ms); });
-        later(shop, 2400);
+        [150, 570, 990, 1410, 1830].forEach(function (ms) {
+          later(function () { if (st.mode === 'walk') api.sound.tick(0, false, 0.7); }, ms);
+        });
+        st.walkAt = Date.now();
+        st.walkTimer = later(call ? ring : shop, call ? 1500 : 2300);
+      }
+      // 早くお店に着きたい人は、画面をさわれば すぐ着く（電話がかかる回は、電話から）
+      view.addEventListener('click', function () {
+        if (st.mode === 'walk' && Date.now() - st.walkAt > 400) {
+          clearTimeout(st.walkTimer);
+          (st.shop.call ? ring : shop)();
+        }
+      });
+
+      function ring() {
+        st.mode = 'call';
+        const c = st.shop.call;
+        const name = function (n) { return '<strong>' + pic(n) + n + '</strong>'; };
+        const words = c.kind === 'add' ? 'ついでに ' + name(c.plus) + 'も<br>おねがい！'
+          : c.kind === 'cut' ? 'ごめん！ ' + name(c.minus) + 'は<br>やっぱり いらないよ'
+            : name(c.minus) + 'を やめて<br>' + name(c.plus) + 'に して！';
+        view.innerHTML =
+          '<div class="kaimono-walk"><div class="kaimono-call"><b>' + st.owner.face + '<i>📱</i></b>' +
+          '<p>「' + words + '」</p></div></div>' +
+          '<button type="button" class="primary">わかった！</button>';
+        // リリリン！（録音のある音だけで、電話らしく）
+        [0, 0.09, 0.18, 0.5, 0.59, 0.68].forEach(function (t) { api.sound.tick(api.sound.now() + t, true, 1.1); });
+        view.querySelector('.primary').addEventListener('click', function (e) { e.stopPropagation(); shop(); });
       }
 
       /* ---- 棚からえらぶ ---- */
       function shop() {
+        if (st.mode === 'shop') return;
         st.mode = 'shop';
+        clearTimeout(st.walkTimer);
         const names = st.shop.shelf;
         const rows = Math.ceil(names.length / lv.cols);
         st.cart = [];
@@ -505,7 +609,7 @@
           '<div class="kaimono-shelf" style="grid-template-columns:repeat(' + lv.cols + ',1fr);grid-template-rows:repeat(' + rows + ',1fr);--pic:' +
           (rows > 4 ? 'min(42px, calc(var(--h) * 5.2))' : lv.cols === 2 ? 'min(64px, calc(var(--h) * 7.8))' : 'min(54px, calc(var(--h) * 7))') + '">' +
           names.map(function (n) {
-            return '<button type="button" class="kaimono-item' + (n.length > 5 ? ' long' : '') + '" aria-pressed="false" data-n="' + n + '">' + pic(n) + n + '</button>';
+            return '<button type="button" class="kaimono-item" aria-pressed="false" data-n="' + n + '">' + pic(n) + n + '</button>';
           }).join('') + '</div>' +
           '<button type="button" class="primary" disabled>これでよし</button>';
         const fix = view.querySelector('.primary');
@@ -526,36 +630,47 @@
       }
 
       /* ---- 答え合わせ ---- */
+
+      /** たのんだ どうぶつの ひとこと。できた所を先に言う。 */
+      function thanks(got, miss, extra) {
+        if (!miss.length && !extra.length) return st.shop.call ? '電話も きいてくれた！' : U.pick(['ぜんぶ そろってる！', 'すごい！ ぴったりだ！', 'さすが！ ありがとう！']);
+        if (extra.length > 3) return 'お、おもたい…！';
+        if (!miss.length) return 'おまけも ありがとう！';
+        if (!got.length) return 'また おねがいするね！';
+        return miss.length < 3 ? got[0] + '、うれしい！' : 'これで じゅうぶん！';
+      }
+
       function check() {
         if (st.mode !== 'shop') return;
         st.mode = 'check';
         st.shopping += Date.now() - st.shopAt;
         const want = st.shop.want;
+        const got = want.filter(function (n) { return st.cart.indexOf(n) >= 0; });
         const miss = want.filter(function (n) { return st.cart.indexOf(n) < 0; });
         const extra = st.cart.filter(function (n) { return want.indexOf(n) < 0; });
         const perfect = !miss.length && !extra.length;
         st.want += want.length;
-        st.got += want.length - miss.length;
+        st.got += got.length;
         st.extra += extra.length;
         if (perfect) {
           st.perfect++;
-          stage.querySelector('#ok').textContent = st.perfect;
+          st.gifts.push(st.owner.gift);
+          stage.querySelector('#gifts').textContent = st.gifts.length;
         }
         api.progress(st.round / TOTAL);
 
-        const thanks = perfect ? 'ぜんぶ そろってる！'
-          : !miss.length ? 'おまけも ありがとう！'
-            : miss.length === want.length ? 'また おねがいね！' : 'たすかったよ！';
+        const line = function (cls, head, list) {
+          return list.length ? '<div class="kaimono-extra ' + cls + '"><b>' + head + '</b>' + list.map(function (n) { return '<b>' + pic(n) + n + '</b>'; }).join('') + '</div>' : '';
+        };
         view.innerHTML =
-          '<div class="kaimono-title">' + st.owner.face + '「' + thanks + '」</div>' +
+          '<div class="kaimono-title">' + st.owner.face + '「' + thanks(got, miss, extra) + '」</div>' +
           '<div class="kaimono-paper">' +
-          '<ul class="kaimono-list' + (want.length > 4 ? ' many' : '') + '">' +
-          want.map(function (n) {
-            const got = miss.indexOf(n) < 0;
-            return '<li class="' + (got ? 'got' : 'forgot') + (n.length > 5 ? ' long' : '') + '">' + pic(n) + n + '<em>' + (got ? '○' : 'わすれもの') + '</em></li>';
-          }).join('') + '</ul>' +
-          (extra.length ? '<div class="kaimono-extra"><b>おまけ：</b>' + extra.map(function (n) { return '<b>' + pic(n) + n + '</b>'; }).join('') + '</div>' : '') +
-          (perfect ? '<div class="kaimono-stamp" role="img" aria-label="はなまる">💮</div>' : '') +
+          (got.length
+            ? '<ul class="kaimono-list' + (got.length > 4 ? ' many' : '') + '">' + got.map(function (n) { return '<li>' + pic(n) + n + '<em>○</em></li>'; }).join('') + '</ul>'
+            : '<p class="kaimono-none">お店は 楽しかったね</p>') +
+          line('next', 'つぎに 買おうね：', miss) +
+          line('', 'おまけ：', extra) +
+          (perfect ? '<div class="kaimono-extra gift">お礼に ' + st.owner.gift + ' を もらった！</div><div class="kaimono-stamp" role="img" aria-label="はなまる">💮</div>' : '') +
           '</div>' +
           '<button type="button" class="primary">' + (st.round >= TOTAL ? 'けっかを 見る' : '▶ つぎの おつかい') + '</button>';
         if (perfect) api.sound.ok(); else api.sound.don();
@@ -583,25 +698,49 @@
     result: function (api) {
       const st = api.state;
       const t = Math.round(st.shopping / 1000);
-      // 小さい画面で折りかえすとき、「1分 5／秒」のように時間のとちゅうで切れないようにつなぐ
-      const time = U.time(t).replace(' ', '\u00a0').split('').join('\u2060');
+      const all = st.perfect === TOTAL;
       const rows = [
-        ['ぴったり そろった', st.perfect + ' / ' + TOTAL + ' 回'],
         ['買えた品', st.got + ' / ' + st.want + ' こ'],
+        ['ぴったりの おつかい', st.perfect + ' / ' + TOTAL + ' 回'],
       ];
-      if (st.extra) rows.push(['おまけで買った品', st.extra + ' こ']);
-      rows.push(['お店にいた時間', U.time(t)]);
+      if (st.gifts.length) rows.push(['もらった お礼', st.gifts.join('')]);
+      if (all) rows.push(['お店にいた時間', U.time(t)]);
       return {
         rate: Math.max(0, st.got - st.extra * 0.5) / st.want,
-        // たのまれた品を多く買えたほど良い（おまけは引く）。同じなら、早く買えたほう。
+        // たのまれた品を多く買えたほど良い（おまけは引く）。
+        // 時間は、5回ともぴったりのときだけ くらべる（ゆっくりえらぶ人を せかさないため）。
         record: {
-          score: (st.got - st.extra) * 100000 - t,
-          text: st.got + ' / ' + st.want + ' こ・' + (st.extra ? 'おまけ ' + st.extra + '・' : '') + time,
+          score: (st.got - st.extra) * 100000 - (all ? t : 0),
+          text: st.got + ' / ' + st.want + ' こ' + (all ? '・' + U.time(t) : ''),
         },
         rows: rows,
       };
     },
   });
+
+  const app = document.getElementById('app');
+  /* ---------- 説明画面：えらんだ むずかしさの ひとこと（ボタンの下に出す） ---------- */
+
+  const NOTE = {
+    easy: '3つから。ゆっくり おぼえられます',
+    normal: '4つから。しばらくすると 消えます',
+    hard: '4つから6つまで。よくにた品も ならびます',
+  };
+  function putNote() {
+    const seg = app.querySelector('.screen.intro .speed .seg');
+    if (!seg || app.querySelector('.kaimono-level')) return;
+    const p = document.createElement('p');
+    p.className = 'kaimono-level';
+    const show = function () {
+      const on = seg.querySelector('.on');
+      p.textContent = on ? NOTE[on.dataset.k] : '';
+    };
+    seg.addEventListener('click', show);
+    seg.insertAdjacentElement('afterend', p);
+    show();
+  }
+  new MutationObserver(putNote).observe(app, { childList: true });
+  putNote();
 })();
 </script>
 </body>

@@ -15,7 +15,7 @@
   background: #fff; border: 2px solid var(--line); border-radius: 22px; padding: 8px 14px; margin-top: 4px; text-align: center;
 }
 .narabe-card.done { border-color: var(--ok); }
-.narabe-icon { font-size: min(84px, 21vw, 11vh); line-height: 1.12; }
+.narabe-icon { font-size: min(116px, 29vw, 13vh); line-height: 1.12; }
 /* やさしい：絵は かげだけ見せて、できたら（か、ヒントで）色をつける */
 .narabe-icon.shade { filter: brightness(0); opacity: 0.32; }
 .narabe-hint { font-size: min(23px, 6vw); font-weight: 700; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
@@ -52,6 +52,9 @@
 .narabe-foot button { min-height: 62px; padding: 6px 4px; font-size: 21px; line-height: 1.3; }
 .narabe-foot .primary { font-size: 24px; margin-bottom: 6px; }
 .narabe-foot button:disabled { opacity: 0.45; }
+@media (max-height: 740px) {
+  .narabe-icon { font-size: min(84px, 21vw, 10.5vh); }
+}
 @media (max-height: 640px) {
   .narabe-slots { margin: 8px 0 10px; }
   .narabe-slot { height: 58px; }
@@ -80,8 +83,13 @@
 /* 結果画面：きょうのことば */
 .narabe-extra { background: #fff; border: 2px solid var(--line); border-radius: var(--r); padding: 12px 16px; }
 .narabe-extra h2 { font-size: 19px; margin: 0 0 8px; }
+/* ぜんもん正解の 花まる */
+.narabe-flower { text-align: center; margin: 0 0 8px; }
+.narabe-flower i { display: block; font-style: normal; font-size: 84px; line-height: 1.15; animation: narabe-pop 0.5s ease-out; }
+.narabe-flower b { font-size: 24px; color: var(--ng); }
 .narabe-up { margin: 0 0 8px; font-weight: 700; color: var(--a-dark); }
 .narabe-got { display: block; font-size: 19px; font-weight: 700; }
+.lead .narabe-got { color: var(--a-dark); font-size: 18px; line-height: 1.75; }
 .narabe-bar { display: block; height: 12px; margin-top: 4px; background: var(--bg); border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
 .narabe-bar i { display: block; height: 100%; background: var(--gold); }
 .narabe-extra ul { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -145,6 +153,30 @@
 ピアノ|🎹|白と 黒の けんばん|ピアノ
 カメラ|📷|「はい、チーズ！」|カメラ
 パンダ|🐼|白と 黒。ささが 大すき|パンダ
+ひつじ|🐑|ねむれない 夜に、1ぴき、2ひき…|羊
+らくだ|🐫|さばくを 歩く。せなかに こぶ|駱駝
+きりん|🦒|首が とても 長い|麒麟
+いるか|🐬|かしこくて、ジャンプが とくい|海豚
+はさみ|✂️|チョキチョキ 切る|鋏
+おでん|🍢|寒い 日に。だいこん、たまご、ちくわ…|おでん
+だんご|🍡|花より こちら、と いう 人も|団子
+ながぐつ|👢|水たまりも へっちゃら|長ぐつ
+ろうそく|🕯️|ふーっと 息で けす|蝋燭
+しんぶん|📰|毎朝 とどく。テレビらんも ある|新聞
+もみじ|🍁|秋に 赤く そまる|紅葉
+きのこ|🍄|秋の 山で 見つけた。毒の あるものに 注意|茸
+トマト|🍅|赤い 実。さかさから 読んでも おなじ|トマト
+レモン|🍋|見るだけで すっぱい|レモン
+ゆびわ|💍|けっこんの やくそく|指輪
+リボン|🎀|プレゼントに きゅっと むすぶ|リボン
+たいこ|🥁|ドンドン、カッカッ|太鼓
+マイク|🎤|カラオケで にぎる|マイク
+テレビ|📺|朝ドラも 紅白も、これで|テレビ
+ひこうき|✈️|雲の 上を とんでいく|飛行機
+でんしゃ|🚃|ガタンゴトン、ガタンゴトン|電車
+ライオン|🦁|りっぱな たてがみ。どうぶつの 王さま|ライオン
+ペンギン|🐧|よちよち 歩いて、すいすい 泳ぐ|ペンギン
+ふくろう|🦉|夜の 森で ホーホー|梟
 `,
     normal: `
 ふうりん|🏠|夏の のき先で、チリンと 鳴る|風鈴|🎐
@@ -159,7 +191,7 @@
 はつもうで|🙏|お正月に、神社や お寺へ|初もうで|⛩️
 おとしだま|🧒|お正月に、子どもが よろこぶ 小さな ふくろ|お年玉
 かどまつ|🚪|お正月、げんかんの 前に かざる|門松|🎍
-ゆきだるま|❄️|寒い 日に 生まれて、お日さまが 出ると やせてしまう|雪だるま|⛄
+ゆきだるま|❄️|お日さまが 出ると、少しずつ やせていく|雪だるま|⛄
 かたつむり|☔|雨の 日が すき。家を せおって ゆっくり|かたつむり|🐌
 おりがみ|👐|つるにも、かぶとにも へんしん|折り紙
 けんだま|🔴|大ざら、小ざら、とめけん|けん玉
@@ -189,6 +221,28 @@
 ふろしき|🎁|なんでも つつむ、四角い ぬの|風呂敷
 おみくじ|⛩️|大吉か、小吉か、どきどき|おみくじ
 みかづき|🌃|弓の ように 細い|三日月|🌙
+さくらもち|🌸|春の 和がし。しょっぱい 葉っぱが いい あじ|桜餅
+かしわもち|👦|こどもの日に 食べる、葉っぱに つつんだ 和がし|柏餅|🍃
+やきいも|🍂|冬の 夜、車で 売りに 来た。ほくほく|焼き芋|🍠
+いねむり|🚃|電車に ゆられて、こっくり こっくり|居眠り|😴
+あまやどり|☔|きゅうな 雨に、のき先で ひと休み|雨宿り
+にらめっこ|😐|わらったら 負け|にらめっこ|😆
+じゃんけん|🤔|あいこで しょ！|じゃんけん|✌️
+ともだち|👭|いつまでも なかよし|友だち
+おまもり|🙏|神社で いただく、小さな ふくろ|お守り
+かきごおり|☀️|シロップは いちご？ メロン？|かき氷|🍧
+すいかわり|🙈|目かくしして「もっと 右！」|すいか割り|🍉
+あさがお|🌅|夏休みの 観察日記と いえば|朝顔
+ねこのて|😵|いそがしい ときは、これでも かりたい|猫の手|🐾
+たからくじ|💰|当たったら、なにに つかう？|宝くじ
+へそくり|🤫|家族には ないしょの お金|へそくり
+さんぽみち|🐕|犬と いっしょに、いつも 歩く|散歩道
+なつやすみ|🌻|宿題は、さいごの 日に あわてて…|夏休み
+はなたば|🎉|おいわいに、両手 いっぱい|花束|💐
+おべんとう|🎒|ふたを あけるのが 楽しみ|お弁当|🍱
+まちあわせ|🕒|「駅の 前に 3時ね」|待ち合わせ
+おみやげ|🧳|旅行から 帰ったら、みんなに くばる|お土産|🎁
+まめまき|👹|おには 外！ ふくは 内！|豆まき
 `,
     hard: `
 しゃぼんだま|💨|ふーっと ふくと、にじ色の 玉が ふわふわ|しゃぼん玉
@@ -231,12 +285,39 @@
 うばぐるま|👶|赤ちゃんを のせて おさんぽ|乳母車
 ゆびきり|🤙|「うそついたら はり千本」|指切り
 ひとりごと|💬|だれも いないのに、つい 口から|独り言
+つきみだんご|🌕|十五夜に、すすきと いっしょに|月見団子|🍡
+としこしそば|🔔|大みそかに、長生きを ねがって ズルズル|年越しそば
+かがみびらき|🔨|1月11日ごろ。かたく なった おもちを わって おしるこに|鏡開き
+ひなあられ|👧|3月3日の、小さくて 色とりどりの おかし|ひなあられ|🎎
+ねこじゃらし|🌾|道ばたの、ふさふさの 草。ゆらすと とびつかれる|猫じゃらし|🐱
+たまてばこ|🐢|うらしまたろうの おみやげ。あけると 白い けむり|玉手箱
+かぐやひめ|🎋|竹の 中から 生まれ、月へ 帰った|かぐや姫|🌕
+ももたろう|👵|川で せんたくを して いたら、どんぶらこ|桃太郎|🍑
+いっすんぼうし|🥣|おわんの 舟に、はしの かい|一寸法師
+したきりすずめ|🎁|大きな つづらと 小さな つづら、どっちに する？|舌切り雀|🐦
+さくらぜんせん|🗾|南から 北へ、春を つれて すすむ|桜前線|🌸
+こはるびより|🧣|冬の はじめの、ぽかぽかと あたたかい 日|小春日和|☀️
+ゆうやけぞら|🏠|「また あしたね」と 帰る ころ、まっ赤に|夕焼け空|🌇
+いちばんぼし|🌆|日が くれて、さいしょに 光る|一番星|⭐
+むしめがね|🐜|小さい ものが 大きく 見える|虫眼鏡|🔍
+かいすいよく|☀️|うきわを もって、夏の おでかけ|海水浴|🏖️
+おちゃづけ|🍚|さらさらっと。うめ？ さけ？|お茶漬け
+にくじゃが|👩|「おふくろの 味」と いえば|肉じゃが|🥔
+ちゃわんむし|🥚|ぷるぷるの 中に、ぎんなん、えび、しいたけ|茶碗蒸し
+まくらなげ|🌙|修学旅行の 夜の おたのしみ|枕投げ
+うでずもう|💪|ひじを ついて、にぎりあって、「はじめ！」|腕相撲
+なかなおり|🤝|けんかの あとに「ごめんね」|仲直り
+おとしもの|👮|ひろったら、交番に とどけましょう|落とし物|👛
+かくしあじ|🍛|カレーに、チョコを ほんの 少し|隠し味
+ひとめぼれ|💘|会った とたんに、好きに なった|一目惚れ
+はやくちことば|👅|「となりの 客は よく 柿 食う 客だ」|早口言葉
 `,
   };
 
   // 並べかえると できてしまう、ヒントとは ちがう ことば（作っても 失敗に数えない）
   const ALSO = ['けいと', 'ねつき', 'いすか', 'いかす', 'かんみ', 'かみん', 'みんか', 'まくる', 'まるく', 'くらさ', 'らくさ',
-    'ごりん', 'ダンパ', 'つくした', 'ろくぶて', 'さしもの', 'とびなわ', 'ひきつな', 'ごむけし', 'あげあぶら'];
+    'ごりん', 'ダンパ', 'つくした', 'ろくぶて', 'さしもの', 'とびなわ', 'ひきつな', 'ごむけし', 'あげあぶら',
+    'じひつ', 'くだら', 'だらく', 'りきん', 'いかる', 'かるい', 'ごだん', 'ぶんしん', 'いたこ', 'こたい', 'しゃでん', 'オイラン', 'もとだち'];
 
   const HELP = '💡 1文字 見る';
   const PRAISE = ['せいかい！', 'おみごと！', 'さすが！', 'そのとおり！'];
@@ -272,10 +353,13 @@
     g[lv] = (g[lv] || []).filter(function (x) { return x !== w; }).concat(w);
     Game.store.set('narabe', mem);
   }
-  function gotHtml(lv) {
+  function gotCount(lv) {
     const g = ((Game.store.get('narabe', {}) || {}).got || {})[lv] || [];
+    return DATA[lv].filter(function (q) { return g.indexOf(q.w) >= 0; }).length;
+  }
+  function gotHtml(lv) {
     const all = DATA[lv].length;
-    const n = DATA[lv].filter(function (q) { return g.indexOf(q.w) >= 0; }).length;
+    const n = gotCount(lv);
     return '<span class="narabe-got">' + (n >= all ? '🎉 ぜんぶ 作りました！' : 'これまでに 作った ことば') + '　' + n + ' / ' + all + '</span>' +
       '<span class="narabe-bar"><i style="width:' + (n / all * 100).toFixed(1) + '%"></i></span>';
   }
@@ -293,11 +377,17 @@
     id: 'narabe',
     emoji: '🧩',
     title: 'ことばならべ',
-    lead: 'ばらばらの 文字を 順に おして、ことばを 作ります。',
+    get lead() {
+      const n = Object.keys(DATA).reduce(function (s, lv) { return s + gotCount(lv); }, 0);
+      const all = Object.keys(DATA).reduce(function (s, lv) { return s + DATA[lv].length; }, 0);
+      return n
+        ? '文字を ならべて、ことばに。<span class="narabe-got">🧩 これまでに 作った ことば　' + n + ' / ' + all + '</span>'
+        : 'ばらばらの 文字を ならべて、<br>ことばを 作ります。';
+    },
     rules: [
-      '上の絵と文が、ことばのヒントです。',
-      '下の文字を、ことばになる順におす。まちがえても、もどせばだいじょうぶ。',
-      'こまったら 💡 のボタンが たすけてくれます。8問あります。',
+      '絵と文を見て、なんのことばか考える。',
+      '下の文字を、順におして作る。',
+      'こまったら 💡 をおす。ぜんぶで8問。',
     ],
 
     build: function (stage, api) {
@@ -505,6 +595,7 @@
         if (!at) return;
         at.insertAdjacentHTML('afterend',
           '<section class="narabe-extra">' +
+          (st.clean === TOTAL ? '<div class="narabe-flower"><i>💮</i><b>たいへん よく できました</b></div>' : '') +
           (st.clean >= TOTAL - 1 && UP[api.level] ? '<p class="narabe-up">この調子なら「' + UP[api.level] + '」も いけそうです！</p>' : '') +
           '<h2>きょう 作った ことば</h2><ul>' +
           st.set.map(function (q) { return '<li>' + q.after + ' ' + q.kanji + '</li>'; }).join('') + '</ul>' +

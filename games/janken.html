@@ -69,9 +69,9 @@
 .janken-card.done .janken-bubble::after { left: 25%; }
 
 .janken-bubble.long { font-size: min(44px, 11.4vw); }
-.janken-bubble.tell { font-size: min(26px, 6.7vw); line-height: 1.35; }
+.janken-bubble.tell { font-size: min(25px, 6.2vw); line-height: 1.4; white-space: nowrap; }
 .janken-bubble.talk { font-size: min(38px, 9.8vw); }
-.janken-bubble small { font-size: 0.86em; color: var(--muted); font-weight: 700; }
+.janken-bubble small { font-size: 0.84em; color: var(--muted); font-weight: 700; }
 .janken-bubble.pop { animation: janken-pop-s 0.25s ease-out; }
 
 .janken-field {
@@ -154,6 +154,8 @@
 .janken-end b.win { background: #d9480f; color: #fff; }
 .janken-end b.lose { background: #e9dfd0; color: var(--ink); }
 .janken-end b.draw { background: var(--b-soft); color: var(--b-dark); }
+
+.janken-level { margin: 8px 0 0; font-size: min(18px, 4.9vw); font-weight: 700; line-height: 1.4; color: var(--b-dark); text-align: center; }
 
 /* 手から上へ とんでいく バナナ */
 .janken-banana {
@@ -373,9 +375,9 @@
     title: 'あとだしじゃんけん',
     lead: 'おさるさんの手を見てから、あとだしで手を出します。',
     rules: [
-      '「かってね」なら かつ手、「まけてね」なら まける手をえらぶ。',
-      'あとから出すので、ゆっくり考えてだいじょうぶ。',
-      'うまくいくと、バナナが1本もらえます。',
+      '「かってね」→ かつ手<br>「まけてね」→ まける手',
+      'あとから出すので、ゆっくり考えて だいじょうぶ。',
+      'うまくいくと バナナ1本！',
     ],
 
     build: function (stage, api) {
@@ -612,7 +614,7 @@
 
       function duel(first) {
         clear();
-        if (first) say('さいごは ほんとの しょうぶ！', 'すきな手を 出してね');
+        if (first) say('さいごは 本気の しょうぶ！', 'すきな手を 出してね');
         else say('あいこで…', '', 'talk');
         janken(function () {
           hand('？', true);
@@ -659,7 +661,7 @@
       const st = api.state;
       const avg = st.think / TOTAL / 1000;
       const perfect = st.correct === TOTAL;
-      const rows = [['もらった バナナ', '🍌 ' + st.correct + ' / ' + TOTAL + ' 本']];
+      const rows = [['もらった バナナ', st.correct + ' / ' + TOTAL + ' 本']];
       if (st.lose.ok) rows.push(['じょうずに まけた', st.lose.ok + ' / ' + st.lose.all + ' 回']);
       if (perfect) rows.push(['1回に かかった時間', avg.toFixed(1) + ' 秒']);
       if (st.duel === 'win') rows.push(['さいごの しょうぶ', 'かった！']);
@@ -674,6 +676,30 @@
       };
     },
   });
+
+  const app = document.getElementById('app');
+  /* ---------- 説明画面：えらんだ むずかしさの ひとこと（ボタンの下に出す） ---------- */
+
+  const NOTE = {
+    easy: '前半は「かってね」、後半は「まけてね」',
+    normal: '「かってね」と「まけてね」が まざります',
+    hard: '「あいこ」も まざり、うその ことばも…',
+  };
+  function putNote() {
+    const seg = app.querySelector('.screen.intro .speed .seg');
+    if (!seg || app.querySelector('.janken-level')) return;
+    const p = document.createElement('p');
+    p.className = 'janken-level';
+    const show = function () {
+      const on = seg.querySelector('.on');
+      p.textContent = on ? NOTE[on.dataset.k] : '';
+    };
+    seg.addEventListener('click', show);
+    seg.insertAdjacentElement('afterend', p);
+    show();
+  }
+  new MutationObserver(putNote).observe(app, { childList: true });
+  putNote();
 })();
 </script>
 </body>

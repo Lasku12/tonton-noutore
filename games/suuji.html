@@ -54,7 +54,20 @@
 }
 
 .suuji-label:empty { min-height: 1.5em; }
-.suuji-label.goro { color: var(--a-dark); }
+
+/* 電話の相手 */
+.suuji-who { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--ink); }
+.suuji-who b { font-size: 1.9em; line-height: 1.1; }
+.suuji-who.big b { font-size: min(64px, calc(var(--h) * 8.4)); animation: suuji-ring 0.5s ease-in-out; }
+.suuji-who.big span { font-size: min(27px, 7vw); font-weight: 800; line-height: 1.35; text-align: left; }
+.suuji-tip {
+  font-size: min(19px, 5.1vw);
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--a-dark);
+}
+.suuji-tip:empty { display: none; }
 
 /* 数字のわく。けた数（--n）と、くぎりの数（--g）から大きさを決める */
 .suuji-slots {
@@ -139,8 +152,8 @@
 
 .suuji-keys button.down { background: var(--a-soft); border-color: var(--a); transform: translateY(2px); }
 .suuji-keys .suuji-del { font-size: 23px; background: #f4ead9; }
-.suuji-keys .suuji-ok { font-size: 24px; background: #f4ead9; color: var(--muted); }
-.suuji-keys .suuji-ok.ready { background: var(--a); border-color: var(--a-dark); color: #fff; animation: suuji-pop 0.25s ease-out; }
+.suuji-keys .suuji-ok { font-size: 24px; background: transparent; border-style: dashed; color: #b3a591; }
+.suuji-keys .suuji-ok.ready { background: var(--a); border-style: solid; border-color: var(--a-dark); color: #fff; animation: suuji-pop 0.25s ease-out; }
 
 .suuji-go { display: none; }
 
@@ -149,8 +162,13 @@
   .suuji-phase { font-size: 23px; padding: 0 0 2px; }
   .suuji-card { padding: 4px 10px; gap: 3px; }
   .suuji-label { font-size: 18px; line-height: 1.3; }
+  .suuji-who b { font-size: 1.5em; }
+  .suuji-who.big b { font-size: 44px; }
+  .suuji-who.big span { font-size: 21px; }
+  .suuji-tip { font-size: 17px; line-height: 1.3; }
   .suuji-label:empty { display: none; }
   .suuji-bottom { margin-top: 7px; }
+  .suuji-slots i { height: min(calc(var(--w) * 1.6), calc(var(--h) * 12)); font-size: min(calc(var(--w) * 1.15), calc(var(--h) * 9.6)); }
 }
 
 /* おぼえている間：ボタンはうすくして、「おぼえた！」だけ出す */
@@ -163,6 +181,64 @@
 .suuji-bottom.goal .suuji-keys { display: none; }
 .suuji-end { display: none; }
 .suuji-bottom.goal .suuji-end { display: block; margin: 14px 0 8px; }
+
+.suuji-level { margin: 8px 0 0; font-size: min(18px, 4.9vw); font-weight: 700; line-height: 1.4; color: var(--b-dark); text-align: center; }
+
+/* 電話ちょう（かけたことのある相手の一覧） */
+.suuji-book { display: block; }
+.suuji-page {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+.suuji-page h2 { margin: 0; font-size: 24px; text-align: center; }
+.suuji-page p { margin: 0; font-size: 17px; text-align: center; color: var(--muted); }
+.suuji-page ul {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 0;
+  padding: 10px;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  align-content: start;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 20px;
+}
+.suuji-page li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 92px;
+  padding: 6px 2px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  background: var(--bg);
+  border-radius: 14px;
+}
+.suuji-page li b { font-size: 36px; line-height: 1.2; }
+.suuji-page li.no { color: #c9bba6; }
+
+@keyframes suuji-ring {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-14deg) scale(1.15); }
+  45% { transform: rotate(12deg) scale(1.15); }
+  70% { transform: rotate(-7deg); }
+}
 
 @keyframes suuji-pop {
   0% { transform: scale(0.7); }
@@ -184,18 +260,20 @@
 <script src="../js/pwa.js"></script>
 <script>
 /*
- * 数字おぼえ：出てきた数字をおぼえて、消えたあとに電話のボタンのように入れる。
- * うまくいくと1けたずつ長くなる。「むずかしい」は、うしろから逆に入れる。
- * ときどき「ごろあわせ」になる数字がまざっていて、答えたあとに種明かしをする。
+ * 数字おぼえ：電話番号をおぼえて、電話のボタンで入れる。合っていると電話がつながって、相手がひとこと返す。
+ * うまくいくと1けたずつ長くなり、相手もだんだん めずらしくなる。「むずかしい」は、うしろから逆に入れる。
+ * ときどき「ごろあわせ」の番号がまざる（花やさんの 8783 など）。♥がなくなったら、
+ * おぼえやすい番号に1回かけて、できた気持ちで終わる。
  */
 (function () {
   'use strict';
   const U = Util;
 
+  // wait … 見せておく時間（ミリ秒）。0 なら「おぼえた！」をおすまで消えない
   const LV = {
-    easy: { start: 3, goal: 7, per: 1200, back: false },
-    normal: { start: 4, goal: 8, per: 800, back: false },
-    hard: { start: 4, goal: 7, per: 650, back: true },
+    easy: { start: 3, goal: 7, wait: function () { return 0; }, back: false },
+    normal: { start: 4, goal: 8, wait: function (n) { return 2000 + 1000 * n; }, back: false },
+    hard: { start: 3, goal: 7, wait: function (n) { return 2000 + 1000 * n; }, back: true },
   };
   const CHANCES = 3; // まちがえてよい回数
   const MAX = 12;    // もくひょうのあとも、ここまでは のばせる
@@ -206,26 +284,88 @@
     9: [3, 3, 3], 10: [2, 4, 4], 11: [3, 4, 4], 12: [4, 4, 4],
   };
 
-  // ごろあわせ・おなじみの数字（けた数は数字の長さで決まる）
+  // ごろあわせの番号：[番号, 読みかた, 絵, 相手, へんじ]
   const GORO = [
-    ['831', 'やさい'], ['889', 'はやく'], ['873', 'はなみ'], ['753', '七五三'], ['315', 'さいこう'],
-    ['298', 'にくや'], ['087', 'おはな'], ['794', 'なくよ うぐいす'], ['710', 'なんと 大きな'],
-    ['108', '除夜のかね'], ['365', '1年の日にち'], ['634', 'スカイツリー'],
-    ['4649', 'よろしく'], ['0840', 'おはよう'], ['5963', 'ごくろうさん'], ['2525', 'にこにこ'],
-    ['1187', 'いい花'], ['4126', 'よいふろ'], ['1192', 'いい国つくろう'], ['3776', '富士山の高さ'],
-    ['8783', 'はなやさん'], ['8341', 'やさしい'], ['1129', 'いい肉'], ['8181', 'バイバイ'], ['1970', '大阪万博の年'],
-    ['14106', 'あいしてる'], ['11014', 'あいたいよ'], ['88951', 'はやく来い'], ['31415', '円周率'],
-    ['22360', '富士山ろく…'],
-    ['314159', '円周率'], ['724106', 'なにしてる'], ['500731', 'ごめんなさい'], ['141421', 'ひとよ ひとよに'],
-    ['223606', '富士山ろく…'], ['173205', 'ひとなみに おごれや'],
-    ['3141592', '円周率'], ['1414213', 'ひとよ ひとよに'], ['2236067', '富士山ろく おうむなく'], ['1732050', 'ひとなみに おごれや'],
-    ['31415926', '円周率'], ['14142135', 'ひとよ ひとよに 人見ごろ'], ['22360679', '富士山ろく おうむ鳴く'], ['17320508', '人なみに おごれや'],
+    ['831', 'やさい', '🥬', 'やおやさん', 'へい、いらっしゃい！'],
+    ['298', 'にくや', '🥩', 'おにくやさん', 'コロッケ あがったよ！'],
+    ['087', 'おはな', '💐', 'お花やさん', 'いい かおりですよ'],
+    ['873', 'はなみ', '🌸', 'さくらの木', 'もうすぐ さくよ〜'],
+    ['794', 'なくよ', '🐦', 'うぐいす', 'ホーホケキョ！'],
+    ['710', 'なんと', '🦌', '奈良の しか', 'おせんべい ちょうだい'],
+    ['753', '七五三', '⛩️', 'じんじゃ', 'ちとせあめ、ありますよ'],
+    ['108', '除夜のかね', '🔔', 'お寺', 'ゴーーーン…'],
+    ['634', 'むさし', '🗼', 'スカイツリー', 'いい ながめだよ！'],
+    ['889', 'はやく', '🚄', 'しんかんせん', 'はやく 乗って！'],
+    ['4649', 'よろしく', '🏠', 'おとなりさん', 'こちらこそ よろしく！'],
+    ['0840', 'おはよう', '🐓', 'にわとり', 'コケコッコー！'],
+    ['5963', 'ごくろうさん', '👷', '大工さん', 'ごくろうさん！'],
+    ['2525', 'にこにこ', '📷', 'しゃしんやさん', 'はい、わらって〜'],
+    ['1187', 'いい花', '🌻', 'ひまわり', 'お日さま だいすき'],
+    ['4126', 'よいふろ', '♨️', 'おんせん', 'いい ゆだよ〜'],
+    ['1192', 'いい国', '🏯', 'おさむらい', 'いざ、かまくら！'],
+    ['3776', '山の高さ', '🗻', '富士山', 'ヤッホー！'],
+    ['8783', 'はなやさん', '💐', 'お花やさん', 'きれいに さいてますよ'],
+    ['8341', 'やさしい', '👵', 'おばあちゃん', '元気に してるかい'],
+    ['1129', 'いい肉', '🍖', 'やきにくやさん', 'いい 焼きかげん！'],
+    ['8181', 'バイバイ', '🚢', '船の せんちょう', 'バイバーイ！'],
+    ['1970', 'ばんぱくの年', '🎪', 'ばんぱく', 'こんにちは〜！'],
+    ['14106', 'あいしてる', '💌', '初恋の人', 'あら、なつかしい'],
+    ['11014', 'あいたいよ', '🏡', 'ふるさと', 'いつでも 帰っておいで'],
+    ['88951', 'はやく来い', '🎍', 'お正月', 'もうすぐ 行くよ！'],
+    ['31415', '円周率', '⭕', 'まる', 'どこまでも つづくよ'],
+    ['22360', '富士山ろく', '🦜', 'おうむ', 'フジサンロク！'],
+    ['314159', '円周率', '⭕', 'まる', 'まだまだ つづくよ'],
+    ['724106', 'なにしてる', '📱', 'ともだち', 'いま、なに してる？'],
+    ['500731', 'ごめんなさい', '🐶', 'いたずら犬', 'クーン…（ごめん）'],
+    ['141421', 'ひとよ ひとよに', '🌠', 'ながれ星', 'ねがいごと どうぞ'],
+    ['223606', '富士山ろく', '🦜', 'おうむ', 'オウム ナイタ！'],
+    ['173205', 'ひとなみに', '🍶', '酒やさん', '今日は おごりだよ！'],
+    ['3141592', '円周率', '⭕', 'まる', 'おわりは ないよ'],
+    ['1414213', 'ひとよ ひとよに', '🌠', 'ながれ星', 'よく おぼえたね！'],
+    ['2236067', '富士山ろく', '🦜', 'おうむ', 'オウム ナイタ！'],
+    ['1732050', 'ひとなみに', '🍶', '酒やさん', 'もう いっぱい どう？'],
+    ['31415926', '円周率', '⭕', 'まる', 'おわりは ないよ'],
+    ['14142135', 'ひとよ ひとよに', '🌠', 'ながれ星', 'よく おぼえたね！'],
+    ['22360679', '富士山ろく おうむ鳴く', '🦜', 'おうむ', 'フジサンロク オウム ナク！'],
+    ['17320508', 'ひとなみに おごれや', '🍶', '酒やさん', '今日は おごりだよ！'],
   ];
 
-  function goroOf(digits) {
-    const s = digits.join('');
-    const hit = GORO.filter(function (g) { return g[0] === s; })[0];
-    return hit ? hit[1] : '';
+  // ふつうの番号の相手（けた数が大きいほど めずらしい）：[絵, 相手, へんじ]
+  const PEOPLE = {
+    3: [['🐈', 'となりの ねこ', 'にゃーん'], ['🐕', 'ちかくの いぬ', 'ワン ワン！'], ['🍞', 'パンやさん', 'やきたてですよ！'], ['💈', 'とこやさん', 'さっぱり しますよ']],
+    4: [['🍣', 'おすしやさん', 'へい、らっしゃい！'], ['🍜', 'ラーメンやさん', 'いっちょう あがり！'], ['🎂', 'ケーキやさん', 'ろうそくは 何本？'], ['🐟', '魚やさん', 'いきが いいよ！'], ['🍡', 'だんごやさん', 'みたらし どうぞ']],
+    5: [['🐘', 'どうぶつえんの ゾウ', 'パオーン！'], ['🐧', 'ペンギン', 'ペタ ペタ ペタ'], ['🦉', '森の ふくろう', 'ホー、ホー'], ['🎡', 'ゆうえんち', '今日は すいてるよ'], ['🐼', 'パンダ', 'ササ、おかわり']],
+    6: [['🎅', 'サンタさん', 'よい子に してたかな'], ['⛄', 'ゆきだるま', 'すずしくて いいね'], ['👺', '山の てんぐ', 'はなが 高いぞ'], ['🐳', '海の くじら', 'プシューーッ']],
+    7: [['🐇', '月の うさぎ', 'おもち つきたて！'], ['🐢', 'りゅうぐうじょう', '玉手箱は いかが？'], ['🎋', 'おりひめさま', '7月7日に あうの'], ['⚡', 'かみなりさま', 'おへそ かくしてね']],
+    8: [['👽', 'うちゅうじん', 'ワレワレハ…'], ['👸', 'かぐやひめ', '月から こんばんは'], ['🦕', 'きょうりゅう', 'ガオーッ！（大昔より）'], ['🔮', '10年後の あなた', '元気で やってますよ']],
+  };
+  const LAST_WORD = ['あれ、ちがう おうち？', 'まちがい電話だって', 'おや、ちがう人が 出た'];
+
+  // 電話ちょうに のる相手（同じ相手は1つにまとめる）
+  const BOOK = (function () {
+    const list = [];
+    const add = function (pic, who) {
+      if (!list.some(function (x) { return x.who === who; })) list.push({ pic: pic, who: who });
+    };
+    [3, 4, 5, 6, 7, 8].forEach(function (n) {
+      PEOPLE[n].forEach(function (p) { add(p[0], p[1]); });
+      GORO.forEach(function (g) { if (g[0].length === n) add(g[2], g[3]); });
+    });
+    return list;
+  })();
+
+  function getBook() {
+    return Game.store.get('suuji', {}).book || [];
+  }
+
+  /** 電話がつながった相手を、電話ちょうにのせる。はじめての相手なら true。 */
+  function addBook(who) {
+    const data = Game.store.get('suuji', {});
+    const book = data.book || [];
+    if (book.indexOf(who) >= 0) return false;
+    data.book = book.concat([who]);
+    Game.store.set('suuji', data);
+    return true;
   }
 
   /** おぼえる数字を作る。かんたんすぎる ならび（11・123 など）や、縁起のわるい読みは さける。 */
@@ -245,19 +385,40 @@
     }
   }
 
+  /** ごろあわせの番号と、その相手。まだ電話ちょうに無い相手を先にえらぶ。 */
   function makeGoro(len) {
-    return U.pick(GORO.filter(function (g) { return g[0].length === len; }))[0].split('').map(Number);
+    const all = GORO.filter(function (g) { return g[0].length === len; });
+    const book = getBook();
+    const fresh = all.filter(function (g) { return book.indexOf(g[3]) < 0; });
+    const g = U.pick(fresh.length ? fresh : all);
+    return { num: g[0].split('').map(Number), yomi: g[1], pic: g[2], who: g[3], say: g[4] };
+  }
+
+  function makeCall(len) {
+    const all = PEOPLE[Math.min(len, 8)];
+    const book = getBook();
+    const fresh = all.filter(function (p) { return book.indexOf(p[1]) < 0; });
+    const p = U.pick(fresh.length ? fresh : all);
+    return { num: makeNumber(len), yomi: '', pic: p[0], who: p[1], say: p[2] };
+  }
+
+  /** まちがえたときに出す、おぼえかたのコツ。 */
+  function tipOf(num) {
+    const cut = CUT[num.length];
+    if (cut.length === 1) return 'コツ：声に出して 読むと おぼえやすいですよ';
+    let i = 0;
+    return 'コツ：「' + cut.map(function (n) { i += n; return num.slice(i - n, i).join(''); }).join('・') + '」と くぎると らくです';
   }
 
   Game.simple({
     id: 'suuji',
     emoji: '📞',
     title: '数字おぼえ',
-    lead: '出てきた数字をおぼえて、おなじ数字をボタンで入れます。',
+    lead: '電話番号をおぼえて、電話をかけます。だれが出るかな？',
     rules: [
-      '数字が出ます。おぼえたら「おぼえた！」をおす。（しばらくすると 自然に消えます）',
-      '消えたら、おなじ数字を入れて「できた」。「むずかしい」は、うしろから逆に入れます。',
-      'うまくいくと1けたふえます。まちがえても、おなじ長さで やりなおせます（♥が なくなるまで）。',
+      '番号が出ます。おぼえたら「おぼえた！」。',
+      '消えたら、おなじ番号を入れて「できた」。',
+      'つながると 1けた 長くなる。',
     ],
 
     build: function (stage, api) {
@@ -267,10 +428,13 @@
       st.len = lv.start;
       st.best = 0;
       st.miss = 0;
+      st.calls = 0;  // つながった電話の数
+      st.fresh = 0;  // はじめてつながった相手の数
+      st.again = 0;  // いまの長さで まちがえた回数
+      st.close = false; // しめの1回
       st.mode = '';
       st.typed = [];
-      st.again = 0; // いまの長さで まちがえた回数
-      // 1回のあそびのうち2つの長さで、ごろあわせの数字を出す
+      // 1回のあそびのうち2つの長さで、ごろあわせの番号を出す
       const lens = [];
       for (let n = lv.start; n <= lv.goal; n++) lens.push(n);
       st.goro = U.shuffle(lens).slice(0, 2);
@@ -283,6 +447,7 @@
         '<div class="suuji-slots" id="slots"></div>' +
         '<div class="suuji-label" id="lab2" hidden></div>' +
         '<div class="suuji-slots mine" id="mine" hidden></div>' +
+        '<div class="suuji-tip" id="tip"></div>' +
         '<div class="q-timer"><i id="tm"></i></div>' +
         '</div>' +
         '<div class="suuji-bottom wait">' +
@@ -302,6 +467,8 @@
       const slots = $('#slots');
       const lab2 = $('#lab2');
       const mine = $('#mine');
+      const tip = $('#tip');
+      const timer = $('.q-timer');
       const tm = $('#tm');
       const bottom = $('.suuji-bottom');
       const okBtn = $('.suuji-ok');
@@ -326,14 +493,22 @@
         return id;
       }
 
+      /* ---- 表示の部品 ---- */
+
       function phase(text, echo) {
         phEl.textContent = text;
         phEl.classList.toggle('echo', !!echo);
       }
 
-      function label(text, goro) {
+      function label(text) {
+        lab.className = 'suuji-label';
         lab.textContent = text || '';
-        lab.classList.toggle('goro', !!goro);
+      }
+
+      /** 電話の相手。words を渡すと、大きな絵と へんじ を出す。 */
+      function who(words) {
+        lab.className = 'suuji-label suuji-who' + (words ? ' big' : '');
+        lab.innerHTML = '<b>' + st.call.pic + '</b><span>' + (words ? '「' + words + '」' : st.call.who) + '</span>';
       }
 
       /** わくを描く。cell(i) が { t: 文字, c: クラス } を返す。 */
@@ -354,6 +529,22 @@
         }).join('');
       }
 
+      /** しばらく見せてから進む。画面をさわれば、すぐ進める。 */
+      function rest(fn, ms, min) {
+        st.after = fn;
+        st.skipAt = Date.now() + min;
+        st.wait = later(skip, ms);
+      }
+      function skip() {
+        const fn = st.after;
+        st.after = null;
+        clearTimeout(st.wait);
+        if (fn) fn();
+      }
+      stage.addEventListener('click', function () {
+        if (st.after && Date.now() > st.skipAt) skip();
+      });
+
       /* ---- つぎの長さを知らせる → 見せる → 消す → 入れてもらう ---- */
 
       function ready(text) {
@@ -361,53 +552,53 @@
         st.typed = [];
         $('#ln').textContent = st.len;
         phase(text);
-        label('');
         lab2.hidden = true;
         mine.hidden = true;
-        tm.style.width = '0';
+        tip.textContent = '';
+        timer.style.visibility = 'hidden';
         bottom.className = 'suuji-bottom wait';
         okBtn.classList.remove('ready');
+        const at = st.goro.indexOf(st.len);
+        if (st.close) st.call = makeGoro(st.len);
+        else if (at >= 0) { st.call = makeGoro(st.len); st.goro.splice(at, 1); } else st.call = makeCall(st.len);
+        st.num = st.call.num;
+        who();
         draw(slots, function () { return {}; });
-        later(function () {
-          const at = st.goro.indexOf(st.len);
-          st.num = at >= 0 ? makeGoro(st.len) : makeNumber(st.len);
-          if (at >= 0) st.goro.splice(at, 1);
-          look();
-        }, 1100);
+        later(look, 1300);
       }
 
       function look() {
         st.mode = 'look';
         phase('👀 おぼえてね');
+        // しめの1回は、読みかたを教えて、おぼえやすくする
+        if (st.close) tip.textContent = '「' + st.call.yomi + '」と おぼえてね';
         draw(slots, function (i) { return { t: st.num[i], c: 'show' }; });
         goBtn.textContent = 'おぼえた！';
         bottom.className = 'suuji-bottom look';
         api.sound.pop();
-        // おなじ長さで まちがえたあとは、すこし長めに見せる
-        const ms = (1500 + lv.per * st.len) * (1 + 0.4 * st.again);
-        const start = Date.now();
         clearInterval(st.tick);
+        clearTimeout(st.hideTimer);
+        // おなじ長さで まちがえたあとは、すこし長めに見せる
+        const ms = st.close ? 0 : lv.wait(st.len) * (1 + 0.4 * st.again);
+        if (!ms) return;
+        timer.style.visibility = 'visible';
+        const start = Date.now();
         st.tick = setInterval(function () {
           tm.style.width = Math.max(0, 1 - (Date.now() - start) / ms) * 100 + '%';
         }, 60);
-        st.hideTimer = later(hide, ms);
-      }
-
-      function hide() {
-        clearTimeout(st.hideTimer);
-        clearInterval(st.tick);
-        st.mode = 'wait';
-        tm.style.width = '0';
-        phase('…');
-        draw(slots, function () { return {}; });
-        bottom.className = 'suuji-bottom wait';
-        later(ask, 600);
+        st.hideTimer = later(ask, ms);
       }
 
       function ask() {
+        clearTimeout(st.hideTimer);
+        clearInterval(st.tick);
         st.mode = 'ask';
+        // 「おぼえた！」を2度おしてしまっても、下の数字が入らないように、ほんの少しだけ待つ
+        st.openAt = Date.now() + 250;
+        timer.style.visibility = 'hidden';
         phase(lv.back ? '👈 うしろから どうぞ' : '👉 どうぞ', true);
-        label(lv.back ? 'さいごの数字から 入れてね' : '');
+        tip.textContent = '';
+        who();
         bottom.className = 'suuji-bottom';
         input();
       }
@@ -429,7 +620,7 @@
       }
 
       function press(d) {
-        if (st.mode !== 'ask' || st.typed.length >= st.len) return;
+        if (st.mode !== 'ask' || st.typed.length >= st.len || Date.now() < st.openAt) return;
         st.typed.push(d);
         api.sound.tick();
         input();
@@ -441,41 +632,49 @@
         input();
       }
 
+      /* ---- 答え合わせ ---- */
+
       function check() {
         if (st.mode !== 'ask' || st.typed.length < st.len) return;
         st.mode = 'done';
         const vals = [];
         st.typed.forEach(function (d, k) { vals[place(k)] = d; });
         const right = vals.every(function (d, i) { return d === st.num[i]; });
-        const goro = goroOf(st.num);
-        if (goro) label('💡 ' + st.num.join('') + ' … ' + goro + '！', true);
+        const yomi = st.call.yomi ? '💡 ' + st.num.join('') + ' … ' + st.call.yomi + '！' : '';
         if (right) {
+          st.calls++;
+          if (addBook(st.call.who)) st.fresh++;
           st.best = Math.max(st.best, st.len);
           api.progress((st.best - lv.start + 1) / (lv.goal - lv.start + 1));
-          phase('⭕ ぴったり！');
+          phase('📞 つながった！');
+          who(st.call.say);
+          tip.textContent = yomi;
           draw(slots, function (i) { return { t: st.num[i], c: 'right' }; });
           bottom.className = 'suuji-bottom wait';
           api.sound.ok();
-          if (!goro) label(st.len + ' けた おぼえました');
-          later(function () {
-            if (st.len === lv.goal) reach();
+          rest(function () {
+            if (st.close) api.finish();
+            else if (st.len === lv.goal) reach();
             else if (st.len >= MAX) api.finish();
             else longer();
-          }, goro ? 2800 : 1500);
+          }, yomi ? 3200 : 2100, 500);
           return;
         }
-        st.miss++;
-        st.again++;
-        $('#ch').textContent = '♥'.repeat(CHANCES - st.miss) + '♡'.repeat(st.miss);
+        if (!st.close) {
+          st.miss++;
+          st.again++;
+          $('#ch').textContent = '♥'.repeat(CHANCES - st.miss) + '♡'.repeat(st.miss);
+        }
         api.sound.ng();
-        phase(st.miss >= CHANCES ? 'よく おぼえました！' : 'おしい！');
-        if (!goro) label('こたえ');
+        phase(st.close ? 'よく おぼえました！' : U.pick(LAST_WORD));
+        label('ただしい番号');
         draw(slots, function (i) { return { t: st.num[i], c: vals[i] === st.num[i] ? 'right' : 'look' }; });
         lab2.hidden = false;
-        lab2.textContent = 'あなたが 入れた数字';
+        lab2.textContent = 'あなたが 入れた番号';
         mine.hidden = false;
         draw(mine, function (i) { return { t: vals[i], c: vals[i] === st.num[i] ? '' : 'bad' }; });
-        goBtn.textContent = st.miss >= CHANCES ? 'けっかを 見る' : '▶ もういちど ' + st.len + ' けた';
+        tip.textContent = yomi || tipOf(st.num);
+        goBtn.textContent = st.close ? 'けっかを 見る' : st.miss >= CHANCES ? '▶ さいごに 1回だけ' : '▶ もういちど ' + st.len + ' けた';
         bottom.className = 'suuji-bottom done';
       }
 
@@ -490,15 +689,25 @@
         st.mode = 'goal';
         phase('🎉 もくひょう たっせい！');
         label(st.len + ' けた おぼえられました');
+        tip.textContent = '';
         goBtn.textContent = '▶ もっと 長く（' + (st.len + 1) + ' けた）';
         bottom.className = 'suuji-bottom goal';
       }
 
+      /** ♥がなくなったあとの、しめの1回。おぼえやすい番号で、つながって終わる。 */
+      function closing() {
+        st.close = true;
+        st.len = st.best >= 4 && !lv.back ? 4 : 3;
+        ready('さいごの 1本！');
+      }
+
       function go() {
-        if (st.mode === 'look') hide();
+        if (st.mode === 'look') ask();
+        else if (st.mode === 'demo') ready('まずは ' + st.len + ' けた');
         else if (st.mode === 'goal') longer();
         else if (st.mode === 'done') {
-          if (st.miss >= CHANCES) api.finish();
+          if (st.close) api.finish();
+          else if (st.miss >= CHANCES) closing();
           else ready('もういちど ' + st.len + ' けた');
         }
       }
@@ -534,27 +743,95 @@
       }
       document.addEventListener('visibilitychange', onHide);
 
-      ready('まずは ' + st.len + ' けた');
+      if (lv.back) {
+        // 「むずかしい」は、入れる向きの見本を先に見せる
+        st.mode = 'demo';
+        st.len = 3;
+        phase('うしろから 逆に 入れます');
+        label('たとえば、この番号なら…');
+        draw(slots, function (i) { return { t: i + 1, c: 'show' }; });
+        tip.textContent = '3 → 2 → 1 の順に おします';
+        timer.style.visibility = 'hidden';
+        goBtn.textContent = 'わかった！';
+        bottom.className = 'suuji-bottom look';
+        st.len = lv.start;
+      } else {
+        ready('まずは ' + st.len + ' けた');
+      }
     },
 
     result: function (api) {
       const st = api.state;
       const lv = st.lv;
-      const miss = st.miss ? '（まちがい ' + st.miss + ' 回）' : '（まちがいなし）';
       // もくひょうまで行けたら星3つ、あと2けたまで来ていたら星2つ
       const rate = !st.best ? 0 : st.best >= lv.goal ? 1 : Math.max(0.4, 0.8 - (lv.goal - 1 - st.best) * 0.2);
       return {
         rate: rate,
         // 長くおぼえられたほど良い。同じ長さなら、まちがいが少ないほう。
-        record: st.best ? { score: st.best * 100 - st.miss, text: st.best + ' けた' + miss } : null,
+        record: st.best ? { score: st.best * 100 - st.miss, text: st.best + ' けた' + (st.miss ? '' : '（まちがいなし）') } : null,
         rows: [
-          ['おぼえられた数字', st.best ? st.best + ' けた' : 'つぎは きっと'],
-          ['もくひょう', lv.goal + ' けた'],
-          ['まちがえた回数', st.miss + ' 回'],
+          ['いちばん長い番号', st.best ? st.best + ' けた' : 'つぎは きっと'],
+          ['つながった電話', st.calls + ' けん'],
+          ['📖 電話ちょう', getBook().length + ' / ' + BOOK.length + ' けん'],
         ],
       };
     },
   });
+
+  /* ---------- 電話ちょう：説明画面に ボタンを足して、つながった相手の一覧を見せる ---------- */
+
+  function openBook() {
+    const book = getBook();
+    const el = document.createElement('div');
+    el.className = 'suuji-page';
+    el.innerHTML =
+      '<h2>📖 電話ちょう</h2>' +
+      '<p>つながった相手 ' + book.length + ' / ' + BOOK.length + '</p>' +
+      '<ul>' + BOOK.map(function (x) {
+        return book.indexOf(x.who) >= 0 ? '<li><b>' + x.pic + '</b>' + x.who + '</li>' : '<li class="no"><b>？</b>まだ</li>';
+      }).join('') + '</ul>' +
+      '<button type="button" class="primary">とじる</button>';
+    el.querySelector('button').addEventListener('click', function () { el.remove(); });
+    document.body.appendChild(el);
+  }
+
+  const app = document.getElementById('app');
+  function putButton() {
+    const best = app.querySelector('.screen.intro #best');
+    const n = getBook().length;
+    if (!best || !n || app.querySelector('.suuji-book')) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'secondary suuji-book';
+    b.textContent = '📖 電話ちょうを見る（' + n + ' / ' + BOOK.length + '）';
+    b.addEventListener('click', openBook);
+    app.querySelector('#go').insertAdjacentElement('afterend', b);
+  }
+  new MutationObserver(putButton).observe(app, { childList: true });
+  putButton();
+
+  /* ---------- 説明画面：えらんだ むずかしさの ひとこと（ボタンの下に出す） ---------- */
+
+  const NOTE = {
+    easy: '3けたから。ゆっくり おぼえられます',
+    normal: '4けたから。しばらくすると 消えます',
+    hard: '3けたから。うしろから逆に 入れます',
+  };
+  function putNote() {
+    const seg = app.querySelector('.screen.intro .speed .seg');
+    if (!seg || app.querySelector('.suuji-level')) return;
+    const p = document.createElement('p');
+    p.className = 'suuji-level';
+    const show = function () {
+      const on = seg.querySelector('.on');
+      p.textContent = on ? NOTE[on.dataset.k] : '';
+    };
+    seg.addEventListener('click', show);
+    seg.insertAdjacentElement('afterend', p);
+    show();
+  }
+  new MutationObserver(putNote).observe(app, { childList: true });
+  putNote();
 })();
 </script>
 </body>

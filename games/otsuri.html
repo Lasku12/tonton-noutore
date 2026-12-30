@@ -88,7 +88,10 @@
   .payrow button:disabled { opacity: 0.4; }
 
   @media (max-height: 700px) {
-    .choices4.yen button { height: 76px; }
+    .choices4.yen button { height: 74px; }
+    .hh { display: none; } /* 場所がないときは、見出しをはぶいて道すじだけ出す */
+    .ask.yes { font-size: 26px; line-height: 1.25; }
+    .reg.paying .ask.yes { font-size: 24px; line-height: 1.2; }
     .good i { font-size: 46px; }
     .goods.two .good i { font-size: 38px; }
     .price { font-size: 26px; }
@@ -121,7 +124,6 @@
     .reg .bill { width: 76px; height: 38px; font-size: 17px; }
     .money { min-height: 38px; gap: 4px; }
     .ask.yes { font-size: 24px; }
-    .hh { display: none; }
     .nextbtn { padding: 5px; }
     .reg.paying { gap: 4px; }
     .reg.paying .tray { min-height: 84px; }
@@ -300,10 +302,10 @@
     });
   }
 
-  /** おつりを「たし算」で考える道すじ：580 →＋20→ 600 →＋400→ 1,000 */
+  /** おつりを「たし算」で考える道すじ：580 に ＋20 → 600 ＋400 → 1,000 */
   function ladder(from, to) {
     const num = function (n) { return n.toLocaleString('ja-JP'); };
-    let html = '<span>' + num(from) + '</span>';
+    let html = '<span>' + num(from) + ' に</span>';
     let v = from;
     [100, 1000].concat([to]).forEach(function (u) {
       const next = u === to ? to : Math.min(to, Math.ceil(v / u) * u);
@@ -437,6 +439,7 @@
             body.querySelector('#tl').innerHTML = 'おつり <b>' + yen(q.ans) + '</b>';
             body.querySelector('#tm').innerHTML = moneyHtml(toMoney(q.ans), true);
             const ask = body.querySelector('#ask');
+            body.querySelector('.reg').classList.add('told'); // 背の低い画面では、小銭を小さくして場所をあける
             if (right) {
               ask.className = 'ask yes';
               ask.innerHTML = q.type === 'smart' ? 'せいかい！<small>はんぱも出すと、おつりがすっきり</small>' : 'せいかい！';
@@ -444,7 +447,6 @@
               const g = body.querySelector('.goods');
               g.className = 'brief';
               g.innerHTML = brief(q);
-              body.querySelector('.reg').classList.add('told');
               ask.className = 'how';
               ask.innerHTML = howTo(q);
             }

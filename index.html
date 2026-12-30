@@ -61,6 +61,7 @@
   const LABEL = { slow: 'ゆっくり', normal: 'ふつう', fast: 'はやい', easy: 'やさしい', hard: 'むずかしい' };
   try { plays = JSON.parse(localStorage.getItem('tonton.plays')) || {}; } catch (e) { /* はじめて */ }
   try { best = JSON.parse(localStorage.getItem('tonton.best')) || {}; } catch (e) { /* 記録なし */ }
+  if (typeof best !== 'object' || Array.isArray(best)) best = {};
 
   // はやさ・むずかしさごとの最高記録（やさしい順にならべる）
   function bestLines(id) {

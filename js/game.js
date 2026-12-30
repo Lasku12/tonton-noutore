@@ -59,13 +59,22 @@
    */
   const KEY_LABEL = { slow: 'ゆっくり', normal: 'ふつう', fast: 'はやい', easy: 'やさしい', hard: 'むずかしい' };
 
+  /** 最高記録の入れ物を読む。こわれた形（以前の不具合で文字列になったもの）は、空として扱って直す。 */
+  function bestAll() {
+    const v = store.get('best', {});
+    if (v && typeof v === 'object' && !Array.isArray(v)) return v;
+    if (typeof v === 'string' && v && !store.get('favorite', '')) store.set('favorite', v); // お気に入りだった値は移す
+    store.set('best', {});
+    return {};
+  }
+
   function getBest(id, key) {
-    return (store.get('best', {})[id] || {})[key] || null;
+    return (bestAll()[id] || {})[key] || null;
   }
 
   /** 記録を保存して、{ best, isNew, first } を返す。 */
   function saveRecord(id, key, rec) {
-    const all = store.get('best', {});
+    const all = bestAll();
     const mine = all[id] || {};
     const prev = mine[key];
     const better = !prev || (rec.low ? rec.score < prev.score : rec.score > prev.score);
@@ -184,7 +193,8 @@
 
   function simple(def) {
     const app = document.getElementById('app');
-    let levelKey = store.get('level', 'easy');
+    // むずかしさは、あそびごとにおぼえる（1つで「むずかしい」を選んでも、はじめてのあそびは「やさしい」から）
+    let levelKey = store.get('level.' + def.id, 'easy');
     document.title = def.title + '｜トントン脳トレ';
 
     function intro() {
@@ -213,6 +223,7 @@
         b.addEventListener('click', function () {
           levelKey = b.dataset.k;
           store.set('level', levelKey);
+          store.set('level.' + def.id, levelKey);
           showBest(app, def.id, levelKey);
           app.querySelectorAll('.seg button').forEach(function (x) {
             const on = x === b;

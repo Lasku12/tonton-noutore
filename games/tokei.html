@@ -40,6 +40,8 @@
 }
 /* 正解した話題の絵が、丘にならぶ */
 .tokei-done { position: absolute; z-index: 1; bottom: 7px; font-size: min(24px, 6.4vw); line-height: 1; transform: translateX(-50%); }
+/* 時計が2つの問題では、札とかさなるので かくしておく */
+.tokei-card.two .tokei-done:not(.new) { visibility: hidden; }
 .tokei-done.new { animation: tokei-drop 0.75s ease-in; }
 @keyframes tokei-drop {
   0% { transform: translate(calc(-50% + var(--dx)), var(--dy)) scale(1.4); }
@@ -79,10 +81,31 @@
 .tokei-faces .to { flex: none; align-self: center; font-size: 26px; font-weight: 800; padding-bottom: 30px; }
 .tokei-clock text { font-size: 24px; font-weight: 800; fill: var(--ink); text-anchor: middle; }
 .tokei-day { font-size: min(17px, 4.6vw); letter-spacing: -1px; }
+.tokei-clock.small text { font-size: 31px; }
+/* たてに長い画面では、2つの時計を ななめに置いて大きく見せる */
+.tokei-faces.diag { display: block; }
+.tokei-faces.diag figure { position: absolute; width: 57%; }
+.tokei-faces.diag figure:first-child { left: 0; top: 0; }
+.tokei-faces.diag figure:last-child { right: 0; bottom: 0; }
+.tokei-faces.diag svg { flex: none; height: auto; }
+.tokei-faces.diag .to { position: absolute; right: 15%; top: 13%; padding: 0; font-size: 46px; line-height: 1; transform: rotate(45deg); }
+/* きょうの日記 */
+.tokei-diary { position: relative; z-index: 1; width: 100%; height: 100%; display: flex; flex-direction: column; background: #fffdf3; border-radius: 16px; padding: 10px; }
+.tokei-diary h2 { margin: 0 0 4px; text-align: center; font-size: 22px; line-height: 1.4; }
+.tokei-diary ul { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, 1fr); grid-auto-flow: column; column-gap: 10px; }
+.tokei-diary li { display: flex; align-items: center; gap: 3px; border-bottom: 2px dotted var(--line); font-size: min(18px, 4.6vw); font-weight: 700; white-space: nowrap; animation: pop-in 0.3s ease-out backwards; }
+.tokei-diary li b { font-weight: 800; }
+.tokei-diary li i { margin-left: auto; font-style: normal; color: var(--ok); font-weight: 800; }
+.tokei-diary p { margin: 8px 0 0; text-align: center; font-weight: 800; font-size: 20px; }
+@keyframes pop-in { from { opacity: 0; transform: translateY(8px); } }
 .tokei-choices button { font-size: min(24px, 6.3vw); }
 .tokei-choices button b { font-size: 1.5em; font-weight: 800; }
-.tokei-choices button i { font-style: normal; font-size: 0.86em; }
+.tokei-choices button i { font-style: normal; font-size: 0.74em; }
 .tokei-choices .wide { grid-column: 1 / 3; }
+.tokei-choices button small { display: block; font-size: 16px; line-height: 1.15; }
+.tokei-choices .mine, .tokei-choices .right { line-height: 1.15; }
+.tokei-choices .mine, .tokei-choices .mine:disabled { opacity: 1; border-color: var(--line); color: var(--muted); box-shadow: none; }
+.tokei-page .say.miss { font-size: min(27px, 7.2vw); }
 .tokei-choices .primary:disabled { opacity: 0.7; }
 .tokei-choices .primary { color: #fff; background: var(--a); border: none; box-shadow: 0 6px 0 var(--a-dark); font-size: 26px; padding: 0; }
 .tokei-page .say { top: 76px; }
@@ -134,22 +157,24 @@
   function hourAngle(t) { return wrap(t) * 0.5; }  // 短い針：1分で0.5度。分に合わせて少しずつ進む
   function minAngle(t) { return (t % 60) * 6; }    // 長い針：1分で6度
 
-  function clock(t) {
+  function clock(t, small) {
     let marks = '';
     for (let i = 0; i < 60; i++) {
       const big = i % 5 === 0;
+      if (small && !big) continue; // 2つならべるときは、こまかい目もりをはぶいて 数字を大きく
       marks += '<line y1="-102" y2="' + (big ? -96 : -99) + '" stroke="' + (big ? '#2a1f14' : '#b9a68c') + '" stroke-width="' + (big ? 4 : 2) +
         '" transform="rotate(' + i * 6 + ')"/>';
     }
     let nums = '';
+    const r = small ? 74 : 77;
     for (let n = 1; n <= 12; n++) {
       const a = n * 30 * Math.PI / 180;
-      nums += '<text x="' + (Math.sin(a) * 77).toFixed(1) + '" y="' + (-Math.cos(a) * 77 + 8.5).toFixed(1) + '">' + n + '</text>';
+      nums += '<text x="' + (Math.sin(a) * r).toFixed(1) + '" y="' + (-Math.cos(a) * r + (small ? 11 : 8.5)).toFixed(1) + '">' + n + '</text>';
     }
-    return '<svg class="tokei-clock" viewBox="-114 -114 228 228" role="img" aria-label="時計">' +
+    return '<svg class="tokei-clock' + (small ? ' small' : '') + '" viewBox="-114 -114 228 228" role="img" aria-label="時計">' +
       '<circle r="112" fill="#b8440a"/><circle r="110" fill="#e8590c"/><circle r="104" fill="#fffdf8"/>' + marks + nums +
-      '<g class="hand-h" transform="rotate(' + hourAngle(t) + ')"><line y1="12" y2="-40" stroke="#2a1f14" stroke-width="12" stroke-linecap="round"/></g>' +
-      '<g class="hand-m" transform="rotate(' + minAngle(t) + ')"><line y1="16" y2="-61" stroke="#0b7285" stroke-width="7" stroke-linecap="round"/></g>' +
+      '<g class="hand-h" transform="rotate(' + hourAngle(t) + ')"><line y1="12" y2="' + (small ? -36 : -40) + '" stroke="#2a1f14" stroke-width="12" stroke-linecap="round"/></g>' +
+      '<g class="hand-m" transform="rotate(' + minAngle(t) + ')"><line y1="16" y2="' + (small ? -55 : -61) + '" stroke="#0b7285" stroke-width="7" stroke-linecap="round"/></g>' +
       '<circle r="8" fill="#2a1f14"/><circle r="3" fill="#f59f00"/></svg>';
   }
 
@@ -162,43 +187,44 @@
   /* ---------- 問題を作る ---------- */
 
   // 朝おきてから夜ねるまで、10問で1日がすすむ。[この時こくから, この時こくまで, 話題...]（24時間）
+  // やさしい の8〜10問めと ふつう は、話題のうしろの数が「なん分後・前」の候補。
   const DAY = {
     easy: [
-      [6, 7.4, '☀️ おはよう。おきたのは', '🐓 目が さめたのは'],
-      [7.5, 8.9, '🍚 朝ごはんを たべたのは', '📰 しんぶんを よんだのは'],
-      [9, 10.4, '🧺 せんたくものを ほしたのは', '🧹 そうじを したのは'],
-      [10.5, 11.9, '🛒 買いものに 出たのは', '🌷 花に 水を やったのは'],
-      [12, 13.4, '🍜 お昼ごはんを たべたのは', '🍙 おにぎりを たべたのは'],
-      [13.5, 14.9, '😴 おひるねを したのは', '📖 本を よんだのは'],
-      [15, 16.4, '🍡 おやつを たべたのは', '🍵 お茶に したのは'],
-      [16.5, 17.9, '🚶 さんぽに 出たのは', '🐕 犬に あったのは'],
-      [18, 19.4, '🍛 ばんごはんを たべたのは', '📺 ドラマを 見たのは'],
-      [20.5, 22.9, '🌙 おやすみなさい。ねたのは', '🛁 おふろに 入ったのは'],
+      [6, 7.4, '☀️ おはよう。おきたのは', '🐓 目が さめたのは', '🐦 鳥が ないたのは'],
+      [7.5, 8.9, '🍚 朝ごはんを たべたのは', '📰 しんぶんを よんだのは', '🐟 魚を やいたのは'],
+      [9, 10.4, '🧺 せんたくものを ほしたのは', '🧹 そうじを したのは', '🌷 花に 水を やったのは'],
+      [10.5, 11.9, '🛒 買いものに 出たのは', '📮 手紙を 出したのは', '👋 お友だちに あったのは'],
+      [12, 13.4, '🍜 お昼ごはんを たべたのは', '🍙 おにぎりを たべたのは', '🍛 カレーを たべたのは'],
+      [13.5, 14.9, '😴 おひるねを したのは', '📖 本を よんだのは', '🧶 あみものを したのは'],
+      [15, 16.4, '🍡 おやつを たべたのは', '🍵 お茶に したのは', '🍠 おいもを やいたのは'],
+      [16.5, 17.9, ['🚶 さんぽに 出るのは', 10, 20, 30], ['🌇 日が しずむのは', 10, 20, 30], ['🐕 犬の さんぽは', 10, 20, 30]],
+      [18, 19.4, ['🍲 ばんごはんが できるのは', 10, 20, 30], ['📺 ドラマが はじまるのは', 10, 20, 30], ['📞 でんわが くるのは', 10, 20]],
+      [20.5, 22.4, ['🌙 おやすみなさい。ねるのは', 10, 20, 30], ['🛁 おふろが わくのは', 10, 20]],
     ],
-    // ふつう：話題のうしろの数は「なん分」の候補
     normal: [
-      [6, 7.4, ['☀️ 朝ごはんが できるのは', 15, 20, 25], ['🥚 たまごが ゆであがるのは', 10, 15]],
-      [7.5, 8.9, ['📺 朝ドラが はじまるのは', 10, 15, 20, 25], ['🚌 バスが くるのは', 10, 15, 20]],
-      [9, 10.4, ['🧺 せんたくが おわるのは', 30, 35, 40, 45], ['🥐 パンが やけるのは', 20, 25, 30]],
-      [10.5, 11.9, ['🛒 お店に つくのは', 15, 20, 25, 35], ['💇 びようしつが おわるのは', 40, 45, 50]],
-      [12, 13.4, ['🍚 ごはんが たけるのは', 35, 40, 45, 50], ['🍜 おそばが できるのは', 15, 20, 25]],
-      [13.5, 14.9, ['🍰 ケーキが やけるのは', 30, 35, 40, 45], ['🚃 えきに つくのは', 15, 25, 35, 40]],
-      [15, 16.4, ['📦 にもつが とどいたのは', 10, 20, 25, 35], ['🍡 おやつを たべたのは', 15, 25, 30, 40]],
-      [16.5, 17.9, ['☔ 雨が ふりだしたのは', 15, 20, 25, 40, 50], ['🚶 さんぽに 出たのは', 30, 35, 40, 45]],
-      [18, 19.4, ['📞 でんわが きたのは', 10, 15, 20, 25, 35], ['🍛 ばんごはんを たべたのは', 30, 40, 45, 50]],
-      [20, 22.4, ['🛁 おふろに 入ったのは', 20, 30, 35, 45], ['🎆 花火が はじまったのは', 25, 40, 50]],
+      [6, 7.4, ['☀️ 朝ごはんが できるのは', 15, 20, 25], ['🥚 たまごが ゆであがるのは', 10, 15], ['🐓 みんなが おきるのは', 15, 20, 25]],
+      [7.5, 8.9, ['📺 朝ドラが はじまるのは', 10, 15, 20, 25], ['🚌 バスが くるのは', 10, 15, 20], ['🏫 学校が はじまるのは', 15, 20, 25]],
+      [9, 10.4, ['🧺 せんたくが おわるのは', 30, 35, 40, 45], ['🥐 パンが やけるのは', 20, 25, 30], ['📮 ゆうびんが くるのは', 15, 25, 30]],
+      [10.5, 11.9, ['🛒 お店に つくのは', 15, 20, 25, 35], ['💇 びようしつが おわるのは', 40, 45, 50], ['👋 お友だちが くるのは', 20, 25, 35]],
+      [12, 13.4, ['🍚 ごはんが たけるのは', 35, 40, 45, 50], ['🍜 おそばが できるのは', 15, 20, 25], ['🍕 ピザが とどくのは', 25, 30, 35, 40]],
+      [13.5, 14.9, ['🍰 ケーキが やけるのは', 30, 35, 40, 45], ['🚃 えきに つくのは', 15, 25, 35, 40], ['🎬 えいがが はじまるのは', 20, 25, 35]],
+      [15, 16.4, ['📦 にもつが とどいたのは', 10, 20, 25, 35], ['🍡 おやつを たべたのは', 15, 25, 30, 40], ['🐈 ねこが ねむったのは', 10, 20, 35, 40]],
+      [16.5, 17.9, ['☔ 雨が ふりだしたのは', 15, 20, 25, 40, 50], ['🚶 さんぽに 出たのは', 30, 35, 40, 45], ['🍠 おいもを やきはじめたのは', 25, 35, 40]],
+      [18, 19.4, ['📞 でんわが きたのは', 10, 15, 20, 25, 35], ['🍛 ばんごはんを たべたのは', 30, 40, 45, 50], ['🏠 うちに かえったのは', 15, 25, 40, 50]],
+      [20, 22.4, ['🛁 おふろに 入ったのは', 20, 30, 35, 45], ['🎆 花火が はじまったのは', 25, 40, 50], ['📺 ドラマが おわったのは', 10, 15, 25, 35]],
     ],
+    // むずかしい：うしろの2つの数は、長さの幅（分）。できごとに合った長さにする
     hard: [
-      [6, 7.9, '🚄 しんかんせんが つくのは', '⛰️ 山の上に つくのは', '🎣 つりから かえるのは'],
-      [8, 9.4, '🚗 おんせんに つくのは', '💇 びようしつが おわるのは'],
-      [9, 10.9, ['🛒 買いものは', '出た', 'かえった'], ['🧹 おおそうじは', 'はじめ', 'おわり']],
-      [11, 12.9, '🥬 はたけしごとを はじめたのは', '🧺 せんたくを はじめたのは'],
-      [12, 13.9, ['🎬 えいがは', 'はじまり', 'おわり'], ['🍱 おはなみは', 'はじまり', 'おわり']],
-      [13.5, 14.9, '🍲 にものが できるのは', '⚾ しあいが おわるのは'],
-      [14, 15.9, ['🚶 さんぽは', '出た', 'かえった'], ['😴 おひるねは', 'ねた', 'おきた']],
-      [16.5, 18.4, '📖 本を よみはじめたのは', '🧶 あみものを はじめたのは'],
-      [17, 18.9, ['🍳 りょうりは', 'はじめた', 'できた'], ['🎤 カラオケは', 'はじまり', 'おわり']],
-      [19, 20.4, '🎻 コンサートが おわるのは', '🎆 花火が おわるのは'],
+      [6, 7.9, ['🚄 しんかんせんが つくのは', 70, 175], ['⛰️ 山の上に つくのは', 100, 175], ['🎣 つりから かえるのは', 130, 175]],
+      [8, 9.4, ['🚗 おんせんに つくのは', 70, 160], ['💇 びようしつが おわるのは', 70, 130], ['🏥 おみまいに つくのは', 70, 110]],
+      [9, 10.9, ['🛒 買いものは', '出た', 'かえった', 70, 115], ['🧹 おおそうじは', 'はじめ', 'おわり', 130, 220], ['⛳ ゴルフの れんしゅうは', 'はじめ', 'おわり', 70, 130]],
+      [11, 12.9, ['🥬 はたけしごとを はじめたのは', 70, 130], ['🧺 せんたくを はじめたのは', 70, 100], ['🎨 絵を かきはじめたのは', 70, 160]],
+      [12, 13.9, ['🎬 えいがは', 'はじまり', 'おわり', 95, 160], ['🍱 おはなみは', 'はじまり', 'おわり', 110, 200], ['🎭 おしばいは', 'はじまり', 'おわり', 130, 220]],
+      [13.5, 14.9, ['🍲 にものが できるのは', 70, 110], ['⚾ しあいが おわるのは', 130, 175], ['🎂 ケーキが できるのは', 70, 125]],
+      [14, 15.9, ['🚶 さんぽは', '出た', 'かえった', 70, 95], ['😴 おひるねは', 'ねた', 'おきた', 70, 110], ['🚌 バスの たびは', 'のった', 'ついた', 95, 220]],
+      [16.5, 18.4, ['📖 本を よみはじめたのは', 70, 160], ['🧶 あみものを はじめたのは', 70, 160], ['☕ おしゃべりを はじめたのは', 70, 175]],
+      [17, 18.9, ['🍳 りょうりは', 'はじめた', 'できた', 70, 110], ['🎤 カラオケは', 'はじまり', 'おわり', 110, 220], ['🍶 どうそうかいは', 'はじまり', 'おわり', 130, 220]],
+      [19, 20.4, ['🎻 コンサートが おわるのは', 95, 160], ['🎆 花火が おわるのは', 70, 95], ['🌠 ながれ星が 見えるのは', 70, 175]],
     ],
   };
 
@@ -261,15 +287,18 @@
     };
   }
 
-  /** ふつう：「○分後」「○分前」 */
-  function makeShift(n) {
-    const back = n >= 7;                 // 7問めから「前」
-    const cross = n > 3 && n !== 7;      // 4問めから、なん時の数がかわる
-    const slot = DAY.normal[n - 1];
+  /** 「○分後」「○分前」。ふつう と、やさしい の8〜10問め */
+  function makeShift(level, n) {
+    const easy = level === 'easy';
+    const back = !easy && n >= 7;            // ふつう は7問めから「前」
+    const cross = !easy && n > 3 && n !== 7; // ふつう は4問めから、なん時の数がかわる
+    const slot = DAY[level][n - 1];
     const topic = U.pick(slot.slice(2));
     const d = U.pick(topic.slice(1));
     const s = wrap(pickTime(slot[0], slot[1], function (v) {
-      return v % 60 && cross === (back ? v % 60 < d : v % 60 + d >= 60);
+      const m = v % 60;
+      if (easy) return [0, 10, 15, 20, 30].indexOf(m) >= 0 && m + d < 60;
+      return m && cross === (back ? m < d : m + d >= 60);
     }));
     const sign = back ? -1 : 1;
     const ans = wrap(s + sign * d);
@@ -310,10 +339,17 @@
   }
 
   /** むずかしい：「○時間○分後・前」 */
+  function long(range, test) {
+    let d;
+    do { d = five(range[0], range[1]); } while (d % 60 < 10 || (test && !test(d)));
+    return d;
+  }
+
   function makeLong(n) {
     const back = n === 4 || n === 8;
     const slot = DAY.hard[n - 1];
-    const d = U.rnd(1, 2) * 60 + five(10, 55);
+    const topic = U.pick(slot.slice(2));
+    const d = long(topic.slice(1));
     const s = wrap(pickTime(slot[0], slot[1], function (v) { // なん時の数が、もう1つ かわる問題にする
       return v % 60 && (back ? v % 60 < d % 60 : v % 60 + d % 60 >= 60);
     }));
@@ -330,7 +366,7 @@
     const word = back ? '前' : '後';
     return {
       kind: 'shift',
-      ask: [U.pick(slot.slice(2)), '<b>' + plain(spanText(d)) + word + '</b>。なん時なん分？'],
+      ask: [topic[0], '<b>' + plain(spanText(d)) + word + '</b>。なん時なん分？'],
       clocks: [{ t: s, cap: 'いま', to: plain(spanText(d)) + word }],
       ans: ans,
       end: s + sign * d,
@@ -344,12 +380,12 @@
   function makeSpan(n) {
     const slot = DAY.hard[n - 1];
     const carry = n > 3; // 1回めは そのまま引ける問題、あとは くり下がりのある問題
-    const d = U.rnd(1, 3) * 60 + five(10, carry ? 55 : 40);
+    const topic = U.pick(slot.slice(2));
+    const d = long(topic.slice(3), function (v) { return carry || v % 60 <= 45; });
     const s = wrap(pickTime(slot[0], slot[1], function (v) { return v % 60 && carry === (v % 60 + d % 60 >= 60); }));
     const e = s + d;
     const h = Math.floor(d / 60);
     const roughly = (Math.floor(e / 60) - Math.floor(s / 60)) * 60 + Math.abs(minOf(e) - minOf(s)); // 時どうし・分どうしを べつべつに引いた答え
-    const topic = U.pick(slot.slice(2));
     const list = options(d, [
       [roughly, d + 60],
       [d + 10, d - 10, d + 20, d - 20].filter(function (v) { return v % 60; }),
@@ -370,8 +406,8 @@
   }
 
   function make(level, n) {
-    if (level === 'easy') return makeRead(n);
-    if (level === 'normal') return makeShift(n);
+    if (level === 'easy' && n < 8) return makeRead(n);
+    if (level !== 'hard') return makeShift(level, n);
     return [3, 5, 7, 9].indexOf(n) >= 0 ? makeSpan(n) : makeLong(n);
   }
 
@@ -384,7 +420,7 @@
     lead: '朝おきてから 夜ねるまで。時計を見て、時刻を答えます。',
     rules: [
       '答えを4つからえらぶ。10問で1日がおわります。',
-      '<b>やさしい</b>：時計をよむ<br><b>ふつう</b>：「20分後は？」<br><b>むずかしい</b>：「1時間半後は？」',
+      '<b>やさしい</b>：時計を よむ<br><b>ふつう</b>：「20分後は？」<br><b>むずかしい</b>：「1時間半後は？」',
       'まちがえても大丈夫。針がうごいて教えてくれます。',
     ],
 
@@ -397,6 +433,7 @@
       st.correct = 0;
       st.time = 0;
       st.done = [];
+      st.diary = [];
 
       stage.innerHTML =
         '<div class="hud"><b id="qn">1</b> / ' + TOTAL + ' もんめ　せいかい <b id="ok">0</b></div>' +
@@ -451,7 +488,7 @@
       function next() {
         timers.forEach(clearTimeout);
         timers = [];
-        if (st.n >= TOTAL) { api.finish(); return; }
+        if (st.n >= TOTAL) { diary(); return; }
         st.n++;
         let q, k = 0;
         do { q = make(api.level, st.n); k++; } while (asked.indexOf(q.ask[0] + q.ans) >= 0 && k < 30); // おなじ問題を2度出さない
@@ -463,10 +500,18 @@
         sky(st.n - 1);
         faces.className = 'tokei-faces ' + q.kind;
         faces.innerHTML = q.clocks.map(function (c, i) {
-          return (i ? '<span class="to">→</span>' : '') + '<figure>' + clock(c.t) + (c.cap ? '<figcaption>' + c.cap + '</figcaption>' : '') + '</figure>';
+          return (i ? '<span class="to">→</span>' : '') + '<figure>' + clock(c.t, q.clocks.length > 1) + (c.cap ? '<figcaption>' + c.cap + '</figcaption>' : '') + '</figure>';
         }).join('');
         box.innerHTML = '';
         st.btns = q.list.map(function (v, i) { return button(q.text(v), '', function () { answer(i); }); });
+        const two = q.clocks.length > 1;
+        card.classList.toggle('two', two);
+        if (two && faces.clientHeight >= 330) {
+          faces.classList.add('diag');
+          card.style.setProperty('--x', '12%'); // 太陽は、あいている左下へ
+          card.style.setProperty('--y', '80%');
+        }
+        if (api.level === 'easy' && st.n === 8) api.say('ちょっと ひねるよ', 'info');
         api.sound.pop();
         st.from = Date.now();
       }
@@ -487,6 +532,15 @@
         if (ticks) for (let i = 0; i < ms / 220; i++) api.sound.tick(api.sound.now() + i * 0.22, false, 0.35); // 時計の「カチカチ」
       }
 
+      /** 1日のおわり：答えた時刻で できた「きょうの日記」を見せる */
+      function diary() {
+        card.innerHTML = '<div class="tokei-diary"><h2>📔 きょうの日記</h2><ul>' + st.diary.join('') + '</ul><p>きょうも おつかれさま 🌙</p></div>';
+        card.querySelectorAll('li').forEach(function (li, i) { li.style.animationDelay = i * 90 + 'ms'; });
+        box.innerHTML = '';
+        api.sound.pop();
+        button('けっかを 見る ›', 'primary wide', api.finish);
+      }
+
       /** 正解：話題の絵を、問題文のところから丘へ とばす */
       function stamp(q) {
         const x = [5, 13.5, 22, 30.5, 39, 61, 69.5, 78, 86.5, 95][st.n - 1]; // まん中は「いま」の札のためにあけておく
@@ -499,6 +553,7 @@
         card.appendChild(s);
         st.done.push(s.textContent);
         later(function () { api.sound.pop(); }, 600);
+        later(function () { s.classList.remove('new'); }, 800);
       }
 
       function caption(q) {
@@ -512,6 +567,7 @@
         st.time += (Date.now() - st.from) / 1000;
         const q = st.q;
         const good = q.list.indexOf(q.ans);
+        st.diary.push('<li>' + q.ask[0].split(' ')[0] + ' ' + plain(q.text(q.ans)) + (i === good ? '<i>⭕</i>' : '') + '</li>');
         st.btns.forEach(function (b) { b.disabled = true; });
         st.btns[good].classList.add('right');
         api.progress(st.n / TOTAL);
@@ -528,8 +584,10 @@
         } else {
           st.btns[i].classList.add('wrong');
           api.sound.ng();
-          api.say('おしい！', 'miss');
-          later(explain, 700);
+          const v = q.list[i];
+          api.say(v % 60 === q.ans % 60 ? '「分」は合ってる！' : Math.floor(v / 60) === Math.floor(q.ans / 60) ? (q.kind === 'span' ? '「時間」は合ってる！' : '「時」は合ってる！') : 'おしい！', 'miss');
+          st.chose = v;
+          later(explain, 900);
         }
       }
 
@@ -540,7 +598,8 @@
         const second = askEl.lastChild;
         second.classList.add('wait');
         box.innerHTML = '';
-        button('こたえは ' + q.text(q.ans), 'right wide');
+        button('<small>えらんだ答え</small>' + q.text(st.chose), 'mine');
+        button('<small>こたえ</small>' + q.text(q.ans), 'right');
         button('つぎへ ›', 'primary wide', function () {
           this.disabled = true;
           later(next, 300); // 2回つづけておしても、つぎの問題の答えを おしてしまわないように
