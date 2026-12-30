@@ -8,6 +8,72 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../css/style.css">
+<style>
+/* リズム＋けいさんだけの見た目 */
+.q-card { position: relative; padding-top: 44px; }
+.q-text b { color: var(--ok); font-weight: 800; }
+.q-text.small { font-size: 25px; line-height: 1.5; }
+
+/* 1問ごとの印。両方できたら星、けいさんだけなら丸 */
+.k-stars {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 8px;
+  height: 30px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1px;
+  font-size: 19px;
+  line-height: 1;
+  overflow: hidden;
+}
+.k-stars i { font-style: normal; animation: k-star 0.5s ease-out; }
+.k-stars i.o { width: 13px; height: 13px; margin: 0 3px; border: 4px solid var(--ok); border-radius: 50%; }
+@keyframes k-star {
+  0% { transform: scale(0); }
+  60% { transform: scale(1.9) rotate(20deg); }
+  100% { transform: scale(1); }
+}
+
+/* ひとことは、式と重ならない高さに出す */
+.screen.play .say { top: 66px; font-size: 26px; }
+
+.hud { font-size: 19px; height: 36px; line-height: 36px; min-height: 0; overflow: hidden; } /* 数が変わっても、下が動かないように */
+
+/* 拍の目印：ボールがたいこの上ではねる。落ちた瞬間が拍。
+   目は式を見ているので、指のかげにかくれない所で、大きく動かす */
+.k-bounce { flex: none; position: relative; height: 62px; }
+.k-bounce b {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 32px;
+  height: 32px;
+  margin-left: -16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe066, #f59f00 65%);
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.16);
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+.pad.beatpad .pad-label { font-size: 38px; }
+.pad.beatpad.call { animation: k-call 0.4s ease-in-out infinite alternate; }
+@keyframes k-call {
+  0% { transform: scale(1); filter: brightness(1); }
+  100% { transform: scale(1.025); filter: brightness(1.22); }
+}
+.hud.call { color: var(--a-dark); font-weight: 700; }
+/* 結果のいちばん上は、その回だけのひとこと */
+.rows div:first-child dt { flex: 1; text-align: center; font-weight: 800; color: var(--ink); line-height: 1.5; }
+.rows dd:empty { display: none; }
+.record strong { font-size: 20px; }
+@media (max-height: 640px) {
+  .k-bounce { height: 52px; }
+  .q-card { padding-top: 38px; }
+}
+</style>
 </head>
 <body class="game">
 <div id="app"></div>
@@ -31,31 +97,64 @@
     return a;
   }
 
-  function makeQuestion(speed) {
-    // 0: 1けたのたし算  1: ひき算  2: 2けた＋1けた  3: かけ算（九九）
-    const kind = speed === 'slow' ? rnd(0, 1) : speed === 'normal' ? rnd(0, 2) : rnd(1, 3);
-    let a, b, op, ans;
-    if (kind === 0) { a = rnd(1, 9); b = rnd(1, 9); op = '＋'; ans = a + b; }
-    else if (kind === 1) { a = rnd(5, 18); b = rnd(1, Math.min(9, a)); op = '－'; ans = a - b; }
-    else if (kind === 2) { a = rnd(11, 39); b = rnd(2, 9); op = '＋'; ans = a + b; }
-    else { a = rnd(2, 9); b = rnd(2, 9); op = '×'; ans = a * b; }
+  // だんだん上がるむずかしさ。2問続けてできたら1つ上がり、まちがえたら1つ下がる。
+  const KINDS = [
+    function () { const a = rnd(1, 8); return [a, '＋', rnd(1, 9 - a)]; },          // 0: くり上がりなし
+    function () { return rnd(0, 1) ? [rnd(2, 9), '＋', rnd(2, 9)] : [rnd(5, 10), '－', rnd(1, 4)]; },
+    function () { return rnd(0, 1) ? [rnd(2, 5), '×', rnd(2, 9)] : [rnd(11, 18), '－', rnd(2, 9)]; },
+    function () { return rnd(0, 1) ? [rnd(2, 9), '×', rnd(2, 9)] : [rnd(11, 39), '＋', rnd(2, 9)]; },
+    function () { return rnd(0, 1) ? [rnd(21, 60), '－', rnd(3, 9)] : [rnd(12, 49), '＋', rnd(11, 30)]; },
+    function () { return rnd(0, 1) ? [rnd(31, 90), '－', rnd(12, 29)] : [rnd(11, 19), '×', rnd(2, 5)]; },
+  ];
+  const LEVEL = { slow: [0, 3], normal: [1, 4], fast: [2, 5] }; // [はじめ, いちばん上]
+  const LIMIT = { slow: 10, normal: 10, fast: 9 };              // 1問の長さ（拍）
 
+  let lastText = '';
+  function makeQuestion(lv) {
+    let q, text;
+    do {
+      q = KINDS[lv]();
+      text = q[0] + ' ' + q[1] + ' ' + q[2];
+    } while (text === lastText);
+    lastText = text;
+    const ans = q[1] === '＋' ? q[0] + q[2] : q[1] === '－' ? q[0] - q[2] : q[0] * q[2];
     const near = shuffle([ans + 1, ans - 1, ans + 2, ans - 2, ans + 10, ans - 10].filter(function (v) { return v >= 0; }));
-    const choices = shuffle([ans, near[0], near[1]]);
-    return { text: a + ' ' + op + ' ' + b + ' = ?', answer: ans, choices: choices };
+    return { text: text, answer: ans, choices: shuffle([ans, near[0], near[1]]) };
   }
 
-  const LIMIT = 8; // 1問の制限（拍）
+  /* たたき方のくせ（いつも少しおそい・早い）を、あそびながらおぼえて差し引く（リズムたたきと同じしくみ）。 */
+  function makeKuse() {
+    const base = Number(Game.store.get('offset', 0)) || 0; // 「タイミング合わせ」で差し引き済みの分
+    const start = (Number(Game.store.get('kuse', base)) || 0) - base;
+    const a = [start, start];
+    let v = start;
+    let n = 0;
+    return {
+      get: function () { return v; },
+      add: function (d) {
+        n++;
+        a.push(d);
+        if (a.length > 9) a.shift();
+        const s = a.slice().sort(function (x, y) { return x - y; });
+        v = Math.max(-0.2, Math.min(0.4, s[Math.floor(s.length / 2)]));
+      },
+      save: function () {
+        const s = a.slice().sort(function (x, y) { return x - y; });
+        const even = s[s.length - 2] - s[1] < 0.2; // たたき方がそろっているときだけおぼえる
+        if (n >= 12 && even) Game.store.set('kuse', Math.round((v + base) * 1000) / 1000);
+      },
+    };
+  }
 
   Game.run({
     id: 'keisan',
     emoji: '🧮',
     title: 'リズム＋けいさん',
-    lead: 'たいこでリズムをきざみながら、同時にけいさんにも答えます。',
+    lead: 'かた手でトントン、もうかた手でけいさん。同時にできるかな？',
     rules: [
-      '下のたいこを、音楽に合わせて<b>トン・トン・トン</b>と同じ間かくでたたき続ける。',
-      'たたきながら、上に出るけいさんの答えを3つの中からえらぶ。',
-      'けいさんに気を取られても、手は止めないで！',
+      '机に置いて、下のたいこを<b>トン・トン</b>とたたき続ける。',
+      'たたきながら、答えを3つの中からえらぶ。',
+      '<b>両方できたら ⭐</b>。いくつ集まるかな？',
     ],
     beats: 64,
     guide: 0.7, // 拍の合図をはっきり鳴らす（計算しながらでも拍を見失わないように）
@@ -64,8 +163,8 @@
       const st = api.state;
       stage.innerHTML =
         '<div class="q-card">' +
-        '<div class="q-label">もんだい</div>' +
-        '<div class="q-text small" id="q">まずはリズムをきざもう</div>' +
+        '<div class="k-stars" id="ks"></div>' +
+        '<div class="q-text small" id="q">まずは たいこだけ<br>トン・トン・トン…</div>' +
         '<div class="q-timer"><i id="qt"></i></div>' +
         '</div>' +
         '<div class="choices">' +
@@ -73,44 +172,83 @@
         '<button type="button" disabled>　</button>' +
         '<button type="button" disabled>　</button>' +
         '</div>' +
-        '<div class="hud">リズム <b id="bh">0</b> 回 ／ けいさん <b id="qc">0</b> 問せいかい</div>' +
-        '<div class="beatdots"><i></i><i></i><i></i><i></i></div>' +
+        '<div class="hud" id="hud">ボールが はねたら、トン</div>' +
+        '<div class="k-bounce"><b id="ball"></b></div>' +
         '<div class="pads"></div>';
 
       st.qEl = stage.querySelector('#q');
       st.timerEl = stage.querySelector('#qt');
+      st.starsEl = stage.querySelector('#ks');
+      st.hudEl = stage.querySelector('#hud');
       st.btns = Array.prototype.slice.call(stage.querySelectorAll('.choices button'));
-      st.dots = Array.prototype.slice.call(stage.querySelectorAll('.beatdots i'));
-      st.bhEl = stage.querySelector('#bh');
-      st.qcEl = stage.querySelector('#qc');
+      st.ballEl = stage.querySelector('#ball');
+      st.jump = stage.querySelector('.k-bounce').clientHeight - 34; // はねる高さ
 
       st.hits = [];       // 何拍目をたたけたか
       st.beatHits = 0;
+      st.streak = 0;      // 続けてたたけている回数
+      st.maxStreak = 0;
+      st.checked = 0;     // ここまでの拍は、たたけたか確かめた
+      st.lastTap = 0;     // さいごにたたいた拍
+      st.kuse = makeKuse();
+      st.width = Math.max(0.2, Math.min(0.26, api.spb * 0.32)); // 2つ同時にやるので、判定は広め
       st.q = null;
       st.nextQ = 4;       // 最初の1小節はリズムだけ
+      st.lv = LEVEL[api.speed][0];
+      st.row = 0;
       st.asked = 0;
       st.correct = 0;
-      st.lastDot = -1;
+      st.both = 0;
+      st.calling = null;
 
       function drum(t) {
-        api.sound.don();
-        const k = Math.round(t / api.spb);
+        const v = st.kuse.get();
+        const k = Math.round((t - v) / api.spb);
+        // たたくと「ドン・カッ・ドン・カッ」と鳴って、1本の指でも伴奏になる
+        if (k % 2) api.sound.ka(); else api.sound.don();
+        st.lastTap = t / api.spb;
         if (k < 0 || k >= api.total || st.hits[k]) return;
-        // 2つ同時にやるあそびなので、拍の判定はほかより広め（±0.24秒）
-        if (Math.abs(t - k * api.spb) > 0.24) return;
+        const e = t - v - k * api.spb;
+        st.kuse.add(e + v);
+        if (Math.abs(e) > st.width) return;
         st.padEl.classList.remove('ontime');
         void st.padEl.offsetWidth;
         st.padEl.classList.add('ontime');
         st.hits[k] = true;
         st.beatHits++;
-        st.bhEl.textContent = st.beatHits;
+        st.streak++;
+        st.maxStreak = Math.max(st.maxStreak, st.streak);
       }
 
-      function close(q, nowBeat) {
+      // 問題が出ていた間、手も動いていたか
+      function kept(q, b) {
+        const from = Math.ceil(q.start - 0.5);
+        const to = Math.floor(b - 0.6);
+        let n = 0;
+        let hit = 0;
+        for (let k = Math.max(0, from); k <= to; k++) { n++; if (st.hits[k]) hit++; }
+        return n === 0 ? st.streak >= 2 : hit / n >= 0.6;
+      }
+
+      function mark(kind) {
+        const i = document.createElement('i');
+        if (kind === 'star') i.textContent = '⭐'; else i.className = 'o';
+        st.starsEl.appendChild(i);
+      }
+
+      function close(q, nowBeat, wait) {
         q.done = true;
         st.asked++;
         st.btns.forEach(function (b) { b.disabled = true; });
-        st.nextQ = Math.ceil(nowBeat) + 2;
+        st.btns[q.choices.indexOf(q.answer)].classList.add('right');
+        st.qEl.innerHTML = q.text + ' = <b>' + q.answer + '</b>';
+        st.nextQ = Math.ceil(nowBeat) + wait;
+      }
+
+      function level(up) {
+        st.row = up ? st.row + 1 : 0;
+        if (!up) st.lv = Math.max(LEVEL[api.speed][0], st.lv - 1);
+        else if (st.row % 2 === 0) st.lv = Math.min(LEVEL[api.speed][1], st.lv + 1);
       }
 
       function answer(i) {
@@ -118,21 +256,27 @@
         if (!q || q.done) return;
         const b = api.time() / api.spb;
         const right = q.choices[i] === q.answer;
-        close(q, b);
+        close(q, b, right ? 2 : 3);
+        level(right);
         if (right) {
           st.correct++;
-          st.qcEl.textContent = st.correct;
-          st.btns[i].classList.add('right');
           api.sound.ok();
-          api.say('せいかい！', 'good');
+          if (kept(q, b)) {
+            st.both++;
+            mark('star');
+            api.say('両方できた！', 'perfect');
+          } else {
+            mark('o');
+            api.say('せいかい！', 'good');
+          }
         } else {
           st.btns[i].classList.add('wrong');
-          st.btns[q.choices.indexOf(q.answer)].classList.add('right');
           api.sound.ng();
           api.say('おしい！', 'miss');
         }
       }
       st.close = close;
+      st.level = level;
 
       st.btns.forEach(function (btn, i) {
         btn.addEventListener('pointerdown', function (e) { e.preventDefault(); answer(i); });
@@ -140,68 +284,97 @@
       });
 
       const pads = stage.querySelector('.pads');
-      st.padEl = api.pad({ cls: 'l beatpad', label: 'トン', sub: '輪が小さくなりきったらたたく', keys: ['f', 'j', ' '], onHit: drum });
-      st.padEl.insertAdjacentHTML('afterbegin', '<span class="beat-core"></span><span class="beat-ring"></span>');
-      st.ringEl = st.padEl.querySelector('.beat-ring');
+      st.padEl = api.pad({ cls: 'l beatpad', label: 'トン', keys: ['f', 'j', ' '], onHit: drum });
       pads.appendChild(st.padEl);
     },
 
     frame: function (b, api) {
       const st = api.state;
 
-      // 拍のめやす
-      const dot = b >= 0 ? Math.floor(b) % 4 : -1;
-      if (dot !== st.lastDot) {
-        st.lastDot = dot;
-        st.dots.forEach(function (d, i) { d.classList.toggle('on', i === dot); });
+      // 拍の目印：ボールが拍ちょうどに、たいこの上へ落ちる
+      const frac = b - Math.floor(b);
+      const near = Math.min(frac, 1 - frac);
+      const flat = near < 0.06 ? 0.8 + near * 3.3 : 1; // 落ちた瞬間だけ、ぺたんとつぶれる
+      st.ballEl.style.transform = 'translateY(' + (-4 * st.jump * frac * (1 - frac)).toFixed(1) + 'px) scale(' + (2 - flat).toFixed(2) + ',' + flat.toFixed(2) + ')';
+
+      // たたけなかった拍があれば「つづけて」は数え直し（減点はしない）
+      const late = (st.width + Math.max(0, st.kuse.get())) / api.spb;
+      while (st.checked < api.total && b > st.checked + late) {
+        if (!st.hits[st.checked]) st.streak = 0;
+        st.checked++;
       }
 
-      // 拍に向かって輪が縮む。縮みきった瞬間が拍。
-      const frac = b - Math.floor(b);
-      st.ringEl.style.transform = 'translate(-50%,-50%) scale(' + (1 + 1.6 * (1 - frac)).toFixed(3) + ')';
-      st.ringEl.style.opacity = (0.25 + 0.75 * frac).toFixed(2);
+      // 手が止まったら、やさしく声をかける
+      const calling = b > 2.5 && b - st.lastTap > 2.2 && b < api.total;
+      if (calling !== st.calling || (!calling && st.shownStreak !== st.streak)) {
+        st.calling = calling;
+        st.shownStreak = st.streak;
+        st.padEl.classList.toggle('call', calling);
+        st.hudEl.classList.toggle('call', calling);
+        st.hudEl.innerHTML = calling ? '手も いっしょに トン・トン！'
+          : st.streak >= 3 ? 'リズム つづけて <b>' + st.streak + '</b> 回'
+          : 'ボールが はねたら、トン';
+      }
 
       const q = st.q;
       if (q && !q.done) {
         st.timerEl.style.width = Math.max(0, (q.deadline - b) / (q.deadline - q.start)) * 100 + '%';
         if (b > q.deadline) {
-          st.close(q, b);
-          st.btns[q.choices.indexOf(q.answer)].classList.add('right');
+          st.close(q, b, 3);
+          st.level(false);
           api.say('こたえは ' + q.answer, 'miss');
         }
       }
 
       // 次の問題を出す（残りが少ないときは出さない）
-      if ((!q || q.done) && b >= st.nextQ && b + 4 <= api.total) {
-        const nq = makeQuestion(api.speed);
-        nq.start = b;
-        nq.deadline = Math.min(b + LIMIT, api.total);
-        st.q = nq;
-        st.qEl.classList.remove('small');
-        st.qEl.textContent = nq.text;
-        st.qEl.style.fontSize = '';
-        for (let size = parseFloat(getComputedStyle(st.qEl).fontSize); st.qEl.scrollWidth > st.qEl.parentElement.clientWidth - 24 && size > 18; size -= 2) st.qEl.style.fontSize = (size - 2) + 'px';
-        st.btns.forEach(function (btn, i) {
-          btn.textContent = nq.choices[i];
-          btn.className = '';
-          btn.disabled = false;
-        });
-        api.sound.pop();
+      if ((!q || q.done) && b >= st.nextQ) {
+        if (b + 5 <= api.total) {
+          const nq = makeQuestion(st.lv);
+          nq.start = b;
+          nq.deadline = Math.min(b + LIMIT[api.speed], api.total);
+          st.q = nq;
+          st.qEl.classList.remove('small');
+          st.qEl.textContent = nq.text + ' = ?';
+          st.qEl.style.fontSize = '';
+          for (let size = parseFloat(getComputedStyle(st.qEl).fontSize); st.qEl.scrollWidth > st.qEl.parentElement.clientWidth - 24 && size > 18; size -= 2) st.qEl.style.fontSize = (size - 2) + 'px';
+          st.btns.forEach(function (btn, i) {
+            btn.textContent = nq.choices[i];
+            btn.className = '';
+            btn.disabled = false;
+          });
+          api.sound.pop();
+        } else if (!st.outro) {
+          st.outro = true;
+          st.qEl.classList.add('small');
+          st.qEl.style.fontSize = '';
+          st.qEl.innerHTML = 'けいさんは おしまい<br>さいごまで トン・トン！';
+          st.timerEl.style.width = 0;
+          st.btns.forEach(function (btn) { btn.textContent = '　'; btn.className = ''; });
+        }
       }
     },
 
     result: function (api) {
       const st = api.state;
+      st.kuse.save();
       if (st.q && !st.q.done) st.asked++;
       const beatRate = st.beatHits / api.total;
       const calcRate = st.asked ? st.correct / st.asked : 0;
+      const word =
+        st.asked && st.both === st.asked ? '⭐ ぜんぶ 両方できました！おみごと' :
+        st.both >= 3 ? '⭐ 両方いっしょに できています' :
+        st.correct > st.both ? '🧮 けいさんはばっちり。手も トン・トン！' :
+        '🥁 まずは、たいこを続けるだけで だいじょうぶ';
       return {
         rate: beatRate * 0.5 + calcRate * 0.5,
         // けいさんの正解数がいちばん、同じならリズムに合った回数で比べる
-        record: { score: st.correct * 1000 + st.beatHits, text: 'けいさん ' + st.correct + ' 問・リズム ' + st.beatHits + ' 回' },
+        record: { score: st.correct * 1000 + st.beatHits, text: 'けいさん ' + st.correct + '問・リズム ' + st.beatHits + '回' },
         rows: [
-          ['リズムに合った', st.beatHits + ' / ' + api.total + ' 回'],
+          [word, ''],
+          ['両方できた ⭐', st.both + ' 問'],
           ['けいさん せいかい', st.correct + ' / ' + st.asked + ' 問'],
+          ['リズムに合った', st.beatHits + ' / ' + api.total + ' 回'],
+          ['リズムが長く続いた', st.maxStreak + ' 回'],
         ],
       };
     },

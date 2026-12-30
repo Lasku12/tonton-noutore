@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#e8590c">
+<title>お金かぞえ｜トントン脳トレ</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+.speed .seg button { white-space: nowrap; font-size: min(19px, 5vw); }
+.okane-card { justify-content: flex-start; gap: 6px; padding: 8px; }
+.okane-ask {
+  flex: none;
+  width: 100%;
+  text-align: center;
+  font-size: min(21px, 5.6vw);
+  font-weight: 700;
+  line-height: 1.45;
+  min-height: 2.95em;
+}
+.okane-ask b { font-size: 1.15em; font-weight: 800; }
+.okane-ask .why { color: var(--a-dark); }
+/* お店の「お金をのせるトレー」 */
+.okane-tray {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 6px 8px;
+  padding: 8px;
+  border-radius: 18px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.13) 2px, transparent 2.6px) 0 0 / 16px 16px, #1f6f78;
+  box-shadow: inset 0 0 0 4px #17545b, inset 0 10px 18px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+.okane-money {
+  position: relative;
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  line-height: 0;
+  touch-action: none;
+  width: calc(var(--u) * var(--w));
+  transform: rotate(var(--rot, 0deg));
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35));
+}
+.okane-money svg { width: 100%; height: auto; display: block; overflow: visible; }
+.okane-money.seen svg { opacity: 0.4; }
+.okane-money.seen::after {
+  content: '✓';
+  position: absolute;
+  right: -0.3em;
+  top: -0.3em;
+  width: 1.45em;
+  height: 1.45em;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 2px #fff;
+  color: #fff;
+  font-size: clamp(16px, calc(var(--u) * 0.23), 21px);
+  font-weight: 800;
+  line-height: 1.45em;
+  text-align: center;
+}
+.okane-money.fly { transition: transform 0.55s cubic-bezier(0.5, -0.2, 0.8, 0.6), opacity 0.55s ease-in; opacity: 0.2; z-index: 3; }
+.okane-tray.open { overflow: visible; }
+.okane-tip { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 17px; font-weight: 700; line-height: 1.3; color: #e3f6f8; pointer-events: none; }
+.okane-hud b { font-size: 24px; }
+.okane-pig { display: inline-block; }
+.okane-pig.bump { animation: okane-bump 0.4s ease-out; }
+@keyframes okane-bump { 40% { transform: scale(1.3); } }
+/* まちがえたあと：種類ごとに ならべなおして見せる */
+.okane-ask.told { font-size: min(19px, 5.1vw); line-height: 1.6; }
+.okane-sort {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-content: space-evenly;
+  height: 100%;
+  color: #fff;
+  font-size: min(23px, 6vw);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.okane-sort > div { display: contents; }
+.okane-sort span { display: flex; align-items: center; padding: 1px 10px; }
+.okane-sort .sum { justify-content: flex-end; border-radius: 0 12px 12px 0; }
+.okane-sort .pic { border-radius: 12px 0 0 12px; }
+.okane-sort .okane-money { width: calc(var(--row) * 1); margin-right: calc(var(--row) * -0.28); }
+.okane-sort .okane-money.bill { width: calc(var(--row) * 1.7); margin-right: calc(var(--row) * -0.85); }
+.okane-sort .okane-money:last-child { margin-right: 0; }
+.okane-sort .mark span { background: #fff3bf; color: var(--ink); }
+.okane-choices button { font-size: min(31px, 8vw); }
+.okane-choices .wide { grid-column: 1 / 3; }
+.okane-choices .primary:disabled { opacity: 0.7; }
+.okane-choices .primary { color: #fff; background: var(--a); border: none; box-shadow: 0 6px 0 var(--a-dark); font-size: 26px; padding: 0; }
+.okane-page .say { top: 78px; }
+</style>
+</head>
+<body class="game okane-page">
+<div id="app"></div>
+<script src="../js/sound.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/quiz.js"></script>
+<script src="../js/pwa.js"></script>
+<script>
+/*
+ * お金かぞえ：家のあちこちから出てきたお金を数えて、ぜんぶでいくらかを4つの中からえらぶ。
+ * お金にさわると ✓ がつくので、数えながらおせる。正解すると、そのお金が ちょきんばこ（🐷）にたまる。
+ */
+(function () {
+  'use strict';
+  const U = Util;
+  const TOTAL = 10;
+
+  /* ---------- お金の絵 ---------- */
+
+  // 大きさは本物の比率に近づけてある（w は基準の大きさに対する倍率）
+  const MONEY = {
+    1000: { w: 2.25 },
+    500: { w: 1.14, edge: '#a8791a', rim: '#f3d274', face: '#e2b33c', ink: '#5a3c05' },
+    100: { w: 1.0, edge: '#7b848e', rim: '#eef1f5', face: '#cfd5dc', ink: '#2f363d' },
+    50: { w: 0.96, edge: '#7b848e', rim: '#eef1f5', face: '#cfd5dc', ink: '#2f363d', hole: 13 },
+    10: { w: 1.02, edge: '#7a3f16', rim: '#d98a52', face: '#bd6a31', ink: '#3b1a04' },
+    5: { w: 0.98, edge: '#94720d', rim: '#ffe48a', face: '#edc63f', ink: '#5a4300', hole: 14 },
+    1: { w: 0.9, edge: '#9aa3ab', rim: '#ffffff', face: '#eceff2', ink: '#495057' },
+  };
+  const KINDS = [1000, 500, 100, 50, 10, 5, 1];
+
+  function yen(n) { return n.toLocaleString('ja-JP') + '円'; }
+
+  function text(x, y, size, fill, s) {
+    return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" fill="' + fill + '" font-weight="800" text-anchor="middle">' + s + '</text>';
+  }
+
+  function bill() {
+    let lines = '';
+    for (let i = 0; i < 5; i++) lines += '<path d="M12 ' + (30 + i * 12) + ' q30 -14 60 0 t60 0 t60 0" fill="none" stroke="#9cc4d6" stroke-width="2" opacity=".7"/>';
+    return '<svg viewBox="0 0 204 104" aria-hidden="true"><rect x="2" y="2" width="200" height="100" rx="5" fill="#dff0f3" stroke="#5b8fa3" stroke-width="4"/>' + lines +
+      '<rect x="11" y="11" width="182" height="82" rx="3" fill="none" stroke="#5b8fa3" stroke-width="2"/>' +
+      '<ellipse cx="164" cy="52" rx="23" ry="32" fill="#c3dfe8" stroke="#5b8fa3" stroke-width="2"/><circle cx="164" cy="43" r="10" fill="#5b8fa3"/><path d="M146 74 q18 -26 36 0 q-8 9 -18 9 t-18 -9Z" fill="#5b8fa3"/>' +
+      text(75, 64, 47, '#1d4e63', '1000') + text(75, 86, 19, '#1d4e63', '千円') + '</svg>';
+  }
+
+  function coin(v) {
+    const m = MONEY[v];
+    let art = '';
+    if (v === 500) for (let i = 0; i < 40; i++) art += '<path d="M50 3 V8" stroke="' + m.edge + '" stroke-width="2" transform="rotate(' + i * 9 + ' 50 50)"/>'; // ふちのギザギザ
+    if (v === 100) for (let i = 0; i < 5; i++) art += '<circle cx="50" cy="15" r="4.5" fill="#aab3bd" transform="rotate(' + (i * 32 - 64) + ' 50 50)"/>'; // さくらの かざり
+    if (v === 10) art += '<path d="M24 74 Q50 92 76 74" fill="none" stroke="#7a3f16" stroke-width="3"/>';
+    if (v === 1) art += '<path d="M50 90 V76 M50 82 q-12 -2 -14 -11 q12 0 14 9 M50 82 q12 -2 14 -11 q-12 0 -14 9" fill="none" stroke="#9aa3ab" stroke-width="3" stroke-linejoin="round"/>'; // わかばの かざり
+    const hole = m.hole
+      ? '<circle cx="50" cy="50" r="' + (m.hole + 3) + '" fill="' + m.rim + '" stroke="' + m.edge + '" stroke-width="2"/><circle cx="50" cy="50" r="' + m.hole + '" fill="#1b5f67" stroke="' + m.edge + '" stroke-width="2"/>'
+      : '';
+    const label = m.hole
+      ? text(50, 33, v === 50 ? 31 : 32, m.ink, v) + text(50, 87, 20, m.ink, '円')
+      : v === 1 ? text(50, 64, 56, m.ink, 1) : v === 10 ? text(50, 66, 50, m.ink, 10) : text(50, 64, v === 500 ? 43 : 42, m.ink, v);
+    return '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="' + m.edge + '"/><circle cx="50" cy="50" r="46" fill="' + m.rim + '"/>' +
+      '<circle cx="50" cy="50" r="' + (v === 500 ? 39 : 41) + '" fill="' + m.face + '"/>' + art + hole + label + '</svg>';
+  }
+
+  function picture(v) { return v === 1000 ? bill() : coin(v); }
+
+  /* ---------- 問題を作る ---------- */
+
+  const PLACES = {
+    small: ['🧥 コートの ポケットから…', '🛋️ ソファの すきまから…', '👜 バッグの そこから…', '👛 小銭入れから…', '🧺 せんたくものから…', '🚗 車の 小物入れから…', '🗄️ ひきだしの おくから…', '🐷 ちょきんばこから…', '🎒 リュックの 中から…', '🧤 手ぶくろの 中から…', '📦 おしいれの 箱から…'],
+    big: ['📖 本の 間から…', '🧦 くつしたの 中から…', '🍪 おかしの かんから…', '🖼️ がくぶちの うらから…', '👘 着物の おびから…', '🧥 冬の コートから…', '👛 むかしの さいふから…', '🐷 ちょきんばこから…', '🗄️ たんすの おくから…', '🍵 茶づつの 中から…', '📦 おしいれの 箱から…'],
+  };
+
+  /** 種類ごとのまい数を [少ない, 多い] できめる。n は何問めか */
+  function plan(level, n) {
+    if (level === 'easy') {
+      if (n <= 3) return { 100: [1, 3], 10: [1, 3] };
+      if (n <= 7) return { 100: [1, 3], 50: [1, 1], 10: [1, 3] };
+      return { 500: [1, 1], 100: [1, 3], 50: [0, 1], 10: [1, 3] };
+    }
+    if (level === 'normal') {
+      if (n <= 3) return { 500: [0, 1], 100: [1, 3], 50: [1, 2], 10: [2, 3] };
+      return { 500: [0, 2], 100: [1, 4], 50: [0, 2], 10: [1, 4], 5: [0, 1], 1: [1, 3] };
+    }
+    if (n <= 3) return { 1000: [1, 1], 500: [1, 2], 100: [2, 4], 50: [1, 2], 10: [1, 4], 1: [0, 2] };
+    return { 1000: [1, 3], 500: [1, 2], 100: [2, 4], 50: [1, 3], 10: [2, 4], 5: [1, 2], 1: [1, 4] };
+  }
+  const COUNT = { easy: [3, 7], normal: [6, 10], hard: [9, 12] };
+
+  function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+
+  function makeMoney(level, n) {
+    const p = plan(level, n);
+    let list;
+    do {
+      list = [];
+      KINDS.forEach(function (k) {
+        if (p[k]) for (let i = U.rnd(p[k][0], p[k][1]); i > 0; i--) list.push(k);
+      });
+    } while (list.length < COUNT[level][0] || list.length > COUNT[level][1]);
+    if (level !== 'easy') U.shuffle(list); // やさしい は、大きいお金から順にならべる
+    return list;
+  }
+
+  /** 数えまちがえやすい額と、その理由（k は まちがえたお金の種類） */
+  function mistakes(list) {
+    const ans = sum(list);
+    const has = function (k) { return list.indexOf(k) >= 0; };
+    const out = [];
+    const add = function (v, k, why) {
+      if (v > 0 && v !== ans && !out.some(function (o) { return o.v === v; })) out.push({ v: v, k: k, why: why });
+    };
+    KINDS.forEach(function (k) {
+      if (!has(k)) return;
+      add(ans - k, k, yen(k) + 'を 1まい 見おとしたかも');
+      add(ans + k, k, yen(k) + 'を 1まい 多く数えたかも');
+    });
+    if (has(50)) {
+      add(ans - 45, 50, '50円を 5円と まちがえたかも');
+      add(ans + 50, 50, '50円を 100円と まちがえたかも');
+    }
+    if (has(5)) add(ans + 45, 5, '5円を 50円と まちがえたかも');
+    if (has(100)) add(ans - 50, 100, '100円を 50円と まちがえたかも');
+    if (has(10)) add(ans - 5, 10, '10円を 5円と まちがえたかも');
+    return out;
+  }
+
+  function make(level, n) {
+    const list = makeMoney(level, n);
+    const ans = sum(list);
+    // 500円や1000円は見おとしにくいので、小さいお金のまちがいを先につかう
+    const all = U.shuffle(mistakes(list)).sort(function (a, b) { return (a.k >= 500) - (b.k >= 500); });
+    // やさしい で1円の位だけちがう答えが出ると、すぐわかってしまうので入れない
+    const fit = all.filter(function (o) { return list.indexOf(1) >= 0 || list.indexOf(5) >= 0 || o.v % 10 === 0; });
+    // 正解が小さいほうから何番めになるかを先にきめる（いつも まん中が正解、とならないように）
+    const low = fit.filter(function (o) { return o.v < ans; });
+    const high = fit.filter(function (o) { return o.v > ans; });
+    let k = U.rnd(0, 3);
+    k = Math.max(3 - high.length, Math.min(k, low.length));
+    const wrong = low.slice(0, k).concat(high.slice(0, 3 - k));
+    const choices = wrong.concat([{ v: ans }]).sort(function (a, b) { return a.v - b.v; });
+    return { list: list, ans: ans, choices: choices, place: U.pick(PLACES[level === 'hard' ? 'big' : 'small']) };
+  }
+
+  /* ---------- 画面 ---------- */
+
+  function press(el, fn) { // さわった瞬間に反応させる
+    let touched = false;
+    el.addEventListener('pointerdown', function (e) { e.preventDefault(); touched = true; fn(); });
+    el.addEventListener('click', function () { if (touched) touched = false; else fn(); });
+  }
+
+  Game.simple({
+    id: 'okane',
+    emoji: '💰',
+    title: 'お金かぞえ',
+    lead: '家のあちこちから お金が出てきました。ぜんぶで いくら？',
+    rules: [
+      'お金を数えて、答えを4つからえらぶ。10問あります。',
+      'お金に さわると ✓ がつくので、数えながら おせます。',
+      'せいかいすると、🐷 ちょきんばこに お金がたまる。',
+    ],
+
+    build: function (stage, api) {
+      const st = api.state;
+      let timers = [];
+      const places = [];
+      st.n = 0;
+      st.correct = 0;
+      st.time = 0;
+      st.pig = 0;
+
+      stage.innerHTML =
+        '<div class="hud okane-hud"><b id="qn">1</b> / ' + TOTAL + ' もんめ　<span class="okane-pig" id="pig">🐷 <b id="pigv">0</b>円</span></div>' +
+        '<div class="q-card okane-card"><div class="okane-ask" id="ask"></div><div class="okane-tray" id="tray"></div></div>' +
+        '<div class="choices4 okane-choices"></div>';
+      const askEl = stage.querySelector('#ask');
+      const tray = stage.querySelector('#tray');
+      const pig = stage.querySelector('#pig');
+      const box = stage.querySelector('.choices4');
+
+      // とちゅうでやめたら、予約した動きをぜんぶとりけす
+      new MutationObserver(function (m, mo) {
+        if (!tray.isConnected) { timers.forEach(clearTimeout); mo.disconnect(); }
+      }).observe(document.getElementById('app'), { childList: true });
+      function later(fn, ms) { timers.push(setTimeout(function () { if (tray.isConnected) fn(); }, ms)); }
+
+      function button(html, cls, fn) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = cls;
+        b.innerHTML = html;
+        if (fn) b.addEventListener('click', fn); else b.disabled = true;
+        box.appendChild(b);
+        return b;
+      }
+
+      function money(v, tag) {
+        const el = document.createElement(tag || 'button');
+        if (!tag) el.type = 'button';
+        el.className = 'okane-money' + (v === 1000 ? ' bill' : '');
+        el.style.setProperty('--w', MONEY[v].w);
+        el.setAttribute('aria-label', yen(v));
+        el.innerHTML = picture(v);
+        return el;
+      }
+
+      /** トレーに ちょうどおさまる いちばん大きいサイズにする */
+      function fit() {
+        let u = 100;
+        do { u -= 2; tray.style.setProperty('--u', u + 'px'); } while (u > 36 && tray.scrollHeight > tray.clientHeight);
+      }
+
+      function next() {
+        timers = [];
+        if (st.n >= TOTAL) { api.finish(); return; }
+        st.n++;
+        let q, k = 0;
+        do { q = make(api.level, st.n); k++; } while (places.indexOf(q.place) >= 0 && k < 60);
+        places.push(q.place);
+        st.q = q;
+        st.lock = false;
+        stage.querySelector('#qn').textContent = st.n;
+        askEl.className = 'okane-ask';
+        askEl.innerHTML = q.place + '<br><b>ぜんぶで いくら？</b>';
+        tray.className = 'okane-tray';
+        tray.innerHTML = '';
+        st.items = q.list.map(function (v) {
+          const el = money(v);
+          if (api.level !== 'easy') el.style.setProperty('--rot', U.rnd(-9, 9) + 'deg');
+          let last = 0;
+          press(el, function () {
+            if (st.lock || Date.now() - last < 350) return; // 2回つづけて さわっても ✓ がきえないように
+            last = Date.now();
+            el.classList.toggle('seen');
+            st.touched = true;
+            const tip = tray.querySelector('.okane-tip');
+            if (tip) tip.remove();
+            api.sound.tick();
+          });
+          tray.appendChild(el);
+          return el;
+        });
+        if (!st.touched && st.n <= 3) {
+          const tip = document.createElement('div');
+          tip.className = 'okane-tip';
+          tip.textContent = '👆 さわると ✓ が つくよ';
+          tray.appendChild(tip);
+          tray.style.paddingBottom = '34px';
+        } else tray.style.paddingBottom = '';
+        box.innerHTML = '';
+        st.btns = q.choices.map(function (c, i) { return button(yen(c.v), '', function () { answer(i); }); });
+        fit(); // 下のボタンが入って、トレーの高さがきまってから
+        api.sound.pop();
+        st.from = Date.now();
+      }
+
+      function answer(i) {
+        if (st.lock) return;
+        st.lock = true;
+        st.time += (Date.now() - st.from) / 1000;
+        const q = st.q;
+        const good = q.choices.findIndex(function (c) { return c.v === q.ans; });
+        st.btns.forEach(function (b) { b.disabled = true; });
+        st.btns[good].classList.add('right');
+        api.progress(st.n / TOTAL);
+        if (i === good) {
+          st.correct++;
+          api.sound.ok();
+          api.say('せいかい！', 'good');
+          collect();
+        } else {
+          st.btns[i].classList.add('wrong');
+          api.sound.ng();
+          api.say('おしい！', 'miss');
+          later(function () { explain(q.choices[i]); }, 800);
+        }
+      }
+
+      /** 正解：お金が ちょきんばこへ とんでいく */
+      function collect() {
+        const to = pig.getBoundingClientRect();
+        tray.classList.add('open');
+        st.items.forEach(function (el, i) {
+          el.classList.remove('seen');
+          later(function () {
+            const r = el.getBoundingClientRect();
+            el.classList.add('fly');
+            el.style.transform = 'translate(' + (to.left + 14 - r.left - r.width / 2) + 'px,' + (to.top + 14 - r.top - r.height / 2) + 'px) scale(0.2)';
+            api.sound.tick(0, false, 0.5);
+          }, 350 + i * 50);
+        });
+        const end = 350 + st.items.length * 50 + 520;
+        later(function () {
+          st.items.forEach(function (el) { el.style.visibility = 'hidden'; });
+          st.pig += st.q.ans;
+          stage.querySelector('#pigv').textContent = st.pig.toLocaleString('ja-JP');
+          pig.classList.remove('bump');
+          void pig.offsetWidth;
+          pig.classList.add('bump');
+        }, end);
+        later(next, end + 550);
+      }
+
+      /** まちがえたとき：種類ごとに ならべなおして、「つぎへ」を待つ。まちがえた種類には色をつける */
+      function explain(miss) {
+        const q = st.q;
+        askEl.className = 'okane-ask told';
+        askEl.innerHTML = '<span class="why">' + miss.why + '</span><br>種類ごとに ならべると…';
+        const kinds = KINDS.filter(function (k) { return q.list.indexOf(k) >= 0; });
+        const grid = document.createElement('div');
+        grid.className = 'okane-sort';
+        kinds.forEach(function (k) {
+          const same = q.list.filter(function (v) { return v === k; });
+          const row = document.createElement('div');
+          if (k === miss.k) row.className = 'mark';
+          const pic = document.createElement('span');
+          pic.className = 'pic';
+          same.forEach(function (v) { pic.appendChild(money(v, 'div')); });
+          row.appendChild(pic);
+          row.insertAdjacentHTML('beforeend', '<span class="sum">' + yen(k * same.length) + '</span>');
+          grid.appendChild(row);
+        });
+        tray.innerHTML = '';
+        tray.style.paddingBottom = '';
+        tray.style.setProperty('--row', Math.min(56, Math.floor((tray.clientHeight - 20) / kinds.length) - 4) + 'px');
+        tray.appendChild(grid);
+        box.innerHTML = '';
+        button('こたえは ' + yen(q.ans), 'right wide');
+        button('つぎへ ›', 'primary wide', function () {
+          this.disabled = true;
+          later(next, 300); // 2回つづけておしても、つぎの問題の答えを おしてしまわないように
+        });
+        api.sound.pop();
+      }
+
+      next();
+    },
+
+    result: function (api) {
+      const st = api.state;
+      const t = Math.round(st.time);
+      return {
+        rate: st.correct / TOTAL,
+        // 正解が多いほど良い。同じなら早いほう（説明を読んでいる時間は入れない）。
+        record: { score: st.correct * 100000 - t, text: st.correct + ' / ' + TOTAL + ' 問・' + U.time(t) },
+        rows: [
+          ['せいかい', st.correct + ' / ' + TOTAL + ' 問'],
+          ['たまったお金', '🐷 ' + yen(st.pig)],
+          ['かんがえた時間', U.time(t)],
+        ],
+      };
+    },
+  });
+})();
+</script>
+</body>
+</html>

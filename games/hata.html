@@ -1,0 +1,1001 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#e8590c">
+<title>たぬきの旗あげ｜トントン脳トレ</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+/* 旗あげ専用の見た目（ほかのあそびとは共有しない。クラス名は hata- で始める） */
+.stage {
+  --hl: #4a2f1d;        /* 絵の線の色 */
+  --hred: #e03131;
+  --hred-d: #a51d1d;
+  --hflip: #6741d9;     /* あべこべ中の色 */
+}
+
+/* ---- たぬきと、ふきだし ---- */
+.hata-top { flex: none; display: flex; align-items: center; gap: 13px; }
+
+.hata-tanuki { flex: none; width: 76px; position: relative; }
+.hata-tanuki svg { display: block; width: 100%; overflow: visible; }
+.hata-tanuki .hata-tanuki-in { transition: transform 0.5s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.hata-tanuki .talk { animation: hata-nod 0.16s ease-out; }
+.hata-flip .hata-tanuki-in { transform: rotate(180deg); }  /* あべこべ中は、たぬきもさかさま */
+
+/* たぬきのひとりごと */
+.hata-mutter {
+  position: absolute; left: -6px; bottom: -25px; z-index: 3;
+  font-size: 17px; font-weight: 800; line-height: 1.35; white-space: nowrap;
+  color: #fff; background: var(--hl); border-radius: 10px; padding: 1px 9px;
+  transform: rotate(-4deg); transform-origin: 20% 0; opacity: 0;
+}
+.hata-mutter.show { opacity: 1; animation: hata-pop 0.24s ease-out; }
+
+.hata-bubble {
+  flex: 1; min-width: 0; min-height: var(--hbh, 88px); position: relative;
+  display: flex; flex-direction: column; justify-content: center;
+  background: #fff; border: 3px solid var(--hl); border-radius: 22px; padding: 5px 4px 5px 12px;
+}
+.hata-bubble::before,
+.hata-bubble::after {
+  content: ''; position: absolute; top: 50%; margin-top: -11px;
+  border: 11px solid transparent; border-left: 0;
+}
+.hata-bubble::before { left: -17px; border-right: 16px solid var(--hl); }
+.hata-bubble::after { left: -12px; border-right: 16px solid #fff; }
+.hata-flip .hata-bubble { border-color: var(--hflip); background: #f3f0ff; }
+.hata-flip .hata-bubble::before { border-right-color: var(--hflip); }
+.hata-flip .hata-bubble::after { border-right-color: #f3f0ff; }
+
+.hata-fliptag {
+  display: none; align-self: flex-start; margin: 1px 0 2px;
+  font-size: 17px; font-weight: 800; line-height: 1.4; color: #fff; background: var(--hflip);
+  border-radius: 999px; padding: 1px 12px;
+}
+.hata-flip .hata-fliptag { display: block; }
+
+.hata-part {
+  display: flex; align-items: center; gap: 0.1em; white-space: nowrap;
+  font-size: var(--hfs, min(36px, 9.6vw)); font-weight: 800; line-height: 1.38; min-height: 1.38em;
+}
+.hata-part span { display: inline-block; animation: hata-pop 0.18s ease-out; }
+.hata-c {
+  min-width: 1.22em; margin-right: 0.1em; text-align: center; line-height: 1.12;
+  border: 3px solid var(--hl); border-radius: 0.28em; background: #fff; color: var(--ink);
+}
+.hata-c.r { background: var(--hred); color: #fff; }
+.hata-c.b { background: linear-gradient(90deg, var(--hred) 50%, #fff 50%); }
+.hata-c.b em { font-style: normal; color: #fff; }
+.hata-c.b em + em { color: var(--ink); }
+.hata-part.seen { color: #8a7a69; }
+.hata-part.seen::after { content: '✓'; color: var(--ok); font-size: 0.8em; margin-left: 0.1em; }
+.hata-end.mark { background: linear-gradient(transparent 56%, #ffd43b 56%); }
+.hata-line { font-size: min(27px, 7.2vw); font-weight: 800; line-height: 1.4; }
+
+/* 赤ペンの まる */
+.hata-maru { position: absolute; right: 2px; top: 50%; width: 84px; height: 84px; margin-top: -42px; pointer-events: none; z-index: 2; }
+.hata-maru path {
+  fill: none; stroke: #f03e3e; stroke-width: 7; stroke-linecap: round; opacity: 0.82;
+  stroke-dasharray: 260; stroke-dashoffset: 260;
+}
+.hata-maru.show path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.3s ease-out; }
+
+/* ---- 旗を持った人の場面 ---- */
+.hata-scene {
+  flex: 1; min-height: 0; position: relative; overflow: hidden; margin: 10px 0;
+  border: 3px solid var(--hl); border-radius: 22px; touch-action: none;
+}
+.hata-scene > svg { display: block; width: 100%; height: 100%; }
+.hata-flag { cursor: pointer; }
+.hata-face > g { display: none; }
+.hata-face.smile > .smile,
+.hata-face.happy > .happy,
+.hata-face.oops > .oops { display: block; }
+.hata-man.hop { animation: hata-hop 0.26s ease-out; }
+.hata-man.jump { animation: hata-jump 0.62s cubic-bezier(0.3, 0, 0.5, 1); }
+.hata-man.jump3 { animation: hata-jump 0.62s cubic-bezier(0.3, 0, 0.5, 1) 3; }
+.hata-man.shake { animation: hata-shake 0.42s ease-in-out; }
+.hata-cloud { animation: hata-drift 46s linear infinite alternate; }
+
+.hata-say {
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 2;
+  width: max-content; max-width: calc(100% - 16px); text-align: center; pointer-events: none;
+  background: rgba(255, 255, 255, 0.95); border: 3px solid var(--hl); border-radius: 20px; padding: 3px 18px;
+  font-size: 27px; font-weight: 800; line-height: 1.3; opacity: 0;
+}
+.hata-say.show { opacity: 1; animation: hata-pop 0.24s ease-out; }
+.hata-say.good { color: var(--ok); }
+
+.hata-bit { position: absolute; top: -14px; width: 11px; height: 16px; border-radius: 3px; animation: hata-fall linear forwards; pointer-events: none; }
+
+/* ---- ボタン ---- */
+.hata-pads { flex: none; position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.hata-pad {
+  height: var(--hph, 92px); margin-bottom: 6px; padding: 0; border-radius: 24px;
+  border: 3px solid var(--hl); background: #fff; color: var(--ink); box-shadow: 0 6px 0 #a8937b;
+  display: flex; align-items: center; justify-content: center; gap: 12px; touch-action: none;
+}
+.hata-pad.r { background: var(--hred); color: #fff; border-color: var(--hred-d); box-shadow: 0 6px 0 var(--hred-d); }
+.hata-pad b { font-size: 46px; font-weight: 800; line-height: 1; }
+.hata-pad small { font-size: 21px; font-weight: 800; line-height: 1.2; text-align: center; }
+.hata-pad small i { display: block; font-style: normal; font-size: 24px; line-height: 1; }
+.hata-pad.press { transform: translateY(5px); box-shadow: 0 1px 0 #a8937b; }
+.hata-pad.r.press { box-shadow: 0 1px 0 var(--hred-d); }
+.hata-pad.hint { animation: hata-hint 1s ease-in-out infinite; }
+
+.hata-stay {
+  grid-column: 1 / 3; height: var(--hsh, 62px); margin-bottom: 5px; padding: 0; border-radius: 20px;
+  border: 3px solid #cdb693; background: #fff9db; font-size: 23px; font-weight: 800;
+  box-shadow: 0 5px 0 #cdb693; touch-action: none;
+}
+.hata-stay.press { transform: translateY(4px); box-shadow: 0 1px 0 #cdb693; }
+
+/* まちがえたときの札。ボタンの上に出して、旗のお手本をかくさない。読みおわったら「つぎへ」 */
+.hata-oops {
+  position: absolute; left: 0; right: 0; bottom: 0; min-height: 100%; z-index: 3;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+  background: #fff; border: 3px solid var(--hl); border-radius: 24px; padding: 8px 12px 14px; text-align: center;
+  animation: hata-rise 0.24s ease-out;
+}
+.hata-oops b { display: block; font-size: 25px; line-height: 1.4; }
+.hata-oops span { display: block; font-size: 21px; font-weight: 700; line-height: 1.45; }
+.hata-oops .primary { padding: 9px; font-size: 23px; }
+
+/* むずかしさ・画面の高さに合わせた大きさ */
+.hata-easy { --hph: 116px; }
+.hata-act0.hata-hard { --hbh: 116px; }
+.hata-act2 { --hbh: 166px; }
+.hata-words.n3 { --hfs: min(36px, 9.6vw); }
+.hata-words.n4 { --hfs: min(27px, 7.2vw); }
+@media (min-height: 740px) {
+  .stage { --hbh: 100px; --hph: 108px; --hsh: 70px; }
+  .hata-easy { --hph: 130px; }
+}
+@media (max-height: 680px) {
+  .hata-act2 { --hbh: 138px; }
+  .hata-words.n3 { --hfs: 29px; }
+  .hata-words.n4 { --hfs: 22px; }
+}
+@media (max-height: 600px) {
+  .stage { --hph: 76px; --hsh: 56px; }
+  .hata-easy { --hph: 96px; }
+  .hata-scene { margin: 8px 0; }
+}
+
+/* ---- とちゅうのお知らせ ---- */
+.hata-note {
+  position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 12px 16px;
+  background: rgba(255, 247, 234, 0.94);
+}
+.hata-card {
+  width: 100%; max-width: 420px; text-align: center; background: #fff; border: 3px solid var(--hl); border-radius: 26px;
+  padding: 14px 16px 20px; animation: hata-pop 0.28s ease-out;
+}
+.hata-card h2 { margin: 4px 0 6px; font-size: 27px; line-height: 1.35; }
+.hata-card p { margin: 0 0 14px; font-size: 22px; font-weight: 700; line-height: 1.6; }
+.hata-card .hata-tanuki { width: 104px; margin: 0 auto; }
+.hata-card .hata-c { font-size: 24px; min-width: 1.5em; margin: 0 2px; display: inline-block; }
+
+@keyframes hata-pop { 0% { scale: 0.5; } 70% { scale: 1.1; } 100% { scale: 1; } }
+@keyframes hata-rise { 0% { translate: 0 30px; opacity: 0; } 100% { translate: 0 0; opacity: 1; } }
+@keyframes hata-nod { 0% { translate: 0 3px; } 100% { translate: 0 0; } }
+@keyframes hata-hop { 0% { transform: translateY(0); } 40% { transform: translateY(-7px); } 100% { transform: translateY(0); } }
+@keyframes hata-jump { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-26px); } }
+@keyframes hata-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+@keyframes hata-drift { from { transform: translateX(-14px); } to { transform: translateX(26px); } }
+@keyframes hata-fall { to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0.9; } }
+@keyframes hata-hint { 0%, 100% { outline: 0 solid rgba(245, 159, 0, 0); } 50% { outline: 7px solid rgba(245, 159, 0, 0.85); } }
+</style>
+</head>
+<body class="game">
+<div id="app"></div>
+<script src="../js/sound.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/quiz.js"></script>
+<script src="../js/pwa.js"></script>
+<script>
+/*
+ * たぬきの旗あげ：「赤あげて、白あげないで」。たぬきの言うとおりに、赤と白の旗を動かす。
+ * 「〜ないで」は動かさないのが正解。ことばは「赤 → あげ → ないで」と少しずつ出るので、
+ * あわてておすと ひっかかる（時間制限はなし。さいごまで待てば、かならず分かる）。
+ */
+(function () {
+  'use strict';
+  const U = Util;
+
+  /* ▼▼ 指示づくりと判定（画面を使わない。ここだけ取り出して Node で検査できる） */
+  const Hata = (function () {
+    const OTHER = { r: 'w', w: 'r' };
+    const NAME = { r: '赤', w: '白', b: '両方' };
+
+    function shuffle(a) {
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+
+    // 指示の形。A・B は赤と白のどちらか（毎回入れかわる）、both は両方。後ろの 1 は「〜ないで」。
+    const FORM = {
+      go: [['A', 0]],
+      no: [['A', 1]],
+      both: [['both', 0]],
+      goNo: [['A', 0], ['B', 1]],
+      noGo: [['A', 1], ['B', 0]],
+      goGo: [['A', 0], ['B', 0]],
+      noNo: [['A', 1], ['B', 1]],
+      t1: [['A', 0], ['B', 0], ['A', 0]],
+      t2: [['A', 0], ['B', 0], ['A', 1]],
+      t3: [['A', 0], ['B', 1], ['A', 0]],
+      t4: [['A', 0], ['B', 1], ['A', 1]],
+      t5: [['A', 1], ['B', 0], ['B', 1]],
+      song: [['A', 0], ['B', 0], ['A', 1], ['B', 0]], // 赤あげて、白あげて、赤さげないで、白さげて
+    };
+
+    /*
+     * 指示を1つ作る。s は今の旗 { r: 0|1, w: 0|1 }（1 = 上がっている）。
+     * 向きは「今と反対」だけ。だから「もう上がっている旗を あげて」のような、あいまいな指示にはならない。
+     * flip（あべこべ）のときは、ことばの色 c と、じっさいに動かす旗 f が入れかわる。
+     */
+    function make(form, A, s, flip) {
+      const parts = [];
+      const moves = [];
+      let cur = { r: s.r, w: s.w };
+      FORM[form].forEach(function (x, i) {
+        const f = x[0] === 'both' ? 'b' : x[0] === 'A' ? A : OTHER[A];
+        const up = 1 - (f === 'b' ? cur.r : cur[f]);
+        parts.push({ c: flip ? OTHER[f] : f, f: f, up: up, no: !!x[1] });
+        if (x[1]) return;
+        cur = { r: f === 'w' ? cur.r : up, w: f === 'r' ? cur.w : up };
+        (f === 'b' ? ['r', 'w'] : [f]).forEach(function (k) { moves.push({ f: k, up: up, i: i }); });
+      });
+      return { form: form, parts: parts, moves: moves, flip: !!flip, from: s, to: cur };
+    }
+
+    function word(p) { return NAME[p.c] + (p.up ? 'あげ' : 'さげ') + (p.no ? 'ないで' : 'て'); }
+    function text(c) { return c.parts.map(word).join('、'); }
+
+    // 前の指示とならべたとき、つまらなくないか・まぎらわしくないか
+    function fits(out, c) {
+      const n = out.length;
+      if (n && text(out[n - 1]) === text(c)) return false; // 同じ文が続くと、新しい指示だと分からない
+      if (n > 1 && c.parts.length === 1 && c.parts[0].c === out[n - 1].parts[0].c && c.parts[0].c === out[n - 2].parts[0].c) return false;
+      return true;
+    }
+
+    /** 形の列 → 旗の状態がつながった指示の列（作れない並びなら null） */
+    function fill(slots) {
+      const go = function (i, s, out) {
+        if (i === slots.length) return out;
+        const slot = slots[i];
+        const As = shuffle(['r', 'w']);
+        for (let k = 0; k < 2; k++) {
+          if (slot.form === 'both' && s.r !== s.w) continue; // 片方だけ上がっているときの「両方」は あいまい
+          if (slot.form === 'song' && (As[k] !== 'r' || s.r || s.w)) continue;
+          const c = make(slot.form, As[k], s, slot.flip);
+          c.act = slot.act;
+          if (!fits(out, c)) continue;
+          const r = go(i + 1, c.to, out.concat(c));
+          if (r) return r;
+        }
+        return null;
+      };
+      return go(0, { r: 0, w: 0 }, []);
+    }
+
+    // 「〜ないで」が3つ続かない／「両方」がとなり合わない
+    function calm(forms) {
+      return forms.every(function (f, i) {
+        if (f === 'no' && forms[i - 1] === 'no' && forms[i - 2] === 'no') return false;
+        return !(f === 'both' && forms[i - 1] === 'both');
+      });
+    }
+
+    function many(form, n) { return Array.from({ length: n }, function () { return form; }); }
+
+    function acts(level) {
+      if (level === 'easy') {
+        return [{ forms: ['go', 'go', 'go'].concat(shuffle(many('go', 6).concat(many('both', 3)))) }];
+      }
+      if (level === 'normal') {
+        return [{ forms: ['go', 'go'].concat(shuffle(many('go', 5).concat(many('both', 2), many('no', 6)))) }];
+      }
+      return [
+        { forms: ['goNo'].concat(shuffle(['goNo', 'noGo', 'goGo', 'noNo'])) },
+        { forms: ['go'].concat(shuffle(['go', 'go', 'no', 'no'])), flip: true },
+        { forms: shuffle(['t1', 't2', 't3', 't4', 't5']).slice(0, 4).concat('song') },
+      ];
+    }
+
+    /** 1回分の指示をぜんぶ作る */
+    function plan(level) {
+      for (;;) {
+        const as = acts(level);
+        if (!as.every(function (a) { return calm(a.forms); })) continue;
+        const slots = [];
+        as.forEach(function (a, k) {
+          a.forms.forEach(function (f) { slots.push({ form: f, flip: a.flip, act: k }); });
+        });
+        const out = fill(slots);
+        if (!out) continue;
+        // 語尾の前の「ため」。長さの合計は毎回同じにして、かかった時間を公平にくらべられるようにする
+        const waits = shuffle(out.map(function (c, i) { return i % 3 === 0 ? 900 : 420; }));
+        out.forEach(function (c, i) { c.wait = waits[i]; });
+        return out;
+      }
+    }
+
+    /*
+     * 1つの指示への答えを、動かすたびに見る。返す値:
+     *   'more' まだ動かすものがある ／ 'wait' のこりは「〜ないで」だけ ／ 'done' ぜんぶすんだ ／ 'wrong' ちがう
+     * 2つ以上の指示では、赤と白のどちらを先に動かしてもよい。「なにもしない」は、いま読んでいる「〜ないで」への返事とみなす。
+     */
+    function judge(cmd) {
+      const left = cmd.moves.slice();
+      const seen = cmd.parts.map(function () { return false; });
+      const now = function () {
+        if (left.length) return 'more';
+        return seen.indexOf(false) < 0 ? 'done' : 'wait';
+      };
+      return {
+        seen: seen,
+        now: now,
+        flag: function (f) {
+          const k = left.findIndex(function (m) { return m.f === f; });
+          if (k < 0) return 'wrong';
+          const m = left.splice(k, 1)[0];
+          if (!left.some(function (x) { return x.i === m.i; })) seen[m.i] = true;
+          return now();
+        },
+        stay: function () {
+          const i = seen.indexOf(false);
+          if (i < 0 || !cmd.parts[i].no) return 'wrong';
+          seen[i] = true;
+          return now();
+        },
+      };
+    }
+
+    return { plan: plan, make: make, judge: judge, text: text, word: word, NAME: NAME, OTHER: OTHER };
+  })();
+  /* ▲▲ 指示づくりと判定 ここまで */
+
+  /* ---------- 絵 ---------- */
+
+  const TANUKI =
+    '<svg viewBox="0 0 100 96" aria-hidden="true"><g class="hata-tanuki-in" style="transform-origin:50px 50px">' +
+    '<g stroke="#4a2f1d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' +
+    '<circle cx="20" cy="32" r="13" fill="#8a5a35"/><circle cx="80" cy="32" r="13" fill="#8a5a35"/>' +
+    '<circle cx="20" cy="32" r="5" fill="#4a2f1d" stroke="none"/><circle cx="80" cy="32" r="5" fill="#4a2f1d" stroke="none"/>' +
+    '<path d="M50 22C76 22 92 40 92 60 92 80 74 92 50 92 26 92 8 80 8 60 8 40 24 22 50 22Z" fill="#b98555"/>' +
+    '<g stroke="none"><path d="M50 58C66 54 80 64 78 76 74 86 62 90 50 90 38 90 26 86 22 76 20 64 34 54 50 58Z" fill="#fdf0dc"/>' +
+    '<path d="M20 60C16 48 28 42 38 48 46 53 44 64 36 67 28 69 22 67 20 60Z" fill="#54361f"/>' +
+    '<path d="M80 60C84 48 72 42 62 48 54 53 56 64 64 67 72 69 78 67 80 60Z" fill="#54361f"/>' +
+    '<ellipse cx="50" cy="66" rx="5.6" ry="4.2" fill="#2a1f14"/></g>' +
+    // 目：ふつう／にやり／くやしい
+    '<g data-eye="plain" stroke="none"><circle cx="33" cy="57" r="5.4" fill="#fff"/><circle cx="67" cy="57" r="5.4" fill="#fff"/>' +
+    '<circle cx="34.5" cy="57.5" r="3" fill="#2a1f14"/><circle cx="65.5" cy="57.5" r="3" fill="#2a1f14"/></g>' +
+    '<g data-eye="grin" fill="none" stroke="#fff" stroke-width="3.6"><path d="M27 60Q33 51 39 60M61 60Q67 51 73 60"/></g>' +
+    '<g data-eye="sulk" fill="none" stroke="#fff" stroke-width="3.6"><path d="M28 53L38 58 28 62M72 53L62 58 72 62"/></g>' +
+    // 口：とじる／ひらく／くやしい
+    '<path data-mouth="shut" d="M40 75Q45 81 50 75 55 81 60 75" fill="none"/>' +
+    '<path data-mouth="open" d="M41 74Q50 71 59 74 58 88 50 88 42 88 41 74Z" fill="#b5382e"/>' +
+    '<path data-mouth="sulk" d="M41 80Q45 75 50 79 55 83 59 78" fill="none"/>' +
+    '<g data-leaf><path d="M50 24C38 20 32 10 38 1 52 0 60 10 54 22Z" fill="#5cb85c"/><path d="M50 24Q46 14 42 7" fill="none" stroke-width="2"/></g>' +
+    '</g></g></svg>';
+
+  const SCENE =
+    '<svg viewBox="0 52 360 290" preserveAspectRatio="xMidYMax meet" aria-hidden="true">' +
+    '<defs><linearGradient id="hata-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0.3" stop-color="#9fd8f2"/><stop offset="0.86" stop-color="#e8f7fd"/></linearGradient></defs>' +
+    '<rect x="-600" y="-500" width="1560" height="900" fill="url(#hata-sky)"/>' +
+    '<g fill="#fff" class="hata-cloud"><path d="M20 24q4-16 22-14 8-14 24-8 16-4 18 12 14 2 10 14-36 4-74 0-8-2 0-4z"/>' +
+    '<path d="M262-14q4-14 20-12 8-12 22-6 14-2 16 10 12 2 8 12-32 4-66 0-6-2 0-4z"/><path d="M150 82q3-10 14-9 6-9 16-5 10-2 12 8 9 1 6 9-24 3-48 0-5-1 0-3z" opacity="0.7"/></g>' +
+    '<ellipse cx="50" cy="322" rx="210" ry="40" fill="#a8d08d"/><ellipse cx="330" cy="326" rx="190" ry="46" fill="#b9dc9b"/>' +
+    '<rect x="-600" y="308" width="1560" height="200" fill="#c6e3a4"/>' +
+    // お立ち台
+    '<g stroke="#4a2f1d" stroke-width="3" stroke-linejoin="round"><path d="M124 298h112l8 34H116z" fill="#c98f55"/>' +
+    '<path d="M180 300v32" stroke-width="2"/><rect x="115" y="289" width="130" height="12" rx="4" fill="#e0a868"/></g>' +
+    '<g class="hata-man">' +
+    '<g stroke="#4a2f1d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="#2b3f63">' +
+    '<path d="M159 254h18v30q0 5-5 5h-15q-6 0-5-5 1-4 7-5z"/><path d="M201 254h-18v30q0 5 5 5h15q6 0 5-5-1-4-7-5z"/></g>' +
+    '<g data-upper>' +
+    '<g class="hata-flag" data-f="r"></g><g class="hata-flag" data-f="w"></g>' +
+    '<g stroke="#4a2f1d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' +
+    '<g data-arm="r"></g><g data-arm="w"></g>' +
+    // はっぴ
+    '<path d="M152 200Q180 189 208 200 217 204 219 214L227 261Q180 273 133 261L141 214Q143 204 152 200Z" fill="#0b7285"/>' +
+    '<path d="M133 261l4-10 7 11 7-10 7 11 7-10 7 12 8-11 8 11 7-12 7 10 7-11 7 10 7-11 4 10Q180 273 133 261Z" fill="#fff" stroke="none"/>' +
+    '<path d="M133 261Q180 273 227 261" fill="none"/>' +
+    '<path d="M168 195L180 226 192 195Z" fill="#2b3f63"/>' +
+    '<path d="M160 197L173 267H187L200 197 190 194 180 224 170 194Z" fill="#fff9ec"/>' +
+    '<path d="M138 231Q180 241 222 231L224 243Q180 254 136 243Z" fill="#ffc53d"/>' +
+    '</g>' +
+    '<g data-head>' +
+    '<g stroke="#4a2f1d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' +
+    '<path d="M133 150C131 118 152 102 180 102 208 102 229 118 227 150 227 172 222 186 210 190H150C138 186 133 172 133 150Z" fill="#54361f"/>' +
+    '<path d="M228 131l15-10 2 12zM228 131l12 9-8 8z" fill="#ffc53d"/>' +
+    '<path d="M142 156C142 134 156 124 180 124 204 124 218 134 218 156 218 180 202 192 180 192 158 192 142 180 142 156Z" fill="#ffdcbc"/></g>' +
+    '<path d="M139 154C140 124 160 113 180 113 200 113 220 124 221 154 216 143 208 139 201 138 192 145 184 144 178 137 168 145 150 141 139 154Z" fill="#54361f"/>' +
+    '<path d="M134 139Q180 117 226 139L226 126Q180 104 134 126Z" fill="#ffc53d" stroke="#4a2f1d" stroke-width="3" stroke-linejoin="round"/>' +
+    '<ellipse cx="154" cy="171" rx="7" ry="4.6" fill="#ff8f7a" opacity="0.6"/><ellipse cx="206" cy="171" rx="7" ry="4.6" fill="#ff8f7a" opacity="0.6"/>' +
+    '<g class="hata-face smile" stroke-linecap="round" stroke-linejoin="round">' +
+    '<g class="smile"><g data-blink><g fill="#2a1f14"><ellipse cx="165" cy="160" rx="4.4" ry="5.8"/><ellipse cx="195" cy="160" rx="4.4" ry="5.8"/></g>' +
+    '<g fill="#fff"><circle cx="166.6" cy="157.6" r="1.7"/><circle cx="196.6" cy="157.6" r="1.7"/></g></g>' +
+    '<path d="M171 174Q180 183 189 174" fill="none" stroke="#4a2f1d" stroke-width="3"/></g>' +
+    '<g class="happy" stroke="#4a2f1d" stroke-width="3.4"><path d="M158 162Q165 152 172 162M188 162Q195 152 202 162" fill="none"/>' +
+    '<path d="M168 171H192Q191 186 180 186 169 186 168 171Z" fill="#b5382e" stroke-width="3"/></g>' +
+    '<g class="oops"><g fill="#fff" stroke="#4a2f1d" stroke-width="2.6"><circle cx="165" cy="159" r="7"/><circle cx="195" cy="159" r="7"/></g>' +
+    '<circle cx="165" cy="160" r="2.6" fill="#2a1f14"/><circle cx="195" cy="160" r="2.6" fill="#2a1f14"/>' +
+    '<ellipse cx="180" cy="178" rx="5.5" ry="6" fill="#b5382e" stroke="#4a2f1d" stroke-width="2.6"/>' +
+    '<path d="M213 146q7 10 0 14-8-4 0-14z" fill="#74c0fc" stroke="#4a2f1d" stroke-width="2"/></g>' +
+    '</g></g></g></g></svg>';
+
+  const MARU = '<svg class="hata-maru" viewBox="0 0 100 100" aria-hidden="true"><path d="M52 12C26 8 10 30 12 52 14 76 34 90 54 88 78 85 92 66 89 46 86 26 70 12 46 13"/></svg>';
+
+  /*
+   * 旗を持った人を動かす。旗は「ばね」で動くので、上げると少し行きすぎて、布があとからついてくる。
+   */
+  function actor(svg) {
+    const D = Math.PI / 180;
+    const NS = 'http://www.w3.org/2000/svg';
+    const man = svg.querySelector('.hata-man');
+    const upper = svg.querySelector('[data-upper]');
+    const face = svg.querySelector('.hata-face');
+    const blink = svg.querySelector('[data-blink]');
+
+    function el(tag, at, parent) {
+      const e = document.createElementNS(NS, tag);
+      Object.keys(at).forEach(function (k) { e.setAttribute(k, at[k]); });
+      parent.appendChild(e);
+      return e;
+    }
+
+    const flags = {};
+    ['r', 'w'].forEach(function (f) {
+      const red = f === 'r';
+      const g = svg.querySelector('.hata-flag[data-f="' + f + '"]');
+      const arm = svg.querySelector('[data-arm="' + f + '"]');
+      const o = { left: red, to: 0, nudge: 0, p: 0, v: 0, q: 0, qv: 0, g: 0, gv: 0, e: 0, ph: red ? 0 : 2.4, arm: arm, group: g };
+      o.pole = el('path', { fill: 'none', stroke: '#4a2f1d', 'stroke-width': 8.5, 'stroke-linecap': 'round' }, g);
+      o.wood = el('path', { fill: 'none', stroke: '#e9b77a', 'stroke-width': 3.6, 'stroke-linecap': 'round' }, g);
+      o.cloth = el('path', { fill: red ? '#e03131' : '#ffffff', stroke: '#4a2f1d', 'stroke-width': 3, 'stroke-linejoin': 'round' }, g);
+      o.fold = el('path', { fill: red ? '#7d1010' : '#7f9bab', opacity: 0.24 }, g);
+      o.ball = el('circle', { r: 5.5, fill: '#ffc53d', stroke: '#4a2f1d', 'stroke-width': 2.6 }, g);
+      o.ch = el('text', { 'text-anchor': 'middle', 'font-size': 43, 'font-weight': 800, fill: red ? '#ffffff' : '#2a1f14' }, g);
+      o.ch.textContent = Hata.NAME[f];
+      o.touch = el('circle', { r: 54, fill: 'transparent' }, g); // 旗そのものを おしてもよい
+      el('path', { d: 'M28-7H56V7H28Z', fill: '#ffdcbc' }, arm);
+      el('path', { d: 'M-8-12L31-17V17L-8 12Q-16 0-8-12Z', fill: '#0b7285' }, arm);
+      el('path', { d: 'M24-16L31-17V17L24 16Z', fill: '#ffffff', 'stroke-width': 2.4 }, arm);
+      el('circle', { cx: 60, cy: 0, r: 10, fill: '#ffdcbc' }, arm);
+      flags[f] = o;
+    });
+
+    const SX = 208, SY = 211, LEN = 60, POLE = 94, W = 76, H = 64, N = 10;
+
+    function draw(o) {
+      const mx = function (x) { return o.left ? 360 - x : x; }; // 左の手は、右の手をうら返したもの
+      const a = 37 - 94 * o.p;                 // うでの角度（下 37°、上 -57°）
+      const b = (10 - 85 * o.q) * D;           // さおの角度（下 10°、上 -75°）
+      const hx = SX + LEN * Math.cos(a * D), hy = SY + LEN * Math.sin(a * D);
+      const dx = Math.cos(b), dy = Math.sin(b);
+      const tx = hx + POLE * dx, ty = hy + POLE * dy;
+      const pole = 'M' + mx(hx - 13 * dx).toFixed(1) + ' ' + (hy - 13 * dy).toFixed(1) + 'L' + mx(tx).toFixed(1) + ' ' + ty.toFixed(1);
+      o.pole.setAttribute('d', pole);
+      o.wood.setAttribute('d', pole);
+      o.ball.setAttribute('cx', mx(tx + 3 * dx).toFixed(1));
+      o.ball.setAttribute('cy', (ty + 3 * dy).toFixed(1));
+      o.arm.setAttribute('transform', 'translate(' + mx(SX) + ' ' + SY + ')' + (o.left ? 'scale(-1 1)' : '') + 'rotate(' + a.toFixed(2) + ')');
+
+      // 布：さおから外へ、波うちながらのびる
+      const base = b + (78 + 22 * o.q) * D + o.g;
+      const amp = 3 + 6 * o.e;
+      const top = [], bot = [];
+      let x = tx - 4 * dx, y = ty - 4 * dy;
+      for (let i = 0; i <= N; i++) {
+        const u = i / N;
+        const w = amp * u * Math.sin(o.ph - 4.4 * u);
+        top.push([mx(x + dx * w), y + dy * w]);
+        bot.push([mx(x + dx * (w - H)), y + dy * (w - H)]);
+        const ang = base + o.g * 0.6 * u;
+        x += W / N * Math.cos(ang);
+        y += W / N * Math.sin(ang);
+      }
+      const at = function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); };
+      const curve = function (pts) {
+        let s = '';
+        for (let i = 1; i < pts.length - 1; i++) {
+          s += 'Q' + at(pts[i]) + ' ' + at([(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2]);
+        }
+        return s + 'L' + at(pts[pts.length - 1]);
+      };
+      const back = bot.slice().reverse();
+      o.cloth.setAttribute('d', 'M' + at(top[0]) + curve(top) + 'L' + at(back[0]) + curve(back) + 'Z');
+      o.fold.setAttribute('d', 'M' + at(top[6]) + 'L' + at(top[8]) + 'L' + at(bot[8]) + 'L' + at(bot[6]) + 'Z');
+      const cx = (top[5][0] + bot[5][0]) / 2, cy = (top[5][1] + bot[5][1]) / 2;
+      const tilt = Math.max(-16, Math.min(16, o.g * 24)) * (o.left ? -1 : 1);
+      o.ch.setAttribute('transform', 'translate(' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ')rotate(' + tilt.toFixed(1) + ')translate(0 15)');
+      o.touch.setAttribute('cx', cx.toFixed(1));
+      o.touch.setAttribute('cy', cy.toFixed(1));
+    }
+
+    function step(o, dt) {
+      o.v += (200 * (o.to + o.nudge - o.p) - 17 * o.v) * dt; // うで
+      o.p += o.v * dt;
+      o.qv += (240 * (o.p - o.q) - 17 * o.qv) * dt;          // さお（うでを追いかける）
+      o.q += o.qv * dt;
+      const lag = Math.max(-1, Math.min(1, 87 * D * o.qv * 0.085));
+      o.gv += (170 * (lag - o.g) - 11 * o.gv) * dt;          // 布（さらに おくれてなびく）
+      o.g += o.gv * dt;
+      o.e = Math.max(o.e * Math.exp(-2.2 * dt), Math.min(1, Math.abs(o.v) / 5));
+      o.ph += (3 + 11 * o.e) * dt;
+    }
+
+    let last = performance.now();
+    let nextBlink = last + 1800;
+    (function loop(t) {
+      if (!svg.isConnected) return; // やめたら止まる
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, Math.max(0, (t - last) / 1000));
+      last = t;
+      const n = Math.max(1, Math.ceil(dt / 0.008));
+      ['r', 'w'].forEach(function (f) {
+        for (let i = 0; i < n; i++) step(flags[f], dt / n);
+        draw(flags[f]);
+      });
+      upper.setAttribute('transform', 'translate(0 ' + (Math.sin(t / 620) * 0.9).toFixed(2) + ')'); // 息をしている
+      if (t > nextBlink) nextBlink = t + 1800 + Math.random() * 3200;
+      const shut = nextBlink - t < 120;
+      blink.setAttribute('transform', shut ? 'translate(0 142) scale(1 0.12)' : '');
+    })(last);
+
+    function play(cls) {
+      man.classList.remove('hop', 'jump', 'jump3', 'shake');
+      void man.getBoundingClientRect();
+      man.classList.add(cls);
+    }
+
+    return {
+      flags: flags,
+      set: function (f, up) { flags[f].to = up; },
+      twitch: function (f) { // 名前をよばれた旗が、ぴくっとする
+        const o = flags[f];
+        o.nudge = o.to ? -0.13 : 0.13;
+        setTimeout(function () { o.nudge = 0; }, 150);
+      },
+      face: function (name) { face.setAttribute('class', 'hata-face ' + name); },
+      play: play,
+    };
+  }
+
+  /** たぬきの顔。name: plain / grin（にやり）/ sulk（くやしい） */
+  function tanukiFace(box, name) {
+    box.querySelectorAll('[data-eye]').forEach(function (e) { e.style.display = e.dataset.eye === name ? '' : 'none'; });
+    mouth(box, name === 'sulk' ? 'sulk' : name === 'grin' ? 'open' : 'shut');
+  }
+  function mouth(box, name) {
+    box.querySelectorAll('[data-mouth]').forEach(function (e) { e.style.display = e.dataset.mouth === name ? '' : 'none'; });
+  }
+
+  /* ---------- あそび ---------- */
+
+  const NOTES = {
+    1: { title: '🔄 ここから あべこべ！', html: '「<span class="hata-c r">赤</span>」と言ったら 白い旗。<br>「<span class="hata-c">白</span>」と言ったら 赤い旗。', button: 'わかった！' },
+    2: { title: 'さいごは もとどおり', html: 'あべこべは おしまい。<br>つぎは <b>3つ</b> つづけて！', button: 'いいよ！' },
+  };
+  const PRAISE = ['せいかい！', 'そのとおり！', 'いいね！', 'おみごと！'];
+  const HOLD = ['見やぶった！', 'がまん上手！', 'その手は くわない！'];
+  const SULK = ['ちぇっ', 'ばれたか', 'むむっ', 'おしい〜'];
+  const GRIN = ['しめしめ', 'にひひ', 'やった〜'];
+
+  Game.simple({
+    id: 'hata',
+    emoji: '🚩',
+    title: 'たぬきの旗あげ',
+    lead: 'たぬきの言うとおりに、赤と白の旗を動かします。',
+    rules: [
+      '「赤 あげて」なら、赤をおす。',
+      '「あげ<b>ないで</b>」なら、動かさない。',
+      'たぬきは ひっかけ上手。さいごまで読んでから！',
+    ],
+
+    build: function (stage, api) {
+      const st = api.state;
+      const plan = Hata.plan(api.level);
+      const easy = api.level === 'easy';
+      const TOTAL = plan.length;
+      st.total = TOTAL;
+      st.n = 0;
+      st.correct = 0;
+      st.streak = 0;
+      st.traps = plan.filter(function (c) { return c.parts.some(function (p) { return p.no; }); }).length;
+      st.held = 0;       // 「〜ないで」のある指示で、ひっかからなかった回数
+      st.s = { r: 0, w: 0 };
+      st.open = false;   // 答えてよいとき
+      st.time = 0;       // かかった時間。たぬきが言いはじめてから答えるまでの合計（お知らせや説明を読む時間は入れない）
+      st.alive = true;
+      st.timers = [];
+
+      stage.innerHTML =
+        '<div class="hud"><b id="qn">1</b> / ' + TOTAL + ' もんめ　せいかい <b id="ok">0</b></div>' +
+        '<div class="hata-top">' +
+        '<div class="hata-tanuki">' + TANUKI + '<div class="hata-mutter"></div></div>' +
+        '<div class="hata-bubble" aria-live="polite"><div class="hata-fliptag">🔄 あべこべ中</div><div class="hata-words"></div>' + MARU + '</div>' +
+        '</div>' +
+        '<div class="hata-scene">' + SCENE + '<div class="hata-say" aria-live="polite"></div></div>' +
+        '<div class="hata-pads">' +
+        '<button type="button" class="hata-pad r" data-f="r"><b>赤</b><small></small></button>' +
+        '<button type="button" class="hata-pad w" data-f="w"><b>白</b><small></small></button>' +
+        (easy ? '' : '<button type="button" class="hata-stay">✋ なにもしない</button>') +
+        '</div>';
+      stage.classList.add('hata-' + api.level, 'hata-act0');
+      const qnEl = stage.querySelector('#qn');
+      const okEl = stage.querySelector('#ok');
+      const tanuki = stage.querySelector('.hata-tanuki');
+      const mutterEl = stage.querySelector('.hata-mutter');
+      const words = stage.querySelector('.hata-words');
+      const maru = stage.querySelector('.hata-maru');
+      const scene = stage.querySelector('.hata-scene');
+      const sayEl = stage.querySelector('.hata-say');
+      const pads = { r: stage.querySelector('.hata-pad.r'), w: stage.querySelector('.hata-pad.w') };
+      const stayEl = stage.querySelector('.hata-stay');
+      const padBox = stage.querySelector('.hata-pads');
+      const man = actor(scene.querySelector('svg'));
+      tanukiFace(tanuki, 'plain');
+      labels();
+
+      // やめたあとにタイマーが動かないように
+      new MutationObserver(function () {
+        if (!document.body.contains(scene)) { st.alive = false; st.timers.forEach(clearTimeout); }
+      }).observe(document.getElementById('app'), { childList: true });
+      function later(fn, ms) {
+        const id = setTimeout(function () { if (st.alive) fn(); }, ms);
+        st.timers.push(id);
+        return id;
+      }
+
+      /* ---- 見せ方の小道具 ---- */
+
+      function labels() {
+        ['r', 'w'].forEach(function (f) {
+          const up = st.s[f];
+          pads[f].querySelector('small').innerHTML = '<i>' + (up ? '▼' : '▲') + '</i>' + (up ? 'さげる' : 'あげる');
+          pads[f].setAttribute('aria-label', Hata.NAME[f] + 'い旗を ' + (up ? 'さげる' : 'あげる'));
+        });
+      }
+      function move(f, up) {
+        st.s[f] = up;
+        man.set(f, up);
+        labels();
+      }
+      function say(html, kind) {
+        sayEl.innerHTML = html;
+        sayEl.className = 'hata-say ' + kind;
+        void sayEl.offsetWidth;
+        sayEl.classList.add('show');
+      }
+      function mutter(t) {
+        mutterEl.textContent = t;
+        mutterEl.classList.remove('show');
+        void mutterEl.offsetWidth;
+        if (t) mutterEl.classList.add('show');
+      }
+      function press(b) {
+        b.classList.add('press');
+        setTimeout(function () { b.classList.remove('press'); }, 110);
+        if (navigator.vibrate) navigator.vibrate(8);
+      }
+      function confetti(n) {
+        const colors = ['#ffc53d', '#0b7285', '#f76707', '#7048e8', '#37b24d', '#f06595'];
+        const h = scene.clientHeight + 40;
+        for (let i = 0; i < n; i++) {
+          const b = document.createElement('i');
+          b.className = 'hata-bit';
+          b.style.cssText = 'left:' + U.rnd(2, 96) + '%;background:' + U.pick(colors) + ';--dx:' + U.rnd(-40, 40) + 'px;--dy:' + h + 'px;--rot:' + U.rnd(-540, 540) +
+            'deg;animation-duration:' + (1.3 + Math.random() * 1.2).toFixed(2) + 's;animation-delay:' + (Math.random() * 0.5).toFixed(2) + 's';
+          b.addEventListener('animationend', function () { b.remove(); });
+          scene.appendChild(b);
+        }
+      }
+
+      /* ---- たぬきが言う ---- */
+
+      function talk(kind, word) {
+        // 赤は ドン（左）、白は カッ（右）。つづきは 拍子木のように
+        if (kind === 'color') {
+          if (word !== 'w') api.sound.don();
+          if (word !== 'r') api.sound.ka();
+        } else {
+          api.sound.tick(0, kind === 'end', 0.9);
+        }
+        mouth(tanuki, 'open');
+        const inner = tanuki.querySelector('svg');
+        inner.classList.remove('talk');
+        void inner.getBoundingClientRect();
+        inner.classList.add('talk');
+        clearTimeout(st.shutTimer);
+        st.shutTimer = later(function () { mouth(tanuki, 'shut'); }, 170);
+      }
+
+      function chunk(row, cls, html) {
+        const s = document.createElement('span');
+        s.className = cls;
+        s.innerHTML = html;
+        row.appendChild(s);
+        return s;
+      }
+
+      /** 言いかけのことばを、ぜんぶ出してしまう */
+      function sayAll() {
+        st.script.forEach(function (x) { if (!x.done) { x.done = true; x.put(); } });
+        st.told = true;
+        clearTimeout(st.talkTimer);
+      }
+
+      function speak(cmd) {
+        const many = cmd.parts.length;
+        words.innerHTML = '';
+        words.className = 'hata-words n' + many;
+        st.script = [];
+        cmd.parts.forEach(function (p, i) {
+          const row = document.createElement('div');
+          row.className = 'hata-part';
+          words.appendChild(row);
+          p.row = row;
+          const stem = p.up ? 'あげ' : 'さげ';
+          const end = p.no ? 'ないで' : 'て';
+          st.script.push({
+            gap: i ? 420 : 0,
+            put: function () {
+              chunk(row, 'hata-c ' + p.c, p.c === 'b' ? '<em>両</em><em>方</em>' : Hata.NAME[p.c]);
+              if (!st.told) talk('color', p.c);
+              if (!i) st.open = true; // 色が出たら、もう動かしてよい（ひっかかるかもしれないけれど）
+            },
+          });
+          st.script.push({
+            gap: 340,
+            put: function () {
+              chunk(row, '', stem);
+              if (st.told) return;
+              talk('stem');
+              if (p.f !== 'b') man.twitch(p.c); else { man.twitch('r'); man.twitch('w'); }
+            },
+          });
+          st.script.push({
+            gap: easy ? 180 : many > 1 ? 340 : cmd.wait,
+            put: function () {
+              p.endEl = chunk(row, 'hata-end', end);
+              if (!st.told) talk('end');
+            },
+          });
+        });
+        st.told = false;
+        next();
+        function next() {
+          const x = st.script.filter(function (y) { return !y.done; })[0];
+          if (!x) { st.told = true; settle(); return; }
+          st.talkTimer = later(function () { x.done = true; x.put(); next(); }, x.gap);
+        }
+      }
+
+      /* ---- 1もんの流れ ---- */
+
+      function ask() {
+        st.cmd = plan[st.n];
+        st.n++;
+        qnEl.textContent = st.n;
+        st.judge = Hata.judge(st.cmd);
+        st.touched = false;
+        st.lastFlag = null;
+        st.from = Date.now();
+        sayEl.className = 'hata-say';
+        maru.classList.remove('show');
+        mutter('');
+        tanukiFace(tanuki, 'plain');
+        man.face('smile');
+        speak(st.cmd);
+      }
+
+      /** 動かすものが もう無いとき、少し待って正解にする（「〜ないで」は、じっとしていれば正解） */
+      function settle() {
+        clearTimeout(st.settleTimer);
+        const r = st.judge.now();
+        if (r === 'done') { right(); return; }
+        if (r === 'wait' && st.told) st.settleTimer = later(right, st.touched ? 900 : 3000);
+        if (r === 'more' && st.n === 1) {
+          // 最初の1もんだけ、手が止まっていたら おすボタンを光らせる
+          later(function () { if (st.n === 1 && st.open) pads[st.cmd.moves[0].f].classList.add('hint'); }, 3500);
+        }
+      }
+
+      function ticks() {
+        if (st.cmd.parts.length < 2) return;
+        st.judge.seen.forEach(function (ok, i) { st.cmd.parts[i].row.classList.toggle('seen', ok); });
+      }
+
+      function flag(f) {
+        if (!st.open) return;
+        const now = Date.now();
+        if (st.lastFlag && st.lastFlag.f === f && now - st.lastFlag.at < 260) return; // 二度おしの防止
+        st.lastFlag = { f: f, at: now };
+        st.touched = true;
+        pads.r.classList.remove('hint');
+        pads.w.classList.remove('hint');
+        api.sound.pop();
+        move(f, 1 - st.s[f]);
+        man.play('hop');
+        const r = st.judge.flag(f);
+        if (r === 'wrong') { wrong('flag', f); return; }
+        ticks();
+        settle();
+      }
+
+      function stay() {
+        if (!st.open) return;
+        st.touched = true;
+        const r = st.judge.stay();
+        if (r === 'wrong') { wrong('stay'); return; }
+        ticks();
+        settle();
+      }
+
+      function close() {
+        st.open = false;
+        clearTimeout(st.settleTimer);
+        sayAll();
+        st.time += (Date.now() - st.from) / 1000;
+        api.progress(st.n / TOTAL);
+      }
+
+      function right() {
+        close();
+        const trap = st.cmd.parts.some(function (p) { return p.no; });
+        st.correct++;
+        st.streak++;
+        okEl.textContent = st.correct;
+        api.sound.ok();
+        maru.classList.add('show');
+        man.face('happy');
+        if (trap) {
+          st.held++;
+          tanukiFace(tanuki, 'sulk');
+          mutter(U.pick(SULK));
+        }
+        if (st.streak % 5 === 0) {
+          say(st.streak + 'もん つづけて！', 'good');
+          man.play('jump');
+          confetti(16);
+        } else {
+          say(trap && !st.cmd.moves.length ? U.pick(HOLD) : U.pick(PRAISE), 'good');
+        }
+        later(next, 1000);
+      }
+
+      function wrong(kind, f) {
+        close();
+        const cmd = st.cmd;
+        st.streak = 0;
+        api.sound.ng();
+        man.face('oops');
+        man.play('shake');
+        const bad = cmd.parts.filter(function (p) { return p.no && p.f === f; })[0] || (cmd.moves.length ? null : cmd.parts[0]);
+        if (bad) {
+          bad.endEl.classList.add('mark');
+          tanukiFace(tanuki, 'grin');
+          mutter(U.pick(GRIN));
+        }
+        // 正しい形に もどして見せる
+        const fix = function () { move('r', cmd.to.r); move('w', cmd.to.w); man.face('smile'); };
+        later(fix, 900);
+        const box = document.createElement('div');
+        const at = Date.now();
+        box.className = 'hata-oops';
+        box.innerHTML = '<div role="status"><b>' + (bad ? 'ひっかけ でした！' : 'おしい！') + '</b><span>' + answer(cmd) + '</span></div>' +
+          '<button type="button" class="primary">つぎへ ▶</button>';
+        padBox.appendChild(box);
+        box.querySelector('button').addEventListener('click', function () {
+          if (Date.now() - at < 500) return; // いきおいで もう1回おしたぶんは数えない
+          box.remove();
+          fix();
+          next();
+        });
+      }
+
+      function answer(cmd) {
+        const one = cmd.moves.length === 1;
+        const t = cmd.moves.map(function (m) {
+          return Hata.NAME[m.f] + (one && cmd.parts.length > 1 ? 'だけ ' : 'を ') + (m.up ? 'あげる' : 'さげる');
+        }).join('、');
+        return t ? 'こたえは「' + t + '」' : 'うごかさないのが せいかい';
+      }
+
+      function next() {
+        if (st.n >= TOTAL) { finale(); return; }
+        const act = plan[st.n].act;
+        if (act !== plan[st.n - 1].act && NOTES[act]) { note(act); return; }
+        ask();
+      }
+
+      /** とちゅうのお知らせ。読みおわって おすまで待つ。 */
+      function note(act) {
+        const n = NOTES[act];
+        const box = document.createElement('div');
+        box.className = 'hata-note';
+        box.innerHTML = '<div class="hata-card"><div class="hata-tanuki">' + TANUKI + '</div><h2>' + n.title + '</h2><p>' + n.html + '</p>' +
+          '<button type="button" class="primary">' + n.button + '</button></div>';
+        tanukiFace(box, 'grin');
+        stage.appendChild(box);
+        api.sound.don();
+        words.innerHTML = '';
+        maru.classList.remove('show');
+        mutter('');
+        sayEl.className = 'hata-say';
+        // カードの中で、たぬきが くるりと回る
+        later(function () {
+          stage.classList.toggle('hata-flip', act === 1);
+          stage.classList.remove('hata-act0', 'hata-act1');
+          stage.classList.add('hata-act' + act);
+          tanukiFace(tanuki, 'plain');
+        }, 450);
+        box.querySelector('button').addEventListener('click', function () {
+          box.remove();
+          later(ask, 350);
+        });
+      }
+
+      function finale() {
+        const rate = st.correct / TOTAL;
+        const last = rate === 1 ? (st.traps ? 'まいりました！' : 'おみごと〜！') : rate >= 0.8 ? 'うーん、やられた！' : rate >= 0.5 ? 'なかなか やるね' : 'また あそぼうね';
+        maru.classList.remove('show');
+        words.innerHTML = '<div class="hata-line">' + last + '</div>';
+        tanukiFace(tanuki, rate >= 0.8 && st.traps ? 'sulk' : 'grin');
+        mutter('');
+        move('r', 1);
+        move('w', 1);
+        man.face('happy');
+        man.play('jump3');
+        say('ばんざーい！', 'good');
+        api.sound.don();
+        later(function () { api.sound.don(); }, 620);
+        later(function () { api.sound.don(); }, 1240);
+        confetti(rate === 1 ? 36 : 22);
+        later(api.finish, 2400);
+      }
+
+      /* ---- おす ---- */
+
+      ['r', 'w'].forEach(function (f) {
+        pads[f].addEventListener('pointerdown', function (e) { e.preventDefault(); press(pads[f]); flag(f); });
+        man.flags[f].group.addEventListener('pointerdown', function (e) { e.preventDefault(); flag(f); });
+      });
+      if (stayEl) stayEl.addEventListener('pointerdown', function (e) { e.preventDefault(); press(stayEl); stay(); });
+
+      later(ask, 500);
+    },
+
+    result: function (api) {
+      const st = api.state;
+      const t = Math.round(st.time);
+      const rows = [
+        ['せいかい', st.correct + ' / ' + st.total + ' 問'],
+        ['かかった時間', U.time(t)],
+      ];
+      if (st.traps) rows.splice(1, 0, ['ひっかけを みやぶった', st.held + ' / ' + st.traps]);
+      return {
+        rate: st.correct / st.total,
+        // 正解が多いほど良い。同じなら早いほう。
+        // （空白は「改行しない空白」。「15 /」で行が切れないように）
+        record: { score: st.correct * 100000 - t, text: st.correct + '\u00a0/\u00a0' + st.total + '\u00a0問・' + U.time(t) },
+        rows: rows,
+      };
+    },
+  });
+})();
+</script>
+</body>
+</html>

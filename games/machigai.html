@@ -1,0 +1,2169 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#e8590c">
+<title>まちがいさがし｜トントン脳トレ</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+/* ---- まちがいさがし専用の見た目 ---- */
+.machigai-area {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  position: relative;
+}
+.machigai-area.side { flex-direction: row; }
+
+.machigai-pic {
+  position: relative;
+  flex: none;
+  border: 3px solid #cdb693;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.machigai-pic > svg { display: block; width: calc(100% + 1px); height: calc(100% + 1px); } /* 端数で出る細いすき間をふさぐ */
+.machigai-pic text { font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif; }
+.machigai-area.in .machigai-pic { animation: machigai-in 0.45s ease-out both; }
+.machigai-area.in .machigai-pic + .machigai-pic { animation-delay: 0.1s; }
+@keyframes machigai-in {
+  0% { opacity: 0; transform: translateY(14px) scale(0.97); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* 下の帯：見つけた数とヒント */
+.machigai-bar {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin-top: 8px;
+  min-height: 60px;
+}
+.machigai-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.3;
+}
+.machigai-info small { font-size: 16px; color: var(--muted); white-space: nowrap; }
+.machigai-info small b { font-size: 20px; color: var(--ink); margin-left: 10px; }
+.machigai-dots { display: flex; align-items: center; gap: 5px; font-size: 19px; font-weight: 800; white-space: nowrap; }
+.machigai-dots svg { width: 26px; height: 26px; flex: none; }
+.machigai-dots b { font-size: 21px; color: #c92a2a; }
+/* 画面に余裕があるときだけ出す ひとこと */
+.machigai-cap { flex: none; margin: 2px 0 0; text-align: center; font-weight: 700; }
+@media (max-height: 740px) { .machigai-cap { display: none; } }
+.machigai-btn {
+  flex: none;
+  min-width: 132px;
+  min-height: 56px;
+  font-size: 21px;
+  font-weight: 800;
+  border-radius: 18px;
+  border: 3px solid var(--gold);
+  background: #fff9db;
+  box-shadow: 0 4px 0 var(--gold);
+  margin-bottom: 4px;
+  padding: 4px 12px;
+  white-space: nowrap;
+}
+.machigai-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--gold); }
+.machigai-btn:disabled { opacity: 0.5; }
+.machigai-btn.next { background: var(--a); border-color: var(--a); color: #fff; box-shadow: 0 4px 0 var(--a-dark); }
+.machigai-btn.nudge { animation: machigai-nudge 0.9s ease-in-out 3; }
+@keyframes machigai-nudge {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-3deg) scale(1.05); }
+  40% { transform: rotate(3deg) scale(1.05); }
+  60% { transform: rotate(-2deg); }
+}
+
+/* 赤えんぴつの丸 */
+.machigai-ring path { fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: machigai-draw 0.42s ease-out forwards; }
+.machigai-ring .w { stroke: #fff; stroke-width: 9; opacity: 0.85; }
+.machigai-ring .r { stroke: #e03131; stroke-width: 4.6; }
+@keyframes machigai-draw { to { stroke-dashoffset: 0; } }
+
+/* さわった所の波（上下の絵の同じ場所に出る） */
+.machigai-tap { fill: none; stroke: #6f6052; stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: machigai-tap 0.6s ease-out forwards; }
+@keyframes machigai-tap {
+  0% { transform: scale(0.3); opacity: 0.9; }
+  100% { transform: scale(1.25); opacity: 0; }
+}
+
+/* 絵の上に出る ひとこと */
+.machigai-tag {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, 0);
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  background: #fff;
+  color: var(--muted);
+  border: 2px solid var(--line);
+  animation: machigai-tag 1s ease-out forwards;
+}
+.machigai-tag.hit { color: #c92a2a; border-color: #e03131; animation-duration: 2.4s; }
+@keyframes machigai-tag {
+  0% { opacity: 0; transform: translate(-50%, 8px) scale(0.8); }
+  12% { opacity: 1; transform: translate(-50%, 0) scale(1.06); }
+  20%, 80% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -6px); }
+}
+
+/* ヒント：その辺りだけ明るくする */
+.machigai-hint { pointer-events: none; animation: machigai-hint 3.4s ease-in-out forwards; }
+.machigai-hint.stay { animation: machigai-hint-in 0.4s ease-out forwards; }
+.machigai-hint .glow { fill: none; stroke: #ffd43b; stroke-width: 5; transform-box: fill-box; transform-origin: center; animation: machigai-glow 0.85s ease-in-out infinite alternate; }
+@keyframes machigai-hint { 0% { opacity: 0; } 12% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes machigai-hint-in { 0% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes machigai-glow { 0% { transform: scale(0.96); opacity: 0.6; } 100% { transform: scale(1.04); opacity: 1; } }
+
+/* さわった物が ぷるっとする */
+.machigai-it.poke { animation: machigai-poke 0.45s ease-out; transform-box: fill-box; transform-origin: 50% 90%; }
+@keyframes machigai-poke {
+  0%, 100% { transform: none; }
+  25% { transform: rotate(-6deg) scale(1.06); }
+  55% { transform: rotate(5deg) scale(1.04); }
+  80% { transform: rotate(-2deg); }
+}
+
+/* ぜんぶ見つけると、絵がうごき出す */
+.machigai-area.live .machigai-it { transform-box: fill-box; animation-duration: 0.9s; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-direction: alternate; animation-delay: var(--d, 0s); }
+.machigai-area.live .lv-sway { transform-origin: 50% 100%; animation-name: machigai-sway; }
+.machigai-area.live .lv-hop { transform-origin: 50% 100%; animation-name: machigai-hop; animation-duration: 0.42s; }
+.machigai-area.live .lv-fly { transform-origin: center; animation-name: machigai-fly; }
+.machigai-area.live .lv-swing { transform-origin: 50% 0; animation-name: machigai-swing; }
+.machigai-area.live .lv-bob { transform-origin: 50% 100%; animation-name: machigai-bob; }
+.machigai-area.live .lv-jig { transform-origin: 50% 100%; animation-name: machigai-jig; animation-duration: 0.5s; }
+.machigai-area.live .lv-burst { transform-origin: center; animation-name: machigai-burst; animation-duration: 0.8s; }
+.machigai-area.live .lv-drift { animation-name: machigai-drift; animation-duration: 2.2s; }
+.machigai-area.live .lv-turn { transform-origin: center; animation-name: machigai-turn; animation-duration: 6s; animation-timing-function: linear; animation-direction: normal; }
+@keyframes machigai-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes machigai-hop { from { transform: none; } to { transform: translateY(-9px) scale(0.98, 1.04); } }
+@keyframes machigai-fly { from { transform: translate(-4px, 5px); } to { transform: translate(5px, -7px) rotate(6deg); } }
+@keyframes machigai-swing { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@keyframes machigai-bob { from { transform: rotate(-4deg); } to { transform: translateY(-3px) rotate(4deg); } }
+@keyframes machigai-jig { from { transform: scale(1.04, 0.95); } to { transform: scale(0.97, 1.06); } }
+@keyframes machigai-burst { from { transform: scale(0.82); } to { transform: scale(1.1); } }
+@keyframes machigai-drift { from { transform: translateX(-5px); } to { transform: translateX(7px); } }
+@keyframes machigai-turn { to { transform: rotate(360deg); } }
+
+/* はなまる */
+.machigai-hanamaru { position: absolute; left: 50%; top: 50%; width: var(--hana, 130px); height: var(--hana, 130px); transform: translate(-50%, -50%); pointer-events: none; z-index: 4; animation: machigai-hana 2.3s ease-in forwards; }
+.machigai-hanamaru path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: machigai-draw 0.9s ease-in-out 0.1s forwards; }
+.machigai-hanamaru path.p2 { animation-duration: 0.7s; animation-delay: 0.9s; }
+.machigai-hanamaru .w { stroke: #fff; stroke-width: 13; }
+.machigai-hanamaru .r { stroke: #e8590c; stroke-width: 7; }
+@keyframes machigai-hana { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 絵の題名カード */
+.machigai-title { position: absolute; left: 50%; top: 50%; z-index: 4; transform: translate(-50%, -50%); padding: 10px 26px; border-radius: 22px; background: rgba(255, 255, 255, 0.95); border: 3px solid var(--gold); text-align: center; white-space: nowrap; pointer-events: none; animation: machigai-title 1.7s ease-out forwards; }
+.machigai-title b { display: block; font-size: 30px; line-height: 1.35; }
+.machigai-title span { font-size: 18px; color: var(--muted); }
+@keyframes machigai-title { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.85); } 14%, 78% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -62%); } }
+
+/* はなまる帳 */
+.machigai-book { background: #fff; border: 2px solid var(--line); border-radius: var(--r); padding: 10px 12px 12px; }
+.machigai-book h2 { margin: 0 0 2px; font-size: 19px; line-height: 1.5; display: flex; justify-content: space-between; align-items: baseline; }
+.machigai-book h2 b { font-size: 22px; color: #c92a2a; white-space: nowrap; }
+.machigai-book p { margin: 0 0 8px; font-size: 16px; line-height: 1.5; color: var(--muted); }
+.machigai-book p.up { color: #c92a2a; font-weight: 700; font-size: 18px; }
+.machigai-cells { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.machigai-cell { position: relative; min-width: 0; min-height: 74px; padding: 4px 0 2px; border: 2px solid var(--line); border-radius: 14px; background: var(--bg); font-size: 14px; font-weight: 700; line-height: 1.3; text-align: center; color: var(--muted); }
+.machigai-cell > svg { display: block; width: 42px; height: 42px; margin: 0 auto 2px; opacity: 0.32; filter: grayscale(1); }
+.machigai-cell.on { background: #fff4f0; border-color: #ffb3a1; color: var(--ink); }
+.machigai-cell.on > svg:first-child { opacity: 1; filter: none; }
+.machigai-cell .hana { position: absolute; right: -5px; top: -6px; width: 30px; height: 30px; opacity: 1; filter: none; margin: 0; }
+.machigai-cell.new .hana { animation: machigai-stamp 0.5s ease-out 0.5s both; }
+@keyframes machigai-stamp { 0% { transform: scale(2.6) rotate(-25deg); opacity: 0; } 70% { transform: scale(0.9); opacity: 1; } 100% { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .machigai-area.live .machigai-it { animation: none; }
+}
+</style>
+</head>
+<body class="game">
+<div id="app"></div>
+<script src="../js/sound.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/quiz.js"></script>
+<script src="../js/pwa.js"></script>
+<script id="machigai-art">
+/* まちがいさがし（1/2）：絵の部品と、場面・ちがいを作るしくみ。
+ *
+ * 画像ファイルは使わない。SVG の部品を組み合わせて、毎回ちがう場面を作る。
+ *   PR[名前]  … 部品。make() で色や数を決め、draw() で絵にする。muts はその部品に付けられる「ちがい」。
+ *   SC[名前]  … 場面。build() で部品をならべる。ならべるたびに中身がかわる。
+ *   makeRound(seed, 場面, むずかしさ) … 場面を作り、決まった数だけちがいを付けて、2まいぶんの部品表と、ちがいの場所を返す。
+ * 座標は 360×280。部品は、立つ物は足もと、うかぶ物は まん中、ぶらさがる物は 上のはしが (0,0)。
+ */
+(function (global) {
+  'use strict';
+
+  const W = 360, H = 280;
+  const INK = '#4b3626';
+  const K = {
+    red: '#e2523f', ora: '#f08a2c', yel: '#f8cf4b', grn: '#63ab5c', lgr: '#a9d56f', dgr: '#3f7f4c', blu: '#3f88c5', lbl: '#9fd5ee',
+    nav: '#34507a', pur: '#8a62b8', pnk: '#f5a3b7', wht: '#fffdf7', crm: '#fbeccb', brn: '#a8703f', dbr: '#6e4526', gry: '#b4bcc1', dgy: '#66737b',
+  };
+  const CLOTH = [K.red, K.blu, K.yel, K.grn, K.pur, K.ora, K.pnk];
+  const FLOWER = [K.red, K.yel, K.pnk, K.wht, K.pur, K.ora];
+  const WARE = [K.red, K.blu, K.wht, K.yel, K.grn, K.dbr];
+  const CATC = ['#f2a65a', '#5f5964', '#fffaf0', '#b7bdc3'];
+  const DOGC = ['#e0a96d', '#fffaf0', '#8d5d3d'];
+  const LEAF = ['#6fb55f', '#e98a3a', '#f7b0c4'];
+
+  /* ---------- 乱数（たね番号つき：同じ番号なら同じ絵になる） ---------- */
+  function RNG(seed) {
+    let a = seed >>> 0;
+    const f = function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    return {
+      f: f,
+      int: function (lo, hi) { return lo + Math.floor(f() * (hi - lo + 1)); },
+      pick: function (x) { return x[Math.floor(f() * x.length)]; },
+      chance: function (p) { return f() < p; },
+      shuffle: function (x) {
+        for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(f() * (i + 1)); const t = x[i]; x[i] = x[j]; x[j] = t; }
+        return x;
+      },
+    };
+  }
+
+  /* ---------- 色 ---------- */
+  function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+  function mix(a, b, k) {
+    const x = rgb(a), y = rgb(b);
+    return '#' + x.map(function (v, i) { return ('0' + Math.round(v + (y[i] - v) * k).toString(16)).slice(-2); }).join('');
+  }
+  const dark = function (c, k) { return mix(c, '#3a2415', k == null ? 0.22 : k); };
+  const lite = function (c, k) { return mix(c, '#ffffff', k == null ? 0.4 : k); };
+  function lab(h) {
+    const c = rgb(h).map(function (v) { v /= 255; return v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92; });
+    const x = (0.4124 * c[0] + 0.3576 * c[1] + 0.1805 * c[2]) / 0.9505;
+    const y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    const z = (0.0193 * c[0] + 0.1192 * c[1] + 0.9505 * c[2]) / 1.089;
+    const g = function (t) { return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; };
+    return [116 * g(y) - 16, 500 * (g(x) - g(y)), 200 * (g(y) - g(z))];
+  }
+  /**
+   * 色のちがいの大きさ。明るさの差を重く、青〜黄の差を軽く見る。
+   * 年を重ねた目は、黄と白・青と紫のような組が見分けにくく、明るさの差には気づきやすいため。
+   */
+  function gap(a, b) {
+    const p = lab(a), q = lab(b);
+    return Math.hypot((p[0] - q[0]) * 1.5, p[1] - q[1], (p[2] - q[2]) * 0.62);
+  }
+
+  /* ---------- 絵をかく小道具 ---------- */
+  const n1 = function (v) { return Math.round(v * 10) / 10; };
+  const X = function (k) { return k ? ' ' + k : ''; };
+  const C = function (x, y, r, f, k) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + f + '"' + X(k) + '/>'; };
+  const E = function (x, y, a, b, f, k) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + a + '" ry="' + b + '" fill="' + f + '"' + X(k) + '/>'; };
+  const R = function (x, y, w, h, q, f, k) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + q + '" fill="' + f + '"' + X(k) + '/>'; };
+  const P = function (d, f, k) { return '<path d="' + d + '" fill="' + (f || 'none') + '"' + X(k) + '/>'; };
+  const G = function (t, s) { return '<g transform="' + t + '">' + s + '</g>'; };
+  const T = function (x, y, z, s, f) { return '<text x="' + x + '" y="' + y + '" font-size="' + z + '" font-weight="800" text-anchor="middle" fill="' + f + '" stroke="none">' + s + '</text>'; };
+  const NO = 'stroke="none"';
+  const st = function (c, w) { return 'stroke="' + c + '" stroke-width="' + w + '"'; };
+  const tube = function (d, c, w) { return P(d, '', st(INK, w + 3.6)) + P(d, '', st(c, w)); };
+  const eye = function (x, y, r) { return C(x, y, r || 2, INK, NO); };
+  const blush = function (x, y, r) { return C(x, y, r || 2.6, '#f2a07f', NO); };
+  const smile = function (x, y, w) { return P('M' + (x - w) + ',' + y + 'Q' + x + ',' + n1(y + w * 1.1) + ' ' + (x + w) + ',' + y); };
+  const steam = function (x, y) {
+    return '<g class="machigai-steam">' + P('M' + (x - 5) + ',' + y + 'q-5,-5 0,-9t0,-9M' + (x + 5) + ',' + y + 'q-5,-5 0,-9t0,-9', '', st('#93826f', 3.8)) + '</g>';
+  };
+  const cloudPath = 'M-27,9C-39,9 -40,-6 -28,-8C-29,-21 -9,-25 -3,-15C5,-27 26,-20 23,-7C36,-9 37,9 25,9Z';
+
+  /* ---------- ちがいの付け方 ----------
+   * type … 種類（1枚の中で同じ種類が続かないように使う） g … 1:はっきり 2:ふつう 3:こまかい
+   * say … 見つけたときに出ることば  area … ちがいが出る範囲（書かなければ部品ぜんたい）
+   * z … 実際にかわる所の大きさ（範囲より小さいときに書く。りんごの数なら、りんご1つぶん）
+   */
+  const color = function (key, list, say, g, area, z) {
+    return { type: 'color', g: g || 1, say: say, area: area, z: z, set: function (p, r, need) { // need … 色の差がこれより大きい組だけ使う（小さい所は、さらに大きく）
+      const o = list.filter(function (c) { return gap(c, p[key]) > need + (z && z < 17 ? 8 : 0); });
+      if (!o.length) return null;
+      const q = {}; q[key] = r.pick(o); return q;
+    } };
+  };
+  const part = function (key, say, g, area, z) {
+    return { type: 'part', g: g || 2, say: say, area: area, z: z, set: function (p) { const q = {}; q[key] = !p[key]; return q; } };
+  };
+  const look = function (key, list, say, g, area, z) {
+    return { type: 'look', g: g || 2, say: say, area: area, z: z, set: function (p, r) {
+      const q = {}; q[key] = r.pick(list.filter(function (v) { return v !== p[key]; })); return q;
+    } };
+  };
+  /** 0/1 のならびの1つを、足すか引くかする（りんごの数など） */
+  const num = function (key, say, g, area, z) {
+    return { type: 'count', g: g || 2, say: say, area: area, z: z, set: function (p, r) {
+      const a = p[key].slice(), on = [], off = [];
+      a.forEach(function (v, i) { (v ? on : off).push(i); });
+      const del = on.length > 1 && (!off.length || r.chance(0.5));
+      a[r.pick(del ? on : off)] = del ? 0 : 1;
+      const q = {}; q[key] = a; return q;
+    } };
+  };
+  /** つみ重なる物の数を1つ足すか引く */
+  const pile = function (key, lo, hi, say, g, area, z) {
+    return { type: 'count', g: g || 2, say: say, area: area, z: z, set: function (p, r) {
+      const o = [];
+      if (p[key] > lo) o.push(p[key] - 1);
+      if (p[key] < hi) o.push(p[key] + 1);
+      const q = {}; q[key] = r.pick(o); return q;
+    } };
+  };
+  /** ならび n 個のうち k 個を「あり」にする */
+  const some = function (r, n, k) {
+    const a = [];
+    for (let i = 0; i < n; i++) a.push(i < k ? 1 : 0);
+    return r.shuffle(a);
+  };
+
+  /* ================================================================
+   * 部品
+   *   iru … 「いない」と言う物（生き物）  flip … 向きを変えられる（数字は g。0 なら左右対称なので使わない）
+   *   live … うごき出したときの動き  tilt … ななめに立てる角度  same … 入れかえてもおかしくない なかま
+   * ================================================================ */
+  const PR = {};
+
+  /* ---- 空 ---- */
+  PR.sun = {
+    name: 'おひさま', box: [-29, -29, 29, 29], live: 'burst', nosize: 1,
+    make: function (r) { return { face: r.chance(0.6) }; },
+    draw: function (p) {
+      let s = '';
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6;
+        s += P('M' + n1(Math.cos(a) * 22) + ',' + n1(Math.sin(a) * 22) + 'L' + n1(Math.cos(a) * 28) + ',' + n1(Math.sin(a) * 28), '', st('#f08a2c', 3.6));
+      }
+      s += C(0, 0, 17, '#ffd34d', st('#d97f12', 2));
+      return s + (p.face ? eye(-6, -3, 2.7) + eye(6, -3, 2.7) + P('M-6,3.5Q0,11 6,3.5', '', st(INK, 2.8)) + blush(-11.5, 3, 3.4) + blush(11.5, 3, 3.4) : '');
+    },
+    muts: [part('face', 'おひさまの顔', 1, [-17, -14, 17, 15], 17)],
+  };
+  PR.moon = {
+    name: 'お月さま', box: [-20, -20, 20, 20], flip: 2, live: 'drift',
+    make: function (r) { return { star: r.chance(0.5) }; },
+    draw: function () {
+      return P('M5,-19A19,19 0 1,0 19,6A15,15 0 0,1 5,-19Z', '#ffe27a', st('#c99516', 2)) + eye(-6, 0, 1.6) + P('M-11,7Q-7,11 -2,8', '', st('#c99516', 2));
+    },
+  };
+  PR.star = {
+    name: 'ほし', box: [-10, -10, 10, 10], live: 'burst',
+    make: function (r) { return { c: r.pick(['#ffe27a', '#ffffff']) }; },
+    draw: function (p) {
+      let d = '';
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 4.4 : 10;
+        d += (i ? 'L' : 'M') + n1(Math.cos(a) * q) + ',' + n1(Math.sin(a) * q);
+      }
+      return P(d + 'Z', p.c, st('#c99516', 1.6));
+    },
+  };
+  PR.cloud = {
+    name: 'くも', box: [-37, -24, 35, 10], live: 'drift',
+    make: function () { return {}; },
+    draw: function () {
+      return P(cloudPath, '#fff', st('#8fb4c4', 2.2)) + P('M-14,-10C-12,-15 -8,-16 -4,-14', '', st('#c5dbe5', 2.4));
+    },
+  };
+  PR.bird = {
+    name: 'とり', iru: 1, box: [-24, -19, 20, 9], flip: 2, live: 'fly',
+    make: function (r) { return { c: r.pick([K.blu, K.yel, K.red, K.wht]), up: r.chance(0.7) }; },
+    draw: function (p) {
+      return P('M-12,0L-24,-6L-21,5Z', dark(p.c, 0.12)) + P('M-14,1C-12,-10 3,-13 9,-7C15,-6 15,3 9,6C0,11 -11,8 -14,1Z', p.c) +
+        E(2, 5, 7, 3, '#fff', NO + ' opacity=".75"') +
+        (p.up ? P('M-6,-3C-10,-15 -3,-20 4,-18C6,-11 4,-5 1,-1Z', dark(p.c, 0.15)) : P('M-7,-3C-3,-6 3,-5 4,-1C1,6 -5,6 -11,8C-10,3 -10,0 -7,-3Z', dark(p.c, 0.15))) +
+        P('M13,-3L20,-1L13,3Z', K.ora) + eye(8, -3, 1.7);
+    },
+    muts: [color('c', [K.blu, K.yel, K.red, K.wht], 'とりの色'), part('up', 'とりの はね', 1, undefined, 17)],
+  };
+  PR.gull = {
+    name: 'かもめ', iru: 1, box: [-29, -20, 26, 8], flip: 2, live: 'fly',
+    make: function () { return {}; },
+    draw: function () {
+      return P('M2,-2C8,-15 17,-20 26,-18C17,-12 13,-5 7,0Z', '#dfe7ea') + P('M-17,2C-8,-7 8,-7 14,-2C16,3 6,8 -4,7C-9,7 -13,5 -17,2Z', '#fff') +
+        P('M-4,-2C-11,-15 -21,-20 -29,-17C-19,-12 -13,-5 -4,1Z', '#fff') + P('M-29,-17L-21,-16L-24,-19Z', INK, NO) + P('M14,-2L22,1L14,3Z', K.ora) + eye(10, -1, 1.6);
+    },
+  };
+  PR.butterfly = {
+    name: 'ちょうちょ', iru: 1, box: [-20, -19, 20, 15], live: 'fly',
+    make: function (r) { return { c: r.pick([K.yel, K.pnk, K.wht, K.blu, K.ora]) }; },
+    draw: function (p) {
+      const w = P('M0,-1C-5,-16 -20,-19 -19,-7C-18,2 -8,3 0,1Z', p.c) + P('M0,0C-10,1 -15,8 -10,13C-5,16 -1,8 0,3Z', lite(p.c, 0.45)) + C(-12, -7, 3, lite(p.c, 0.65), NO);
+      return w + G('scale(-1 1)', w) + E(0, 1, 2.2, 8.5, INK, NO) + P('M0,-7C-2,-13 -5,-15 -7,-16M0,-7C2,-13 5,-15 7,-16', '', 'stroke-width="1.6"');
+    },
+    muts: [color('c', [K.yel, K.pnk, K.wht, K.blu, K.red], 'ちょうちょの色')],
+  };
+  PR.kite = {
+    name: 'たこ', box: [-20, -27, 20, 47], live: 'fly', nosize: 1,
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.grn, K.yel]), bow: some(r, 3, 3) }; },
+    draw: function (p) {
+      let s = P('M0,22C8,30 -8,36 0,47', '', st(INK, 2));
+      [[3, 28], [-3, 36], [0, 45]].forEach(function (q, i) { if (p.bow[i]) s += P('M' + q[0] + ',' + q[1] + 'l-7,-4v8Zl7,-4v8Z', K.yel, 'stroke-width="1.6"'); });
+      return s + P('M0,-27L19,-3L0,22L-19,-3Z', p.c) + P('M0,-27L19,-3H-19Z', '#fff', 'opacity=".35" stroke="none"') + P('M0,-27V22M-19,-3H19', '', 'stroke-width="1.6"');
+    },
+    muts: [color('c', [K.red, K.blu, K.grn, K.yel], 'たこの色', 1, [-20, -27, 20, 22]), num('bow', 'たこの しっぽ', 1, [-12, 22, 12, 50], 11.5)],
+  };
+  PR.balloons = {
+    name: 'ふうせん', box: [-26, -76, 26, 0], live: 'fly', nosize: 1,
+    make: function (r) { return { on: some(r, 3, r.int(2, 3)), c: r.shuffle([K.red, K.yel, K.blu, K.grn]).slice(0, 3) }; },
+    draw: function (p) {
+      return [[-15, -48], [15, -50], [0, -62]].map(function (q, i) {
+        return p.on[i] ? P('M' + q[0] + ',' + (q[1] + 14) + 'Q' + (q[0] / 3) + ',-20 0,0', '', 'stroke-width="1.6"') + E(q[0], q[1], 11, 13.5, p.c[i]) + E(q[0] - 4, q[1] - 5, 2.6, 4, '#fff', NO + ' opacity=".6"') : '';
+      }).join('');
+    },
+    muts: [num('on', 'ふうせんの数', 1, [-27, -77, 27, -34], 26)],
+  };
+
+  /* ---- 木・花・いきもの ---- */
+  PR.tree = {
+    name: '木', box: [-41, -100, 41, 0], live: 'sway', nosize: 1,
+    make: function (r) { return { c: r.pick(LEAF), on: some(r, 5, r.int(2, 4)), fr: K.red }; },
+    draw: function (p) {
+      let s = P('M-7,0C-4,-14 -6,-28 -8,-38H8C6,-26 5,-12 9,0Z', K.brn);
+      s += P('M0,-99C16,-102 31,-91 30,-77C43,-71 44,-49 28,-42C20,-32 -18,-32 -28,-42C-44,-49 -43,-71 -30,-77C-31,-91 -16,-102 0,-99Z', p.c);
+      s += P('M-24,-76C-23,-86 -14,-92 -5,-92', '', st(lite(p.c, 0.5), 4)) + P('M10,-44C20,-45 28,-51 31,-59', '', st(dark(p.c, 0.18), 4));
+      [[-17, -74], [9, -83], [20, -62], [-1, -58], [-25, -55]].forEach(function (q, i) { if (p.on[i]) s += C(q[0], q[1], 6.8, p.c === '#e98a3a' ? '#ffe14d' : p.fr); });
+      return s;
+    },
+    muts: [color('c', LEAF, '木の色', 1, [-41, -100, 41, -34]), num('on', '木の実の数', 1, [-34, -92, 30, -46], 16)],
+  };
+  PR.pine = {
+    name: 'もみの木', box: [-27, -79, 27, 0], live: 'sway', nosize: 1,
+    make: function (r) { return { n: r.int(2, 3), c: r.pick(['#4f9a62', '#3c7f6b']) }; },
+    draw: function (p) {
+      let s = R(-5, -14, 10, 14, 1, K.brn) + P('M-27,-12L0,-46L27,-12Z', p.c) + P('M-21,-33L0,-63L21,-33Z', lite(p.c, 0.12));
+      if (p.n > 2) s += P('M-15,-53L0,-79L15,-53Z', lite(p.c, 0.24));
+      return s;
+    },
+    muts: [pile('n', 2, 3, 'もみの木の かたち', 1, [-22, -79, 22, -32], 26)],
+  };
+  PR.tulip = {
+    name: 'チューリップ', box: [-15, -49, 15, 0], live: 'sway',
+    make: function (r) { return { c: r.pick(FLOWER), l: true }; },
+    draw: function (p) {
+      return P('M0,0V-28', '', st(K.dgr, 4)) + P('M0,-1C-13,-5 -15,-18 -13,-23C-6,-19 0,-11 0,-1Z', K.grn) + (p.l ? P('M0,-1C13,-5 15,-18 13,-23C6,-19 0,-11 0,-1Z', K.grn) : '') +
+        P('M-11,-45L-5,-38L0,-48L5,-38L11,-45C14,-31 9,-25 0,-25C-9,-25 -14,-31 -11,-45Z', p.c) + P('M-6,-35C-6,-31 -4,-29 -2,-28', '', st(lite(p.c, 0.6), 2.4));
+    },
+    muts: [color('c', FLOWER, 'チューリップの色', 1, [-14, -49, 14, -24]), part('l', 'はっぱの数', 1, [-15, -25, 15, 0], 14)],
+  };
+  PR.daisy = {
+    name: '花', box: [-15, -47, 15, 0], live: 'sway',
+    make: function (r) { return { c: r.pick(FLOWER), l: true }; },
+    draw: function (p) {
+      let s = P('M0,0V-28', '', st(K.dgr, 4)) + P('M0,-4C-11,-4 -14,-12 -13,-16C-6,-15 0,-11 0,-4Z', K.grn) + (p.l ? P('M0,-8C11,-8 14,-16 13,-20C6,-19 0,-15 0,-8Z', K.grn) : '');
+      for (let i = 0; i < 6; i++) s += G('translate(0 -33) rotate(' + i * 60 + ')', E(0, -8.5, 5.2, 6.4, p.c, 'stroke-width="1.8"'));
+      return s + C(0, -33, 5, p.c === K.yel || p.c === K.ora ? K.dbr : K.yel);
+    },
+    muts: [color('c', FLOWER, '花の色', 1, [-15, -48, 15, -18]), part('l', 'はっぱの数', 1, [-15, -24, 15, 0], 12)],
+  };
+  PR.sunflower = {
+    name: 'ひまわり', box: [-20, -90, 20, 0], live: 'sway',
+    make: function (r) { return { l: some(r, 2, 2), f: r.chance(0.5) }; },
+    draw: function (p) {
+      let s = P('M0,0V-56', '', st(K.dgr, 5));
+      if (p.l[0]) s += P('M0,-14C-16,-13 -21,-25 -20,-32C-9,-31 0,-24 0,-14Z', K.grn);
+      if (p.l[1]) s += P('M0,-24C16,-23 21,-35 20,-42C9,-41 0,-34 0,-24Z', K.grn);
+      for (let i = 0; i < 12; i++) s += G('translate(0 -70) rotate(' + i * 30 + ')', E(0, -14.5, 4.6, 6.4, '#fbc92f', 'stroke-width="1.6"'));
+      s += C(0, -70, 11.5, '#8a5630');
+      return s + (p.f ? C(-4.4, -72, 2.4, '#fff4d8', NO) + C(4.4, -72, 2.4, '#fff4d8', NO) + P('M-5,-67Q0,-61.5 5,-67', '', st('#fff4d8', 3)) : P('M-7,-76L7,-64M7,-76L-7,-64M-10,-70H10M0,-80V-60', '', st('#5b3318', 2.2)));
+    },
+    muts: [num('l', 'ひまわりの はっぱ', 1, [-22, -44, 22, -10], 19), part('f', 'ひまわりの顔', 1, [-12, -82, 12, -58], 13)],
+  };
+  PR.can = {
+    name: 'じょうろ', box: [-20, -41, 36, 0], flip: 1, live: 'jig',
+    make: function (r) { return { c: r.pick([K.blu, K.red, K.yel, K.grn]) }; },
+    draw: function (p) {
+      return tube('M-13,-20C-15,-40 12,-40 10,-22', p.c, 3.4) + P('M9,-6L25,-27L31,-23L13,-1Z', p.c) + P('M21,-29L34,-19L36,-24L26,-32Z', dark(p.c, 0.12)) +
+        P('M-18,0L-15,-24H11L14,0Z', p.c) + P('M-11,-19L-13,-6', '', st(lite(p.c, 0.6), 3)) + P('M-17,-8H13', '', st(dark(p.c, 0.25), 2));
+    },
+    muts: [color('c', [K.blu, K.red, K.yel, K.grn], 'じょうろの色')],
+  };
+  PR.plant = {
+    name: '植木ばち', box: [-18, -58, 18, 0], live: 'sway',
+    make: function (r) { return { c: r.pick(['#d0784a', K.blu, K.wht]), k: r.pick(['cactus', 'leaf', 'pansy']) }; },
+    draw: function (p) {
+      let s = '';
+      if (p.k === 'cactus') s = P('M-7,-20V-44C-7,-56 7,-56 7,-44V-20Z', K.grn) + tube('M9,-32C16,-32 16,-36 16,-42', K.grn, 4) + P('M0,-24V-48M-4,-26V-44M4,-26V-44', '', st('#e9f6c9', 1.6)) + C(0, -54, 4, K.pnk);
+      if (p.k === 'leaf') s = P('M0,-20C-18,-26 -20,-44 -14,-52C-4,-46 0,-34 0,-20Z', K.grn) + P('M0,-20C18,-26 20,-44 14,-52C4,-46 0,-34 0,-20Z', K.lgr) + P('M0,-20C-7,-36 -4,-50 0,-58C5,-50 7,-36 0,-20Z', K.dgr);
+      if (p.k === 'pansy') s = E(0, -27, 17, 9, K.grn) + [[-10, -34], [10, -34], [0, -43]].map(function (q) { return C(q[0], q[1], 7.5, K.pur) + C(q[0], q[1], 2.8, K.yel, NO); }).join('');
+      return s + P('M-14,-17H14L10,0H-10Z', p.c) + R(-17, -22, 34, 7, 2, p.c);
+    },
+    muts: [color('c', ['#d0784a', K.blu, K.wht], '植木ばちの色', 1, [-18, -23, 18, 0]), look('k', ['cactus', 'leaf', 'pansy'], '植わっている物', 1, [-18, -59, 18, -20])],
+  };
+  PR.dog = {
+    name: 'いぬ', iru: 1, box: [-31, -57, 29, 0], flip: 1, live: 'hop', nosize: 1,
+    make: function (r) { return { c: r.pick(DOGC), col: r.pick([K.red, K.blu, K.grn]), up: r.chance(0.6), sp: r.chance(0.5) }; },
+    draw: function (p) {
+      const d = p.c === '#fffaf0' ? '#a8703f' : dark(p.c, 0.35);
+      return tube(p.up ? 'M-14,-8C-24,-12 -27,-22 -21,-29' : 'M-14,-5C-21,-4 -26,-3 -29,-8', p.c, 5) +
+        P('M-19,0C-23,-18 -10,-30 3,-31L13,-27C15,-16 15,-6 15,0Z', p.c) + (p.sp ? E(-7.5, -14, 9, 8.5, d, NO) : '') + P('M5,0V-12') +
+        C(8, -42, 15, p.c) + P('M-1,-55C-14,-55 -15,-38 -9,-32C-2,-33 1,-44 -1,-55Z', d) + E(20, -38, 8.5, 6.5, '#fff6e6') + E(26, -41, 3.4, 2.8, INK, NO) + eye(11, -46, 2.3) +
+        P('M17,-34Q21,-31 25,-34') + P('M-4,-30C2,-25 10,-25 16,-29', '', st(INK, 7)) + P('M-4,-30C2,-25 10,-25 16,-29', '', st(p.col, 4));
+    },
+    muts: [color('c', DOGC, 'いぬの色'), part('up', 'いぬの しっぽ', 1, [-31, -34, -8, 0], 18), part('sp', 'いぬの もよう', 1, [-20, -26, 5, -2], 15)],
+  };
+  PR.cat = {
+    name: 'ねこ', iru: 1, box: [-20, -62, 31, 0], flip: 2, live: 'hop', nosize: 1,
+    make: function (r) { return { c: r.pick(CATC), op: r.chance(0.6), rb: r.chance(0.5), rc: r.pick([K.red, K.blu]) }; },
+    draw: function (p) {
+      const d = p.c === '#fffaf0' ? '#e9a15a' : p.c === '#5f5964' ? '#3f3a45' : dark(p.c, 0.3), w = p.c === '#5f5964' ? '#fff3df' : INK;
+      return tube('M10,-5C27,-2 30,-17 23,-26', p.c, 6) + P('M-15,0C-19,-17 -10,-29 0,-29C10,-29 19,-17 15,0Z', p.c) + E(0, -9, 7.5, 9, '#fff', NO + ' opacity=".85"') + P('M-4,0V-6M4,0V-6') +
+        P('M-17,-47L-15,-62L-5,-55H5L15,-62L17,-47C19,-33 9,-27 0,-27C-9,-27 -19,-33 -17,-47Z', p.c) + P('M-13,-52L-12.5,-57L-9,-54ZM13,-52L12.5,-57L9,-54Z', K.pnk, NO) +
+        P('M0,-54V-49M-5,-53V-50M5,-53V-50', '', st(d, 2.6)) +
+        (p.op ? C(-7, -42, 2.5, w, NO) + C(7, -42, 2.5, w, NO) : P('M-10.5,-42Q-7,-38.5 -3.5,-42M3.5,-42Q7,-38.5 10.5,-42', '', st(w, 2.2))) +
+        P('M-2.2,-38H2.2L0,-35.6Z', '#e8788a', NO) + P('M0,-35.6Q-3,-32.5 -5.5,-34.6M0,-35.6Q3,-32.5 5.5,-34.6', '', st(w, 1.6)) + P('M-12,-38L-21,-40M-12,-35.5L-21,-34.5M12,-38L21,-40M12,-35.5L21,-34.5', '', st(w === INK ? INK : '#cfc6b8', 1.3)) +
+        (p.rb ? P('M0,-26L-10,-31V-20ZL10,-31V-20Z', p.rc, 'stroke-width="1.8"') + C(0, -26, 2.8, K.yel, 'stroke-width="1.4"') : '');
+    },
+    muts: [color('c', CATC, 'ねこの色'), part('op', 'ねこの目', 1, [-14, -48, 14, -34], 13), part('rb', 'ねこの リボン', 1, [-13, -34, 13, -17], 16)],
+  };
+  PR.rabbit = {
+    name: 'うさぎ', iru: 1, box: [-25, -58, 21, 1], flip: 1, live: 'hop', nosize: 1,
+    make: function (r) { return { c: r.pick(['#fffdf7', '#b07d4c']), up: r.chance(0.6) }; },
+    draw: function (p) {
+      const ear = G('translate(4 -34) rotate(-8)', E(0, -11, 5, 13, p.c) + E(0, -10, 2.2, 8, K.pnk, NO));
+      return C(-19, -11, 5.5, '#fff') + E(-3, -13, 17, 14, p.c) + ear + (p.up ? G('translate(12 -34) rotate(14)', E(0, -11, 5, 13, p.c) + E(0, -10, 2.2, 8, K.pnk, NO)) : P('M10,-34C14,-46 22,-46 21,-36C20,-29 15,-31 12,-33Z', p.c)) +
+        C(8, -26, 12, p.c) + eye(12, -29, 2.2) + C(19, -25, 2, '#e8788a', NO) + blush(9, -22, 2.4) + E(6, -2, 9, 3.6, p.c);
+    },
+    muts: [color('c', ['#fffdf7', '#b07d4c'], 'うさぎの色'), part('up', 'うさぎの耳', 1, [0, -60, 23, -28], 20)],
+  };
+  PR.duck = {
+    name: 'あひる', iru: 1, box: [-21, -25, 26, 7], flip: 1, live: 'bob',
+    make: function (r) { return { c: r.pick([K.wht, K.yel, '#b98a5e']) }; },
+    draw: function (p) {
+      return P('M-16,-2C-23,-10 -20,-16 -15,-13C-8,-9 0,-14 5,-12C15,-10 16,1 8,4C0,6 -12,5 -16,-2Z', p.c) + C(10, -16, 8, p.c) + P('M17,-19L26,-15L17,-12Z', K.ora) + eye(12, -18, 1.8) +
+        P('M-10,-5C-4,-10 4,-9 6,-5C2,1 -6,1 -10,-5Z', dark(p.c, 0.12), 'stroke-width="1.6"') + P('M-21,6Q-14,2 -7,6T7,6T21,6', '', st('#fff', 2.4));
+    },
+    muts: [color('c', [K.wht, K.yel, '#b98a5e'], 'あひるの色')],
+  };
+  PR.frog = {
+    name: 'かえる', iru: 1, box: [-20, -30, 20, 0], live: 'hop',
+    make: function (r) { return { c: r.pick([K.lgr, '#5fb06a']), op: r.chance(0.6) }; },
+    draw: function (p) {
+      return E(-15, -4, 6, 4.5, p.c) + E(15, -4, 6, 4.5, p.c) + C(-9, -23, 6.5, p.c) + C(9, -23, 6.5, p.c) + E(0, -12, 17, 12, p.c) + E(0, -7, 9, 6, '#f7f7d5', NO) +
+        (p.op ? C(-9, -24, 3.8, '#fff', 'stroke-width="1.4"') + C(9, -24, 3.8, '#fff', 'stroke-width="1.4"') + eye(-8.4, -24, 2) + eye(8.4, -24, 2) : P('M-13,-23Q-9,-19 -5,-23M5,-23Q9,-19 13,-23')) + P('M-8,-14Q0,-8 8,-14') + blush(-12, -13) + blush(12, -13);
+    },
+    muts: [part('op', 'かえるの目', 1, [-17, -30, 17, -17], 13)],
+  };
+  PR.snail = {
+    name: 'かたつむり', iru: 1, box: [-20, -27, 25, 0], flip: 1, live: 'jig',
+    make: function (r) { return { c: r.pick([K.ora, K.pnk, K.blu, K.brn]) }; },
+    draw: function (p) {
+      return P('M20,-13L23,-24M16,-14L16,-25', '', 'stroke-width="2"') + C(23, -25, 2, INK, NO) + C(16, -26, 2, INK, NO) + P('M-20,0C-18,-7 6,-3 10,-9C11,-18 24,-17 24,-9C24,-2 16,0 10,0Z', '#f3dcb4') +
+        C(-3, -14, 12.5, p.c) + P('M-3,-14C-3,-18 3,-17 3,-12C3,-6 -9,-6 -9,-14C-9,-21 1,-23 6,-18', '', st(dark(p.c, 0.35), 2.2)) + eye(20, -9, 1.5);
+    },
+    muts: [color('c', [K.ora, K.pnk, K.blu, K.brn, K.yel], 'かたつむりの からの色', 1, [-16, -27, 10, -1])],
+  };
+  PR.ladybug = {
+    name: 'てんとう虫', iru: 1, box: [-14, -13, 17, 2], flip: 2, live: 'jig',
+    make: function (r) { return { c: r.pick([K.red, K.yel]), on: some(r, 4, r.int(2, 4)) }; },
+    draw: function (p) {
+      let s = C(12, -4, 5, INK) + P('M-13,0A13,12.5 0 0 1 13,0Z', p.c) + P('M-8,1V3M0,1V3M8,1V3');
+      [[-7, -4], [-1, -8.5], [1, -3], [7, -5]].forEach(function (q, i) { if (p.on[i]) s += C(q[0], q[1], 2.3, INK, NO); });
+      return s;
+    },
+    muts: [color('c', [K.red, K.yel], 'てんとう虫の色', 2)],
+  };
+
+  /* ---- 公園・町 ---- */
+  PR.bench = {
+    name: 'ベンチ', box: [-35, -35, 35, 0], live: 'jig', nosize: 1,
+    make: function (r) { return { c: r.pick(['#d98b4a', K.blu, K.red, K.grn]) }; },
+    draw: function (p) {
+      return P('M-27,0V-34M27,0V-34', '', st('#5d5148', 5)) + R(-33, -35, 66, 8, 3, p.c) + R(-33, -25, 66, 8, 3, p.c) + R(-35, -15, 70, 7, 3, lite(p.c, 0.18));
+    },
+    muts: [color('c', ['#d98b4a', K.blu, K.red, K.grn, K.yel], 'ベンチの色')],
+  };
+  PR.slide = {
+    name: 'すべり台', box: [-31, -70, 44, 0], flip: 1, live: 'jig', nosize: 1,
+    make: function (r) { return { c: r.pick([K.red, K.yel, K.blu, K.grn]) }; },
+    draw: function (p) {
+      return P('M-29,0L-22,-54M-14,0L-10,-54M-28,-10H-13M-26,-22H-12M-24,-34H-11M-23,-45H-10', '', st('#75828a', 3.6)) + P('M-23,-54V-68H-6V-54', '', st('#75828a', 3.6)) +
+        P('M-6,-56C8,-50 18,-14 44,-9V0C12,-3 0,-34 -9,-46Z', p.c) + P('M0,-48C12,-34 20,-14 38,-6', '', st(lite(p.c, 0.55), 3)) + R(-26, -57, 22, 7, 2, dark(p.c, 0.1));
+    },
+    muts: [color('c', [K.red, K.yel, K.blu, K.grn], 'すべり台の色', 1, [-26, -57, 44, 0])],
+  };
+  PR.lamp = {
+    name: 'がいとう', box: [-12, -98, 12, 0], live: 'sway', nosize: 1,
+    make: function (r) { return { on: r.chance(0.5) }; },
+    draw: function (p) {
+      return R(-2.5, -74, 5, 74, 1, '#5d6b73') + R(-7, -6, 14, 6, 2, '#5d6b73') + P('M-7,-74L-10,-90H10L7,-74Z', p.on ? '#ffe066' : '#7f8f98') + P('M-12,-90L0,-98L12,-90Z', '#5d6b73');
+    },
+    muts: [part('on', 'がいとうの明かり', 1, [-13, -98, 13, -72], 16)],
+  };
+  PR.ball = {
+    name: 'ボール', box: [-14, -27, 14, 0], live: 'hop',
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.grn, K.pur]) }; },
+    draw: function (p) {
+      return C(0, -13.5, 13.5, '#fff') + P('M0,-27C-6,-20 -6,-7 0,0C-18,0 -18,-27 0,-27Z', p.c, 'stroke-width="1.6"') + P('M0,-27C6,-20 6,-7 0,0C18,0 18,-27 0,-27Z', p.c, 'stroke-width="1.6"') + C(0, -13.5, 13.5, 'none');
+    },
+    muts: [color('c', [K.red, K.blu, K.grn, K.pur], 'ボールの色', 1, undefined, 21)],
+  };
+  PR.house = {
+    name: 'いえ', box: [-43, -84, 43, 0], live: 'jig', nosize: 1,
+    make: function (r) { return { roof: r.pick([K.red, K.blu, K.grn, '#8d6e63']), wall: r.pick(['#fff3d9', '#fbe0c8', '#e6eff0']), ch: r.chance(0.5), dr: r.chance(0.5), lit: r.chance(0.5) }; },
+    draw: function (p) {
+      const x = p.dr ? 15 : -15;
+      return (p.ch ? R(17, -84, 11, 26, 1, '#b9603f') : '') + R(-33, -48, 66, 48, 1, p.wall) + P('M-43,-45L0,-82L43,-45Z', p.roof) + P('M-22,-52H22M-12,-61H12', '', st(dark(p.roof, 0.25), 2)) +
+        R(x - 9, -28, 18, 28, 2, '#a8703f') + C(x + 5, -13, 1.8, K.yel, NO) + R(-x - 10, -36, 20, 17, 2, p.lit ? '#ffe27a' : '#6d9db8') + P('M' + -x + ',-36V-19M' + (-x - 10) + ',-27.5H' + (-x + 10), '', 'stroke-width="1.6"');
+    },
+    muts: [color('roof', [K.red, K.blu, K.grn, '#8d6e63', K.yel], 'やねの色', 1, [-43, -83, 43, -44]), part('ch', 'えんとつ', 1, [13, -86, 32, -58], 17), part('dr', 'ドアの場所', 1, [-28, -38, 28, 0], 28), part('lit', 'まどの明かり', 2, function (p) { return p.dr ? [-27, -38, -3, -17] : [3, -38, 27, -17]; })],
+  };
+  PR.person = {
+    name: '人', iru: 1, box: [-19, -67, 25, 0], flip: function (p) { return p.bag ? 2 : 0; }, live: 'hop', nosize: 1,
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.yel, K.grn, K.pur, K.pnk]), bag: r.chance(0.6), hat: r.chance(0.45), hc: r.pick(['#5a4636', '#c9c6c2']), hatc: r.pick([K.yel, K.wht, K.red]), bc: r.pick([K.grn, K.ora]) }; },
+    draw: function (p) {
+      const skin = '#fbd9b8';
+      return R(-7, -10, 5, 9, 2, skin) + R(2, -10, 5, 9, 2, skin) + E(-5, -1, 5, 2.6, '#7a4b34') + E(5, -1, 5, 2.6, '#7a4b34') +
+        tube('M-9,-29C-16,-25 -17,-20 -16,-15', p.c, 4.6) + P('M-13,-8C-13,-24 -9,-35 0,-35C9,-35 13,-24 13,-8Z', p.c) + P('M-7,-8V-24H7V-8', '#fff', 'stroke-width="1.6"') +
+        (p.bag ? P('M13,-17C14,-24 21,-24 22,-17', '', 'stroke-width="2"') + P('M10,-17H25L23,-2H12Z', p.bc) : '') + tube('M9,-29C16,-26 18,-22 17,-17', p.c, 4.6) +
+        (p.hat ? '' : C(0, -61, 5, p.hc)) + C(0, -46, 12.5, skin) + P('M-13,-44C-16,-63 16,-63 13,-44C10,-52 5,-54 0,-54C-5,-54 -10,-52 -13,-44Z', p.hc) +
+        (p.hat ? P('M-10,-53C-10,-67 10,-67 10,-53Z', p.hatc) + E(0, -53, 17, 4, p.hatc) : '') + eye(-4.5, -45, 1.7) + eye(4.5, -45, 1.7) + smile(0, -41, 3) + blush(-8, -41) + blush(8, -41);
+    },
+    muts: [color('c', [K.red, K.blu, K.yel, K.grn, K.pur, K.pnk], 'ふくの色', 1, [-19, -35, 14, -7]), part('bag', '買いものぶくろ', 1, [8, -26, 27, 0], 16), part('hat', 'ぼうし', 1, [-18, -68, 18, -48], 22)],
+  };
+  PR.bike = {
+    name: 'じてんしゃ', box: [-30, -42, 31, 0], flip: 1, live: 'jig', nosize: 1,
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.grn, K.yel]), bk: r.chance(0.6) }; },
+    draw: function (p) {
+      const w = function (x) { return C(x, -12, 11, '#fff') + C(x, -12, 11, 'none', st('#59636a', 3.4)) + P('M' + x + ',-23V-1M' + (x - 11) + ',-12H' + (x + 11), '', st('#a9b1b6', 1.4)); };
+      return w(-18) + w(18) + (p.bk ? P('M17,-38H31L29,-26H19Z', '#d9a866') + P('M19,-32H30M24,-38V-26', '', 'stroke-width="1.4"') : '') + tube('M-18,-12L-7,-28H12L0,-12ZM-7,-28L0,-12M12,-28L18,-12M12,-28L10,-37L16,-39', p.c, 2.6) + P('M-14,-31H-1L-4,-35H-12Z', INK);
+    },
+    muts: [color('c', [K.red, K.blu, K.grn, K.yel], 'じてんしゃの色'), part('bk', 'じてんしゃの かご', 1, [13, -42, 33, -24], 14)],
+  };
+  PR.post = {
+    name: 'ポスト', box: [-14, -50, 14, 0], live: 'jig', nosize: 1,
+    make: function () { return { c: K.red }; },
+    draw: function (p) {
+      return R(-11, -5, 22, 5, 1, dark(p.c)) + R(-10, -40, 20, 36, 2, p.c) + P('M-13,-38C-12,-51 12,-51 13,-38Z', p.c) + R(-6, -34, 12, 3.4, 1, INK, NO) + R(-6, -27, 12, 12, 1, '#fff', 'stroke-width="1.4"') + P('M-4,-24.5H4M-4,-21.5H4M0,-21.5V-17', '', st(p.c, 2));
+    },
+    muts: [color('c', [K.red, K.blu, K.grn, K.yel], 'ポストの色')],
+  };
+  const SHOPS = {
+    yaoya: { name: 'やおや', sign: K.grn, goods: [K.red, K.ora, K.lgr] },
+    sakana: { name: 'さかなや', sign: K.blu, goods: ['fish', 'fish', 'fish'] },
+    pan: { name: 'パンや', sign: '#b5713a', goods: ['bread', 'bread', 'bread'] },
+    hana: { name: 'はなや', sign: '#c9568b', goods: ['fl0', 'fl1', 'fl2'] },
+    ocha: { name: 'おちゃ', sign: K.dgr, goods: ['tin0', 'tin1', 'tin0'] },
+    dango: { name: 'だんご', sign: K.red, goods: ['dango', 'dango', 'dango'] },
+  };
+  function goods(k, x, y) {
+    if (k === 'fish') return P('M' + (x - 11) + ',' + y + 'C' + (x - 5) + ',' + (y - 8) + ' ' + (x + 4) + ',' + (y - 7) + ' ' + (x + 7) + ',' + y + 'L' + (x + 13) + ',' + (y - 5) + 'V' + (y + 5) + 'L' + (x + 7) + ',' + y + 'C' + (x + 4) + ',' + (y + 7) + ' ' + (x - 5) + ',' + (y + 7) + ' ' + (x - 11) + ',' + y + 'Z', '#7fb4d6', 'stroke-width="1.6"') + eye(x - 6, y - 1, 1.3);
+    if (k === 'bread') return E(x, y - 1, 11, 7, '#e2a04f', 'stroke-width="1.8"') + P('M' + (x - 5) + ',' + (y - 5) + 'l3,5M' + (x + 1) + ',' + (y - 6) + 'l3,5', '', st('#a86a2a', 1.8));
+    if (k.indexOf('fl') === 0) { const c = [K.red, K.yel, K.pnk][+k[2]]; return P('M' + x + ',' + (y + 6) + 'V' + (y - 5), '', st(K.dgr, 3)) + C(x - 6, y - 5, 5, c, 'stroke-width="1.6"') + C(x + 6, y - 5, 5, c, 'stroke-width="1.6"') + C(x, y - 11, 5, c, 'stroke-width="1.6"'); }
+    if (k.indexOf('tin') === 0) return R(x - 8, y - 14, 16, 20, 2, k === 'tin0' ? '#4f8f5b' : '#c65a3e', 'stroke-width="1.8"') + R(x - 8, y - 9, 16, 7, 0, '#fff4d8', NO);
+    if (k === 'dango') return P('M' + (x - 13) + ',' + (y + 2) + 'H' + (x + 14), '', st('#b98a5e', 2.4)) + C(x - 8, y + 1, 5, K.pnk, 'stroke-width="1.6"') + C(x, y + 1, 5, '#fff', 'stroke-width="1.6"') + C(x + 8, y + 1, 5, K.lgr, 'stroke-width="1.6"');
+    return C(x - 6, y + 1, 6, k, 'stroke-width="1.8"') + C(x + 6, y + 1, 6, k, 'stroke-width="1.8"') + C(x, y - 7, 6, k, 'stroke-width="1.8"');
+  }
+  PR.shop = {
+    name: 'おみせ', box: [-57, -152, 57, 0], fixed: 1, live: 'none',
+    make: function (r) { return { k: r.pick(Object.keys(SHOPS)), aw: r.pick([K.red, K.blu, K.grn, K.ora]), on: some(r, 3, 3), ln: r.chance(0.5), wall: r.pick(['#fff1d6', '#f6e3cf', '#e9f0ea']) }; },
+    draw: function (p) {
+      const s0 = SHOPS[p.k];
+      let s = R(-55, -150, 110, 150, 1, p.wall) + R(-47, -145, 94, 27, 5, p.sc || s0.sign) + T(0, -125, 18.5, s0.name, '#fff');
+      s += R(-46, -92, 92, 60, 0, '#7a5a44') + R(-46, -92, 92, 18, 0, '#5b4132', NO);
+      s += P('M-18,-90V-76M18,-90V-76', '', 'stroke-width="1.6"') + C(-18, -72, 4.5, '#ffe27a', 'stroke-width="1.6"') + C(18, -72, 4.5, '#ffe27a', 'stroke-width="1.6"');
+      for (let i = 0; i < 7; i++) s += P('M' + (-56 + i * 16) + ',-114h16v17a8,7 0 0 1 -16,0Z', i % 2 ? '#fff' : p.aw, 'stroke-width="1.8"');
+      s += R(-51, -34, 102, 34, 2, '#c98d54') + P('M-51,-24H51M-17,-24V0M17,-24V0', '', 'stroke-width="1.8"') + R(-51, -36, 102, 6, 2, '#e0ab6d');
+      [-33, 0, 33].forEach(function (x, i) { if (p.on[i]) s += goods(s0.goods[i], x, -44); });
+      if (p.ln) s += G('translate(-44 -90)', P('M0,0V4') + E(0, 13, 8.5, 10, K.red, 'stroke-width="1.8"') + P('M-8,10H8M-8,16H8', '', st('#fff', 1.4)) + R(-4, 2, 8, 3, 1, INK, NO) + R(-4, 21, 8, 3, 1, INK, NO));
+      return s;
+    },
+    muts: [color('aw', [K.red, K.blu, K.grn, K.ora, K.pnk], '日よけの色', 1, [-57, -116, 57, -89]), num('on', 'お店の品ものの数', 1, [-50, -62, 50, -34], 20), part('ln', 'ちょうちん', 1, [-56, -92, -32, -62], 20),
+      { type: 'color', g: 1, say: 'かんばんの色', area: [-48, -146, 48, -117], set: function (p, r) { const now = p.sc || SHOPS[p.k].sign; const o = [K.grn, K.blu, K.red, '#5b4132', K.pur].filter(function (c) { return gap(c, now) > 53; }); return { sc: r.pick(o) }; } }],
+  };
+  PR.flag = {
+    name: 'はた', box: [-9, 0, 9, 20], live: 'swing', nosize: 1,
+    make: function (r) { return { c: r.pick([K.red, K.yel, K.blu, K.grn, K.wht]) }; },
+    draw: function (p) { return P('M-9,0H9L0,20Z', p.c); },
+    muts: [color('c', [K.red, K.yel, K.blu, K.grn, K.wht], 'はたの色', 2)],
+  };
+  PR.aboard = {
+    name: '立てかんばん', box: [-17, -45, 17, 0], live: 'jig', nosize: 1,
+    make: function (r) { return { c: r.pick(['#3f6b50', K.nav]), t: r.pick(['本日<br>特売', '本日<br>休み', '大安<br>売り']) }; },
+    draw: function (p) {
+      const t = p.t.split('<br>');
+      return P('M-14,0L-10,-10M14,0L10,-10', '', 'stroke-width="3"') + R(-16, -45, 32, 38, 3, p.c) + T(0, -29, 12.5, t[0], '#fff') + T(0, -14, 12.5, t[1], '#ffe27a');
+    },
+    muts: [color('c', ['#3f6b50', K.nav, K.red, K.wht].slice(0, 3), 'かんばんの色'), look('t', ['本日<br>特売', '本日<br>休み', '大安<br>売り'], 'かんばんの字', 1, [-15, -43, 15, -9], 15)],
+  };
+
+  /* ---- 台所 ---- */
+  PR.window = {
+    name: 'まど', box: [-49, -41, 49, 37], fixed: 1, live: 'none',
+    make: function (r) { return { cur: r.pick([K.red, K.blu, K.yel, K.grn, K.pnk]), sun: r.chance(0.6), two: r.chance(0.7), snow: false, bird: r.chance(0.4) }; },
+    draw: function (p) {
+      const cur = P('M-46,-37H-21C-22,-14 -29,4 -39,11L-46,18Z', p.cur) + P('M-39,-36C-38,-15 -41,2 -43,11M-30,-36C-29,-18 -33,-3 -37,5', '', st(dark(p.cur, 0.2), 1.8));
+      let s = R(-42, -35, 84, 70, 2, p.snow ? '#8fa9c9' : '#bfe6f5', NO);
+      s += p.snow ? P('M-42,35V16C-20,6 0,18 42,10V35Z', '#fff', NO) : P('M-42,35V14C-20,2 4,18 42,6V35Z', '#8fc77d', NO);
+      if (p.snow) s += [[-30, -22], [-12, -6], [8, -24], [26, -8], [14, 4], [-26, 2], [34, -26]].map(function (q) { return C(q[0], q[1], 2.2, '#fff', NO); }).join('');
+      if (p.sun) s += p.snow ? C(8, 12, 8, '#fff', 'stroke-width="1.6"') + C(8, 0, 6, '#fff', 'stroke-width="1.6"') + eye(6, 0, 1) + eye(10, 0, 1) : C(13, -18, 9, '#ffd34d', st('#d97f12', 1.8));
+      s += P('M0,-35V35M-42,0H42', '', st('#8a5a34', 4)) + R(-42, -35, 84, 70, 2, 'none', st('#8a5a34', 5));
+      if (p.bird) s += G('translate(-14 33) scale(.8)', P('M-11,-7L-20,-11L-18,-2Z', '#c78a4a') + E(0, -8, 12, 8.5, '#d9a05a') + P('M10,-11L18,-8L10,-6Z', K.ora) + eye(6, -11, 1.8));
+      return s + cur + (p.two ? G('scale(-1 1)', cur) : '') + P('M-48,-38H48', '', st('#6e4526', 4.4));
+    },
+    muts: [color('cur', [K.red, K.blu, K.yel, K.grn, K.pnk], 'カーテンの色'), part('two', '右の カーテン', 1, [18, -40, 49, 21], 32), part('sun', 'まどの外', 1, function (p) { return p.snow ? [-4, -12, 22, 24] : [2, -32, 28, -6]; }, 17), part('bird', 'まどの とり', 1, [-32, 14, 4, 36], 18)],
+  };
+  const handA = function (h, len) { const a = h * Math.PI / 6 - Math.PI / 2; return 'M0,0L' + n1(Math.cos(a) * len) + ',' + n1(Math.sin(a) * len); };
+  PR.clock = {
+    name: 'とけい', box: [-23, -23, 23, 23], live: 'swing', nosize: 1,
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.grn, '#a8703f']), h: r.int(1, 12), m: r.pick([0, 6]) }; },
+    draw: function (p) {
+      let s = C(0, 0, 22, p.c) + C(0, 0, 17.5, '#fffdf5', 'stroke-width="1.6"');
+      for (let i = 0; i < 4; i++) s += C(n1(Math.cos(i * Math.PI / 2) * 14), n1(Math.sin(i * Math.PI / 2) * 14), 1.4, INK, NO);
+      return s + P(handA(p.h + p.m / 12, 9.5), '', st(INK, 5)) + P(handA(p.m * 2, 13), '', st('#c0392b', 2.6)) + C(0, 0, 2, INK, NO);
+    },
+    muts: [color('c', [K.red, K.blu, K.grn, '#a8703f', K.yel], 'とけいの色'),
+      { type: 'look', g: 1, z: 15, say: 'とけいの はり', area: [-19, -19, 19, 19], set: function (p, r) { return { h: (p.h + r.pick([3, 4, 5, 6, 7, 8]) - 1) % 12 + 1 }; } }],
+  };
+  PR.jar = {
+    name: 'びん', box: [-12, -33, 12, 0], live: 'jig',
+    make: function (r) { return { c: r.pick([K.red, K.yel, K.grn, K.brn]), lid: r.pick([K.red, K.blu, K.wht]), lb: r.chance(0.5) }; },
+    draw: function (p) {
+      return R(-11, -26, 22, 26, 5, '#eef7f7') + P('M-10,-17H10V-5C10,-1 8,-1 6,-1H-6C-8,-1 -10,-1 -10,-5Z', p.c, NO) + R(-11, -26, 22, 26, 5, 'none') + R(-9, -33, 18, 8, 2, p.lid) + (p.lb ? R(-7, -15, 14, 9, 1, '#fff', 'stroke-width="1.4"') : '');
+    },
+    muts: [color('c', [K.red, K.yel, K.grn, K.brn, K.pur], 'びんの中身', 1, [-12, -25, 12, 0], 16), color('lid', [K.red, K.blu, K.wht, K.yel], 'びんの ふたの色', 1, [-11, -35, 11, -23], 12)],
+  };
+  PR.mug = {
+    name: 'カップ', box: [-11, -20, 20, 0], flip: 2, live: 'jig',
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.yel, K.grn, K.wht, K.pnk]), h: r.chance(0.5) }; },
+    draw: function (p) {
+      return tube('M8,-15C19,-16 19,-4 8,-5', p.c, 2.6) + P('M-11,-20H10V-4C10,0 8,0 6,0H-7C-9,0 -11,0 -11,-4Z', p.c) + (p.h ? P('M-0.5,-5C-8,-10 -5,-15 -0.5,-12C4,-15 7,-10 -0.5,-5Z', p.c === K.red || p.c === K.pnk ? '#fff' : '#e2523f', NO) : '');
+    },
+    muts: [color('c', [K.red, K.blu, K.yel, K.grn, K.wht, K.pnk], 'カップの色')],
+  };
+  PR.plates = {
+    name: 'おさら', box: [-19, -32, 19, 0], live: 'jig', nosize: 1,
+    make: function (r) { return { n: r.int(3, 5), c: r.pick([K.blu, K.red, K.yel]) }; },
+    draw: function (p) {
+      let s = '';
+      for (let i = 0; i < p.n; i++) s += R(-18, -6 * i - 6, 36, 6, 3, i % 2 ? p.c : '#fff');
+      return s;
+    },
+    muts: [pile('n', 2, 5, 'おさらの数', 1, undefined, 15), color('c', [K.blu, K.red, K.yel, K.grn], 'おさらの色', 1, undefined, 13)],
+  };
+  PR.teapot = {
+    name: 'きゅうす', box: [-25, -31, 27, 0], flip: 1, live: 'jig',
+    make: function (r) { return { c: r.pick(['#b5613c', K.dgr, K.blu, '#6b4a3a']) }; },
+    draw: function (p) {
+      return tube('M-15,-17H-22', p.c, 5) + P('M12,-10C20,-12 20,-20 27,-22L25,-14C22,-10 18,-4 12,-4Z', p.c) + P('M-17,-10C-17,-22 -8,-24 0,-24C8,-24 17,-22 17,-10C17,-3 10,0 0,0C-10,0 -17,-3 -17,-10Z', p.c) + P('M-11,-22C-8,-27 8,-27 11,-22Z', lite(p.c, 0.15)) + C(0, -28, 3, p.c) + P('M-11,-14C-10,-18 -6,-19 -3,-19', '', st(lite(p.c, 0.5), 2.6));
+    },
+    muts: [color('c', ['#b5613c', K.dgr, K.blu, K.yel, K.wht], 'きゅうすの色')],
+  };
+  PR.ladle = {
+    name: 'おたま', box: [-12, 0, 12, 52], live: 'swing', nosize: 1,
+    make: function () { return {}; },
+    draw: function () { return P('M0,5V36', '', st(INK, 6.4)) + P('M0,5V36', '', st('#c3ccd1', 3)) + C(0, 4, 3, '#fff') + P('M-12,36H12C12,54 -12,54 -12,36Z', '#c3ccd1'); },
+  };
+  PR.turner = {
+    name: 'フライ返し', box: [-10, 0, 10, 54], live: 'swing', nosize: 1,
+    make: function (r) { return { c: r.pick([K.red, K.blu, '#5a4a40']) }; },
+    draw: function (p) { return P('M0,20V34', '', st(INK, 5)) + R(-3.5, 1, 7, 22, 3, p.c) + R(-10, 33, 20, 21, 3, '#c3ccd1') + P('M-4,38V49M0,38V49M4,38V49', '', 'stroke-width="1.8"'); },
+  };
+  PR.pan = {
+    name: 'フライパン', box: [-20, 0, 20, 62], live: 'swing', nosize: 1,
+    make: function () { return {}; },
+    draw: function () { return R(-3.5, 1, 7, 26, 3, '#5a4a40') + C(0, 43, 19, '#4a4f55') + C(0, 43, 13.5, '#70777e', 'stroke-width="1.6"') + P('M-8,39C-7,35 -3,33 0,33', '', st('#a9b1b6', 2.4)); },
+  };
+  PR.mitten = {
+    name: 'なべつかみ', box: [-14, 0, 18, 42], flip: 2, live: 'swing', nosize: 1,
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.grn, K.yel]), h: r.chance(0.5) }; },
+    draw: function (p) {
+      return P('M0,0V6') + P('M8,15C16,17 22,24 20,30C17,35 11,31 8,27Z', p.c) + P('M-12,12H11V28C11,45 -12,45 -12,28Z', p.c) + R(-13, 6, 25, 8, 3, '#fff') + (p.h ? P('M-0.5,34C-9,28 -6,21 -0.5,25C5,21 8,28 -0.5,34Z', '#fff', NO) : '');
+    },
+    muts: [color('c', [K.red, K.blu, K.grn, K.yel], 'なべつかみの色'), part('h', 'なべつかみの もよう', 1, [-10, 18, 9, 37], 13)],
+  };
+  PR.kettle = {
+    name: 'やかん', box: [-25, -47, 32, 0], flip: 1, live: 'jig', nosize: 1,
+    make: function (r) { return { c: r.pick([K.red, K.yel, K.blu, '#b9c2c7']), st: false }; },
+    draw: function (p) {
+      return tube('M-14,-27C-14,-47 14,-47 14,-27', '#5a4a40', 3) + P('M15,-14C24,-16 23,-26 31,-29L32,-22C28,-18 27,-7 16,-4Z', p.c) + P('M-23,-6C-25,-26 -12,-31 0,-31C12,-31 25,-26 22,-6C21,0 18,0 14,0H-15C-19,0 -22,0 -23,-6Z', p.c) +
+        P('M-12,-28C-8,-34 8,-34 12,-28Z', lite(p.c, 0.2)) + C(0, -35, 3, '#5a4a40') + P('M-16,-12C-16,-19 -12,-23 -7,-24', '', st(lite(p.c, 0.65), 3.2));
+    },
+    muts: [color('c', [K.red, K.yel, K.blu, '#b9c2c7'], 'やかんの色')],
+  };
+  PR.pot = {
+    name: 'おなべ', box: [-33, -43, 33, 0], live: 'jig', nosize: 1,
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.grn, K.ora]), lid: true, dot: r.chance(0.5) }; },
+    draw: function (p) {
+      return tube('M-24,-16H-31M24,-16H31', '#5a4a40', 3) + (p.lid ? P('M-25,-24C-22,-38 22,-38 25,-24Z', lite(p.c, 0.25)) + C(0, -37, 3.6, '#5a4a40') : steam(0, -27)) + P('M-25,-25H25V-6C25,0 22,0 18,0H-18C-22,0 -25,0 -25,-6Z', p.c) + R(-27, -27, 54, 5, 2, p.c) +
+        (p.dot ? [-14, 0, 14].map(function (x) { return C(x, -11, 3.6, '#fff', NO); }).join('') : P('M-18,-16V-8', '', st(lite(p.c, 0.6), 3)));
+    },
+    muts: [color('c', [K.red, K.blu, K.grn, K.yel], 'おなべの色'), part('lid', 'おなべの ふた', 1, [-27, -47, 27, -22]), part('dot', 'おなべの もよう', 1, [-22, -18, 22, -3], 14)],
+  };
+  PR.board = {
+    name: 'まな板', box: [-37, -26, 37, 0], live: 'jig', nosize: 1, fixed: 1,
+    make: function (r) { return { v: r.pick(['carrot', 'daikon', 'cucumber']), kn: r.chance(0.6) }; },
+    draw: function (p) {
+      let s = R(-37, -7, 74, 7, 3, '#ecc58c');
+      if (p.v === 'carrot') s += P('M-30,-16L6,-22C13,-23 14,-9 7,-9Z', K.ora) + P('M11,-16C17,-24 23,-22 25,-18C20,-16 22,-12 17,-10C14,-10 12,-13 11,-16Z', K.grn) + P('M-8,-18V-14M0,-19V-14', '', 'stroke-width="1.6"');
+      if (p.v === 'daikon') s += P('M-30,-15L-4,-23H7C13,-23 13,-8 7,-8H-6Z', '#fffdf5') + P('M11,-16C17,-26 24,-24 26,-19C20,-16 22,-11 17,-9C14,-9 12,-13 11,-16Z', K.grn) + P('M-6,-19H0M-2,-13H5', '', 'stroke-width="1.6"');
+      if (p.v === 'cucumber') s += P('M-28,-10C-22,-22 12,-24 22,-15C24,-9 18,-8 12,-8H-24C-28,-8 -29,-9 -28,-10Z', '#5b9e57') + [-14, -4, 6].map(function (x) { return C(x, -14, 1.4, '#d8efb8', NO); }).join('');
+      return s + (p.kn ? G('translate(30 -8)', P('M-2,-4L-2,-24C5,-22 6,-10 5,-4Z', '#d5dcdf') + R(-3, -5, 9, 6, 2, '#5a4a40')) : '');
+    },
+    muts: [look('v', ['carrot', 'daikon', 'cucumber'], 'まな板の やさい', 1, [-31, -26, 26, -7]), part('kn', 'ほうちょう', 1, [24, -34, 38, -4], 16)],
+  };
+  PR.cooker = {
+    name: '炊飯き', box: function (p) { return [-23, p.st ? -61 : -40, 23, 0]; }, live: 'jig', nosize: 1,
+    make: function (r) { return { c: r.pick(['#fffdf7', K.red, K.pnk, '#6b7780']), st: r.chance(0.5) }; },
+    draw: function (p) {
+      return (p.st ? steam(8, -40) : '') + tube('M-12,-31C-12,-42 12,-42 12,-31', '#6d777d', 2.4) + P('M-22,-16C-23,-32 -12,-34 0,-34C12,-34 23,-32 22,-16Z', lite(p.c, 0.2)) + P('M-22,-17H22L20,-4C19,0 17,0 14,0H-14C-17,0 -19,0 -20,-4Z', p.c) + R(-8, -13, 16, 9, 2, '#e9f3f3', 'stroke-width="1.6"') + C(-3, -8.5, 1.8, K.red, NO) + C(3.4, -8.5, 1.8, K.grn, NO);
+    },
+    muts: [color('c', ['#fffdf7', K.red, K.blu, '#6b7780'], '炊飯きの色'), part('st', '炊飯きの ゆげ', 1, [-3, -63, 19, -36], 15)],
+  };
+  PR.veg = {
+    name: 'やさいのかご', box: [-32, -52, 32, 0], live: 'jig', nosize: 1, fixed: 1,
+    make: function (r) { return { on: some(r, 4, r.int(3, 4)) }; },
+    draw: function (p) {
+      let s = '';
+      if (p.on[0]) s += P('M-24,-14L-30,-48M-20,-14L-20,-51M-16,-14L-12,-48', '', st(K.dgr, 6)) + P('M-22,-30V-14H-14V-30Z', '#f7fbe9', 'stroke-width="1.8"');
+      if (p.on[1]) s += P('M-2,-14C-9,-30 -4,-44 3,-44C10,-44 14,-30 8,-14Z', K.yel) + P('M-1,-36H8M-3,-29H10M-3,-22H10M3,-43V-16', '', st('#c78d17', 1.5));
+      if (p.on[2]) s += P('M12,-14C10,-28 15,-36 22,-36C30,-34 30,-20 24,-14Z', '#6b4a94') + P('M14,-34C18,-40 27,-40 29,-33C24,-34 20,-32 14,-34Z', K.grn) + P('M22,-39V-44', '', st(K.dgr, 3.6));
+      if (p.on[3]) s += C(-4, -18, 8.5, K.red) + P('M-8,-25L-4,-22L0,-25', '', st(K.dgr, 2.6));
+      return s + P('M-32,-18H32L26,0H-26Z', '#dba35e') + P('M-30,-12H30M-28,-6H28M-16,-18L-13,0M0,-18V0M16,-18L13,0', '', st('#a8703f', 1.8)) + P('M-32,-18H32', '', 'stroke-width="3.4"');
+    },
+    muts: [num('on', 'やさいの数', 1, [-33, -53, 33, -12], 20)],
+  };
+  PR.towel = {
+    name: 'タオル', box: [-19, 0, 19, 48], live: 'swing', nosize: 1,
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.grn, K.ora]), n: r.int(1, 3) }; },
+    draw: function (p) {
+      let s = P('M-17,4H17V46H-17Z', '#fffdf7');
+      for (let i = 0; i < p.n; i++) s += R(-17, 34 - i * 9, 34, 5, 0, p.c, NO);
+      return s + P('M-17,4H17V46H-17Z', 'none') + P('M-22,2H22', '', st('#8c979d', 4));
+    },
+    muts: [color('c', [K.red, K.blu, K.grn, K.ora], 'タオルの色', 1, [-18, 12, 18, 44], 16), pile('n', 1, 3, 'タオルの線の数', 1, [-18, 12, 18, 44], 13)],
+  };
+  PR.fridge = {
+    name: 'れいぞうこ', box: [-30, -152, 30, 0], fixed: 1, live: 'jig',
+    make: function (r) { return { c: r.pick(['#eef3f2', K.lbl, '#f7c5b2', '#cfe3b8']), left: r.chance(0.5), memo: r.chance(0.5), on: some(r, 3, r.int(1, 3)) }; },
+    draw: function (p) {
+      const x = p.left ? -22 : 22;
+      let s = R(-29, -152, 58, 148, 6, p.c) + P('M-29,-98H29') + P('M' + x + ',-116V-104M' + x + ',-90V-62', '', st('#6d777d', 5)) + R(-24, -4, 10, 4, 1, INK) + R(14, -4, 10, 4, 1, INK);
+      if (p.memo) s += R(-9, -88, 20, 22, 1, '#fff6c9', 'stroke-width="1.6"') + P('M-5,-81H7M-5,-76H7M-5,-71H3', '', 'stroke-width="1.5"') + C(1, -88, 2.6, K.red, 'stroke-width="1.4"');
+      [[-8, -139, K.red], [8, -127, K.blu], [-8, -114, K.yel]].forEach(function (q, i) { if (p.on[i]) s += C(q[0], q[1], 6, q[2], 'stroke-width="1.8"'); });
+      return s;
+    },
+    muts: [color('c', ['#eef3f2', '#d9604a', '#4f86b8', '#4f8f5b'], 'れいぞうこの色'), part('left', 'れいぞうこの 取っ手', 1, [-29, -120, 29, -58], 17), part('memo', 'メモ', 1, [-12, -93, 14, -63], 20), num('on', 'マグネットの数', 1, [-17, -148, 17, -106], 13)],
+  };
+  PR.rice = {
+    name: 'お米', box: [-21, -52, 21, 0], live: 'jig', nosize: 1,
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.grn]) }; },
+    draw: function (p) {
+      return P('M-19,-44C-22,-20 -21,-6 -18,0H18C21,-6 22,-20 19,-44Z', '#fff6e0') + P('M-19,-44C-12,-49 -14,-52 -8,-52H8C14,-52 12,-49 19,-44Z', '#fff6e0') + P('M-17,-44H17', '', st(p.c, 3.6)) + C(0, -20, 12.5, p.c) + T(0, -14.5, 15, '米', '#fff');
+    },
+    muts: [color('c', [K.red, K.blu, K.grn, K.yel].slice(0, 3), 'お米のふくろの色', 2, [-20, -48, 20, -6])],
+  };
+
+  /* ---- 食卓（ななめ上から見た形。(0,0) は器のふちのまん中） ---- */
+  const bowl = function (c, w, h) { return P('M' + -w + ',0C' + (-w + 2) + ',' + h * 0.75 + ' ' + -w * 0.5 + ',' + h + ' 0,' + h + 'C' + w * 0.5 + ',' + h + ' ' + (w - 2) + ',' + h * 0.75 + ' ' + w + ',0Z', c) + R(n1(-w * 0.38), h - 2, n1(w * 0.76), 5, 2, c); };
+  PR.gohan = {
+    name: 'ごはん', box: [-31, -25, 31, 30], live: 'jig', nosize: 1,
+    make: function (r) { return { c: r.pick([K.blu, K.red, K.yel, K.grn]), ume: r.chance(0.5), pt: r.pick(['dot', 'line']) }; },
+    draw: function (p) {
+      let s = P('M-28,-1C-27,-20 -11,-25 0,-25C11,-25 27,-20 28,-1Z', '#fffef8') + P('M-15,-13l4,-2M-4,-18l4,1M9,-15l4,2M-8,-8l4,1M4,-9l4,-2M16,-7l3,1', '', st('#cfc6b3', 2)) + bowl(p.c, 30, 25) + E(0, 0, 30, 3.4, lite(p.c, 0.35), 'stroke-width="1.6"');
+      s += p.pt === 'dot' ? [-15, 0, 15].map(function (x) { return C(x, 12, 3.4, '#fff', NO); }).join('') : P('M-25,9Q0,16 25,9M-22,14Q0,21 22,14', '', st('#fff', 2.2));
+      return s + (p.ume ? C(0, -21, 6, '#d6334a') : '');
+    },
+    muts: [part('ume', 'うめぼし', 1, [-11, -32, 11, -11], 14), color('c', [K.blu, K.red, K.yel, K.grn], 'おちゃわんの色', 1, [-31, -2, 31, 30]), look('pt', ['dot', 'line'], 'おちゃわんの もよう', 1, [-25, 4, 25, 22], 14)],
+  };
+  PR.miso = {
+    name: 'おみそしる', box: function (p) { return [-32, p.st ? -31 : -11, 32, 28]; }, live: 'jig', nosize: 1,
+    make: function (r) { return { c: r.pick(['#a83227', '#3b2f2c']), on: some(r, 4, r.int(2, 4)), st: r.chance(0.4) }; },
+    draw: function (p) {
+      let s = bowl(p.c, 31, 23) + E(0, 0, 31, 10.5, p.c) + E(0, 0.5, 26.5, 7.8, '#d39a55', 'stroke-width="1.4"');
+      s += P('M-20,2C-16,-2 -13,3 -9,0', '', st('#3f6b46', 3)) + P('M12,4C16,1 18,5 22,1', '', st('#3f6b46', 3));
+      [[-13, -3], [0, 1], [11, -4], [-1, -7]].forEach(function (q, i) { if (p.on[i]) s += R(q[0] - 5, q[1] - 3, 10.5, 7.5, 1, '#fffdf2', 'stroke-width="1.4"'); });
+      return s + (p.st ? steam(0, -11) : '') + P('M-20,12C-17,16 -14,18 -9,19', '', st(lite(p.c, 0.4), 2.6));
+    },
+    muts: [color('c', ['#a83227', '#3b2f2c', K.ora], 'おわんの色', 1, [-32, -11, 32, 28]), num('on', 'とうふの数', 1, [-24, -11, 22, 9], 11), part('st', 'おみそしるの ゆげ', 1, [-13, -33, 13, -8], 16)],
+  };
+  PR.fish = {
+    name: 'やき魚', box: [-62, -24, 62, 24], live: 'jig', nosize: 1, fixed: 1, flip: 1,
+    make: function (r) { return { c: r.pick(['#8fa9bb', '#e88a72']), g: r.pick(['lemon', 'oroshi']), pl: r.pick(['#fff', K.lbl]), has: true }; },
+    draw: function (p) {
+      let s = E(0, 3, 62, 21, dark(p.pl, 0.15)) + E(0, 0, 62, 21, p.pl) + E(0, 0, 50, 15, 'none', st(dark(p.pl, 0.15), 1.8));
+      s += P('M-44,0C-34,-15 2,-16 20,-3L36,-14C35,-6 35,4 37,11L20,3C2,14 -34,13 -44,0Z', p.c) + P('M-31,-9C-27,-3 -27,3 -31,8', '', 'stroke-width="1.8"') + C(-36, -3, 2.6, '#fff', 'stroke-width="1.4"') + eye(-36, -3, 1.2) +
+        P('M-18,-9L-10,7M-7,-10L1,6M4,-8L11,4', '', st('#7a4326', 3));
+      if (p.has) s += p.g === 'lemon' ? G('translate(44 5)', P('M-10,2A10,10 0 0 1 10,2Z', '#ffe14d') + P('M0,2L-5,-5M0,2V-7M0,2L5,-5', '', st('#fff', 1.6))) : G('translate(43 5)', P('M-10,4C-10,-5 -4,-9 0,-9C4,-9 10,-5 10,4Z', '#fff') + P('M-4,-3l3,1M2,-4l3,2M-1,1l3,1', '', st('#b9c4c6', 1.6)));
+      return s;
+    },
+    muts: [color('c', ['#8fa9bb', '#e88a72', '#f1c95b'], '魚の色', 1, [-45, -16, 38, 14]), part('has', '魚の つけあわせ', 1, [31, -8, 57, 12], 17), color('pl', ['#fff', '#7db7d8', K.yel, K.pnk], 'おさらの色', 1)],
+  };
+  PR.tamago = {
+    name: 'たまごやき', box: [-34, -17, 34, 16], live: 'jig', nosize: 1,
+    make: function (r) { return { on: [1, 1, r.chance(0.5) ? 1 : 0], c: r.pick([K.blu, K.grn, '#c65a3e', K.wht]) }; },
+    draw: function (p) {
+      let s = E(0, 4, 34, 12, dark(p.c, 0.2)) + E(0, 1, 34, 12, p.c) + E(0, 1, 27, 8.4, lite(p.c, 0.5), 'stroke-width="1.4"');
+      [-16, 0, 16].forEach(function (x, i) { if (p.on[i]) s += R(x - 7.5, -14, 15, 16, 4, '#ffd95a') + P('M' + (x - 3) + ',-6C' + (x - 3) + ',-11 ' + (x + 4) + ',-10 ' + (x + 3) + ',-5C' + (x + 1) + ',-1 ' + (x - 5) + ',-3 ' + (x - 4) + ',-8', '', st('#d99a1c', 1.6)); });
+      return s;
+    },
+    muts: [num('on', 'たまごやきの数', 1, [-26, -16, 26, 5], 18), color('c', [K.blu, K.grn, '#c65a3e', K.wht], '小ざらの色', 2, [-34, -11, 34, 16])],
+  };
+  PR.tsukemono = {
+    name: 'おつけもの', box: [-25, -11, 25, 14], live: 'jig', nosize: 1,
+    make: function (r) { return { c: r.pick([K.yel, K.lgr, '#c9568b']), on: some(r, 4, r.int(3, 4)) }; },
+    draw: function (p) {
+      let s = E(0, 4, 25, 9.5, '#7e5b49') + E(0, 1, 25, 9.5, '#a57a5f') + E(0, 1, 19, 6.4, '#c49a7c', 'stroke-width="1.4"');
+      [[-10, -1], [10, -1], [-3, -4], [3, 2]].forEach(function (q, i) { if (p.on[i]) s += E(q[0], q[1], 6.6, 4.6, p.c, 'stroke-width="1.6"') + E(q[0], q[1], 3, 1.8, lite(p.c, 0.55), NO); });
+      return s;
+    },
+    muts: [color('c', [K.yel, K.lgr, '#c9568b', K.wht], 'おつけものの色', 1, [-19, -11, 19, 9], 16), num('on', 'おつけものの数', 1, [-19, -11, 19, 9], 10)],
+  };
+  PR.yunomi = {
+    name: 'ゆのみ', box: function (p) { return [-15, p.st ? -53 : -32, 15, 6]; }, live: 'jig',
+    make: function (r) { return { c: r.pick([K.blu, K.dgr, '#c65a3e', K.wht, K.pnk]), st: r.chance(0.5), ln: r.chance(0.5) }; },
+    draw: function (p) {
+      return (p.st ? steam(0, -32) : '') + P('M-15,-27L-12,0C-11,7 11,7 12,0L15,-27Z', p.c) + (p.ln ? P('M-13.5,-15H13.5M-12.8,-9H12.8', '', st(p.c === K.wht ? K.blu : '#fff', 2.6)) : C(0, -11, 5, p.c === K.wht ? K.pnk : '#fff', NO)) + E(0, -27, 15, 5, lite(p.c, 0.3)) + E(0, -26.5, 11.5, 3.3, '#a9bf4f', 'stroke-width="1.2"');
+    },
+    muts: [color('c', [K.blu, K.dgr, '#c65a3e', K.wht, K.pnk], 'ゆのみの色'), part('st', 'ゆのみの ゆげ', 1, [-13, -55, 13, -27], 16), part('ln', 'ゆのみの もよう', 1, [-14, -19, 14, -3], 12)],
+  };
+  PR.hashi = {
+    name: 'おはし', box: [-62, -10, 62, 9], flip: 2, live: 'jig', nosize: 1,
+    make: function (r) { return { c: r.pick(['#a83227', '#3b2f2c', K.grn, K.blu]), two: true }; },
+    draw: function (p) {
+      return R(26, -4, 15, 12, 4, '#fff') + P('M-60,-4L60,-8V-3L-60,-2Z', p.c, 'stroke-width="1.6"') + (p.two ? P('M-60,3L60,2V7L-60,5Z', p.c, 'stroke-width="1.6"') : '') + P('M44,-6V-4.4' + (p.two ? 'M44,3.4V5.6' : ''), '', st('#ffe27a', 4));
+    },
+    muts: [color('c', ['#a83227', '#3b2f2c', K.grn, K.yel], 'おはしの色', 1, undefined, 22), part('two', 'おはしの数', 1, undefined, 20)],
+  };
+  PR.shoyu = {
+    name: 'しょうゆさし', box: [-15, -39, 17, 0], flip: 2, live: 'jig', nosize: 1,
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.grn]) }; },
+    draw: function (p) {
+      return P('M-9,-27C-14,-20 -15,-10 -14,-4C-13,0 -10,0 -8,0H8C10,0 13,0 14,-4C15,-10 14,-20 9,-27Z', '#fbfdfd') + P('M-13.5,-14H13.5C14.5,-6 14,-1 8,-1H-8C-14,-1 -14.5,-6 -13.5,-14Z', '#5b2f1c', NO) + P('M-9,-27C-14,-20 -15,-10 -14,-4C-13,0 -10,0 -8,0H8C10,0 13,0 14,-4C15,-10 14,-20 9,-27Z', 'none') + P('M-9,-27C-9,-37 -3,-39 1,-39C6,-39 9,-35 17,-36C15,-31 10,-31 9,-27Z', p.c);
+    },
+    muts: [color('c', [K.red, K.blu, K.grn, K.yel], 'しょうゆさしの ふたの色', 2, [-12, -41, 18, -24])],
+  };
+  PR.mikan = {
+    name: 'みかん', box: [-34, -41, 34, 9], live: 'jig', nosize: 1,
+    make: function (r) { return { on: [1, 1, 1].concat(some(r, 2, r.int(1, 2)), [r.chance(0.6) ? 1 : 0]) }; },
+    draw: function (p) {
+      let s = '';
+      [[-17, -9], [0, -9], [17, -9], [-8.5, -20], [8.5, -20], [0, -31]].forEach(function (q, i) {
+        if (p.on[i]) s += C(q[0], q[1], 9.6, '#f59a2b') + C(q[0] - 3, q[1] - 3, 2.2, '#ffd08a', NO) + P('M' + (q[0] - 2) + ',' + (q[1] - 7) + 'l2,2l2,-2', '', st(K.dgr, 2.2));
+      });
+      return s + P('M-34,-7H34C32,6 20,9 0,9C-20,9 -32,6 -34,-7Z', '#c98d54') + P('M-30,-1H30M-22,5H22M-16,-7L-12,8M0,-7V9M16,-7L12,8', '', st('#96602e', 1.6)) + P('M-34,-7H34', '', 'stroke-width="3.4"');
+    },
+    muts: [{ type: 'count', g: 1, say: 'みかんの数', z: 19, area: [-30, -42, 30, -6], set: function (p, r) { const a = p.on.slice(); if (a[5]) a[5] = 0; else if (a[3] && a[4]) { if (r.chance(0.5)) a[5] = 1; else a[r.pick([3, 4])] = 0; } else if (r.chance(0.5)) { a[3] = 1; a[4] = 1; } else { a[3] = 0; a[4] = 0; } return { on: a }; } }],
+  };
+  PR.vase = {
+    name: '花びん', box: [-17, -58, 17, 0], live: 'sway', nosize: 1,
+    make: function (r) { return { c: r.pick([K.blu, K.wht, K.grn, '#c65a3e']), f: r.pick([K.red, K.yel, K.pnk, K.pur]), on: some(r, 3, r.int(2, 3)) }; },
+    draw: function (p) {
+      let s = '';
+      [[-10, -43], [10, -45], [0, -53]].forEach(function (q, i) { if (p.on[i]) s += P('M' + q[0] + ',' + q[1] + 'Q' + q[0] / 2 + ',-32 0,-24', '', st(K.dgr, 3)) + C(q[0], q[1], 6.6, p.f) + C(q[0], q[1], 2.4, p.f === K.yel ? K.brn : K.yel, NO); });
+      return s + P('M-5,-28H5C4,-22 13,-18 13,-9C13,-2 8,0 0,0C-8,0 -13,-2 -13,-9C-13,-18 -4,-22 -5,-28Z', p.c) + P('M-8,-10C-8,-14 -6,-16 -3,-18', '', st(lite(p.c, 0.6), 2.6));
+    },
+    muts: [color('f', [K.red, K.yel, K.pnk, K.pur, K.wht], '花びんの花の色', 1, [-19, -62, 19, -34], 19), num('on', '花の数', 1, [-19, -62, 19, -34], 16), color('c', [K.blu, K.wht, K.grn, '#c65a3e'], '花びんの色', 1, [-14, -30, 14, 0])],
+  };
+
+  /* ---- 海 ---- */
+  PR.yacht = {
+    name: 'ヨット', box: [-27, -62, 27, 6], flip: 1, live: 'bob',
+    make: function (r) { return { s: r.pick([K.red, K.yel, K.wht, K.blu, K.grn]), fl: r.chance(0.5) }; },
+    draw: function (p) {
+      return P('M0,-8V-58', '', 'stroke-width="3"') + (p.fl ? P('M0,-60L13,-55L0,-50Z', K.red) : '') + P('M3,-50C18,-37 23,-24 23,-13H3Z', p.s) + P('M-3,-44L-20,-13H-3Z', lite(p.s, 0.55)) + P('M-27,-8H27C24,2 20,5 14,5H-15C-21,5 -25,0 -27,-8Z', '#a8703f') + P('M-22,-2H22', '', st('#fff', 2.4));
+    },
+    muts: [color('s', [K.red, K.yel, K.wht, K.blu, K.grn], 'ヨットの ほの色', 1, [-22, -52, 25, -10]), part('fl', 'ヨットの はた', 1, [-4, -64, 16, -46], 13)],
+  };
+  PR.lighthouse = {
+    name: 'とうだい', box: [-32, -88, 34, 6], live: 'none', nosize: 1,
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.grn]), on: r.chance(0.5) }; },
+    draw: function (p) {
+      const hw = function (y) { return n1(8 + 3.4 * (y + 62) / 52); };
+      const band = function (a, b) { return P('M' + -hw(a) + ',' + a + 'H' + hw(a) + 'L' + hw(b) + ',' + b + 'H' + -hw(b) + 'Z', p.c, 'stroke-width="1.6"'); };
+      return (p.on ? P('M6,-72L48,-90V-54Z', '#fff2a8', NO + ' opacity=".9"') : '') + P('M-11.4,-8L-8,-62H8L11.4,-8Z', '#fff') + band(-56, -46) + band(-36, -26) + band(-16, -8) + R(-12, -67, 24, 6, 1, INK) + R(-7, -78, 14, 11, 1, p.on ? '#ffe27a' : '#7f8f98') + P('M-10,-78L0,-88L10,-78Z', p.c) +
+        P('M-32,5C-28,-9 -14,-12 0,-11C14,-12 28,-8 34,5Z', '#9a8f86') + P('M-18,-3L-10,-6M8,-4L18,-2', '', 'stroke-width="1.8"');
+    },
+    muts: [color('c', [K.red, K.blu, K.grn, K.yel], 'とうだいの色', 1, [-14, -89, 14, -6]), part('on', 'とうだいの 明かり', 1, [-8, -92, 48, -54])],
+  };
+  PR.island = {
+    name: 'しま', box: [-32, -58, 32, 6], flip: 2, live: 'sway', nosize: 1,
+    make: function (r) { return { on: some(r, 2, r.int(1, 2)) }; },
+    draw: function (p) {
+      let s = P('M-32,5C-24,-9 24,-9 32,5Z', '#f3dcaa') + tube('M-4,-4C2,-16 4,-28 0,-40', K.brn, 4.6);
+      s += P('M0,-41C-14,-50 -26,-42 -28,-32C-20,-38 -10,-38 0,-41Z', K.grn) + P('M0,-41C14,-50 26,-42 28,-32C20,-38 10,-38 0,-41Z', K.grn) + P('M0,-41C-8,-56 -20,-57 -25,-52C-15,-51 -7,-46 0,-41Z', K.dgr) + P('M0,-41C8,-56 20,-57 25,-52C15,-51 7,-46 0,-41Z', K.dgr);
+      if (p.on[0]) s += C(-5, -36, 4.2, '#7a4b2a', 'stroke-width="1.6"');
+      if (p.on[1]) s += C(6, -35, 4.2, '#7a4b2a', 'stroke-width="1.6"');
+      return s;
+    },
+    muts: [num('on', 'やしの実の数', 1, [-13, -44, 14, -27], 10)],
+  };
+  PR.parasol = {
+    name: 'パラソル', box: [-39, -76, 39, 0], flip: 2, live: 'sway', nosize: 1, tilt: 13,
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.yel, K.grn]) }; },
+    draw: function (p) {
+      let s = P('M0,0V-70', '', st(INK, 5.6)) + P('M0,0V-70', '', st('#e9d9bd', 2.4)) + C(0, -73, 3, p.c);
+      for (let i = 0; i < 6; i++) {
+        const a = -38 + i * 12.67, b = a + 12.67;
+        s += P('M0,-71Q' + n1(a * 0.92) + ',-66 ' + n1(a) + ',-42Q' + n1((a + b) / 2) + ',-48 ' + n1(b) + ',-42Q' + n1(b * 0.92) + ',-66 0,-71Z', i % 2 ? '#fff' : p.c, 'stroke-width="1.8"');
+      }
+      return s;
+    },
+    muts: [color('c', [K.red, K.blu, K.yel, K.grn], 'パラソルの色', 1, [-39, -76, 39, -40])],
+  };
+  PR.bucket = {
+    name: 'バケツ', box: [-15, -38, 18, 0], flip: function (p) { return p.sh ? 2 : 0; }, live: 'jig',
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.yel, K.grn]), sh: r.chance(0.6) }; },
+    draw: function (p) {
+      return (p.sh ? P('M6,-18L13,-34', '', st(INK, 6)) + P('M6,-18L13,-34', '', st(K.ora, 2.8)) + P('M9,-34L18,-31L17,-39L12,-41Z', K.ora) : '') + P('M-14,-22C-12,-38 12,-38 14,-22', '', 'stroke-width="2.2"') + P('M-15,-23H15L11,0H-11Z', p.c) + P('M-14.4,-19H14.4', '', st(lite(p.c, 0.5), 2.8)) + C(0, -10, 4, '#fff', NO);
+    },
+    muts: [color('c', [K.red, K.blu, K.yel, K.grn], 'バケツの色', 1, [-15, -24, 15, 0]), part('sh', 'スコップ', 1, [2, -43, 20, -20], 16)],
+  };
+  PR.crab = {
+    name: 'かに', iru: 1, box: [-27, -30, 27, 0], live: 'hop',
+    make: function (r) { return { c: r.pick([K.red, K.ora]), l: r.chance(0.6), rr: r.chance(0.6) }; },
+    draw: function (p) {
+      const claw = function (u) { return u ? tube('M12,-12C18,-13 20,-17 20,-20', p.c, 3) + P('M20,-18C12,-22 14,-30 20,-31L21,-25L26,-30C29,-24 27,-19 20,-18Z', p.c) : tube('M12,-9C17,-9 19,-7 20,-6', p.c, 3) + P('M18,-8C24,-14 30,-8 27,-2L22,-5L20,0C15,-2 15,-6 18,-8Z', p.c); };
+      return P('M-9,-4L-15,0M-5,-3L-8,1M9,-4L15,0M5,-3L8,1', '', 'stroke-width="2.4"') + G('scale(-1 1)', claw(p.l)) + claw(p.rr) + P('M-5,-16V-22M5,-16V-22', '', 'stroke-width="2.4"') + C(-5, -23, 3, '#fff', 'stroke-width="1.4"') + C(5, -23, 3, '#fff', 'stroke-width="1.4"') + eye(-5, -23, 1.4) + eye(5, -23, 1.4) + E(0, -10, 14, 9, p.c) + P('M-4,-9Q0,-5 4,-9') + blush(-8, -9, 2.2) + blush(8, -9, 2.2);
+    },
+    muts: [part('l', 'かにの はさみ', 1, [-29, -33, -11, 1], 17), part('rr', 'かにの はさみ', 1, [11, -33, 29, 1], 17), color('c', [K.red, K.blu, K.yel], 'かにの色')],
+  };
+  PR.starfish = {
+    name: 'ひとで', iru: 1, box: [-15, -15, 15, 14], live: 'turn',
+    make: function (r) { return { c: r.pick([K.ora, K.pnk, K.pur, K.yel]) }; },
+    draw: function (p) {
+      let d = '';
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? 7 : 15; d += (i ? 'L' : 'M') + n1(Math.cos(a) * q) + ',' + n1(Math.sin(a) * q); }
+      return P(d + 'Z', p.c, 'stroke-width="2.4"') + eye(-3, -2, 1.5) + eye(3, -2, 1.5) + P('M-2.6,2Q0,4.6 2.6,2', '', 'stroke-width="1.6"');
+    },
+    muts: [color('c', [K.red, K.pnk, K.pur, K.yel], 'ひとでの色')],
+  };
+  PR.shell = {
+    name: '貝がら', box: [-13, -20, 13, 0], live: 'jig',
+    make: function (r) { return { c: r.pick([K.pnk, K.wht, K.yel, K.pur]) }; },
+    draw: function (p) { return P('M-5,0L-13,-9C-13,-22 13,-22 13,-9L5,0Z', p.c) + P('M-3,-1L-8,-14M0,-1V-18M3,-1L8,-14', '', 'stroke-width="1.6"'); },
+    muts: [color('c', [K.pnk, K.wht, K.yel, K.pur], '貝がらの色', 2)],
+  };
+  PR.ring = {
+    name: 'うきわ', box: [-20, -20, 20, 20], live: 'turn',
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.grn, K.ora]) }; },
+    draw: function (p) {
+      let s = P('M0,-20A20,20 0 1,1 -0.1,-20ZM0,-8.5A8.5,8.5 0 1,0 0.1,-8.5Z', '#fff', 'fill-rule="evenodd"');
+      for (let i = 0; i < 4; i++) s += G('rotate(' + (i * 90 + 22) + ')', P('M-6,-19A20,20 0 0,1 6,-19L2.7,-8A8.5,8.5 0 0,0 -2.7,-8Z', p.c, 'stroke-width="1.6"'));
+      return s;
+    },
+    muts: [color('c', [K.red, K.blu, K.grn, K.yel], 'うきわの色')],
+  };
+  PR.melon = {
+    name: 'すいか', box: [-19, -38, 19, 0], live: 'jig', nosize: 1,
+    make: function (r) { return { cut: r.chance(0.5), on: some(r, 5, r.int(3, 5)) }; },
+    draw: function (p) {
+      if (!p.cut) return P('M0,-34C2,-39 6,-39 7,-37', '', st(K.dgr, 3.4)) + C(0, -17, 17, '#6fb55f') + P('M0,-34C-3,-28 3,-22 0,-16C-3,-10 3,-6 0,0M-9,-31C-14,-25 -8,-20 -12,-14C-14,-9 -8,-6 -9,-3M9,-31C14,-25 8,-20 12,-14C14,-9 8,-6 9,-3', '', st('#2f6b3b', 3.6)) + C(0, -17, 17, 'none');
+      let s = P('M-19,-3L0,-36L19,-3C8,2 -8,2 -19,-3Z', '#5b9e57') + P('M-15,-5L0,-34L15,-5C7,-1 -7,-1 -15,-5Z', '#ee5d50', 'stroke-width="1.4"');
+      [[0, -24], [-4, -16], [5, -15], [-7, -8], [2, -7]].forEach(function (q, i) { if (p.on[i]) s += E(q[0], q[1], 1.7, 2.5, INK, NO); });
+      return s;
+    },
+    muts: [part('cut', 'すいかの かたち', 1)],
+  };
+
+  /* ---- 夏まつり ---- */
+  PR.lantern = {
+    name: 'ちょうちん', box: [-14, 0, 14, 36], live: 'swing', nosize: 1,
+    make: function (r) { return { c: r.pick([K.red, K.yel, K.wht]), t: r.chance(0.6) }; },
+    draw: function (p) {
+      const w = p.c === K.red ? '#fff' : '#c0392b';
+      return P('M0,0V5') + E(0, 19, 13.5, 13, p.c) + P('M-12,13H12M-13,24H13', '', st(p.c === K.red ? '#f7b7a8' : '#d8a62a', 1.4)) + R(-6, 4, 12, 5, 1.5, INK) + R(-6, 30, 12, 5, 1.5, INK) + (p.t ? T(0, 23.5, 13, '祭', w) : '');
+    },
+    muts: [color('c', [K.red, K.yel, K.wht, '#5aa7d6'], 'ちょうちんの色', 1, undefined, 22), part('t', 'ちょうちんの字', 1, [-13, 7, 13, 31], 12)],
+  };
+  PR.firework = {
+    name: '花火', box: [-36, -36, 36, 36], live: 'burst', nosize: 1,
+    make: function (r) { return { c: r.pick(['#ff8a80', '#ffe27a', '#8ce0ff', '#c5f09b', '#ffb3e6']) }; },
+    draw: function (p) {
+      let s = '';
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6, f = function (q) { return n1(Math.cos(a) * q) + ',' + n1(Math.sin(a) * q); };
+        s += P('M' + f(9) + 'L' + f(i % 2 ? 22 : 29), '', st(p.c, 3.6)) + C(f(i % 2 ? 27 : 34).split(',')[0], f(i % 2 ? 27 : 34).split(',')[1], 2.6, '#fff', NO);
+      }
+      return s + C(0, 0, 4, '#fff', NO);
+    },
+    muts: [color('c', ['#ff7a6e', '#ffe27a', '#6fd3ff', '#a6e36b', '#ff9ede'], '花火の色')],
+  };
+  PR.yagura = {
+    name: 'やぐら', box: [-49, -136, 49, 0], fixed: 1, live: 'none',
+    make: function (r) { return { roof: r.pick([K.red, K.blu, K.grn]), dr: r.chance(0.75), cl: r.pick([K.red, K.blu]) }; },
+    draw: function (p) {
+      let s = P('M-32,0L-28,-50M32,0L28,-50M-31,-8L29,-44M31,-8L-29,-44', '', st(INK, 8)) + P('M-32,0L-28,-50M32,0L28,-50M-31,-8L29,-44M31,-8L-29,-44', '', st('#c98d54', 4.4));
+      s += R(-33, -112, 5, 42, 0, '#c98d54') + R(28, -112, 5, 42, 0, '#c98d54');
+      if (p.dr) s += P('M-9,-76L-14,-70M9,-76L14,-70', '', 'stroke-width="3.6"') + C(0, -86, 14, '#b5472f') + C(0, -86, 10, '#fff4dc') + P('M0,-86C-4,-92 4,-93 5,-88C4,-85 2,-84 0,-86ZM0,-86C7,-85 5,-78 1,-79C-1,-81 -1,-84 0,-86ZM0,-86C-4,-81 -9,-85 -6,-88C-4,-89 -1,-88 0,-86Z', INK, NO);
+      for (let i = 0; i < 8; i++) s += R(-40 + i * 10, -72, 10, 25, 0, i % 2 ? '#fff' : p.cl, 'stroke-width="1.6"');
+      return s + R(-42, -75, 84, 5, 1, '#8a5a34') + P('M-49,-108C-26,-112 -10,-124 0,-136C10,-124 26,-112 49,-108Z', p.roof) + P('M-30,-111H30', '', st(dark(p.roof, 0.25), 2));
+    },
+    muts: [part('dr', 'たいこ', 1, [-17, -102, 17, -70], 26), color('roof', [K.red, K.blu, K.grn, K.yel], 'やぐらの やねの色', 1, [-49, -136, 49, -107]), color('cl', [K.red, K.blu, K.grn], 'やぐらの まくの色', 1, [-41, -74, 41, -46])],
+  };
+  const STALLS = { tako: 'たこやき', kori: 'かきごおり', wata: 'わたあめ', ringo: 'りんごあめ' };
+  PR.stall = {
+    name: 'やたい', box: [-44, -88, 44, 0], fixed: 1, live: 'none',
+    make: function (r) { return { k: r.pick(Object.keys(STALLS)), c: r.pick([K.red, K.blu, K.yel, K.grn]), on: some(r, 4, r.int(2, 4)), ct: r.pick(['#d9a866', '#c65a3e', '#4f86b8']) }; },
+    draw: function (p) {
+      let s = R(-38, -66, 76, 40, 0, '#ffe9b8', NO) + P('M-38,0V-72M38,0V-72', '', st(INK, 5)) + R(-40, -30, 80, 30, 2, p.ct) + R(-42, -33, 84, 6, 2, '#f0d3a0');
+      for (let i = 0; i < 7; i++) s += P('M' + (-43.4 + i * 12.4) + ',-88h12.4v16a6.2,5.5 0 0 1 -12.4,0Z', i % 2 ? '#fff' : p.c, 'stroke-width="1.6"');
+      s += R(-34, -24, 68, 19, 3, '#fff', 'stroke-width="1.6"') + T(0, -9.6, STALLS[p.k].length > 4 ? 12.4 : 14.5, STALLS[p.k], '#c0392b');
+      [-26, -9, 9, 26].forEach(function (x, i) {
+        if (!p.on[i]) return;
+        if (p.k === 'tako') s += P('M' + (x - 8) + ',-38H' + (x + 8) + 'L' + (x + 6) + ',-33H' + (x - 6) + 'Z', '#fff', 'stroke-width="1.6"') + C(x - 4, -41, 4, '#b5692f', 'stroke-width="1.4"') + C(x + 4, -41, 4, '#b5692f', 'stroke-width="1.4"') + C(x, -46, 4, '#b5692f', 'stroke-width="1.4"');
+        if (p.k === 'kori') s += P('M' + (x - 7) + ',-43H' + (x + 7) + 'L' + (x + 4) + ',-33H' + (x - 4) + 'Z', '#bfe3f2', 'stroke-width="1.6"') + P('M' + (x - 7) + ',-43C' + (x - 6) + ',-55 ' + (x + 6) + ',-55 ' + (x + 7) + ',-43Z', [K.red, K.lgr, K.yel, '#5aa7d6'][i], 'stroke-width="1.6"');
+        if (p.k === 'wata') s += P('M' + x + ',-33V-42', '', st('#b98a5e', 2.6)) + C(x - 4, -46, 5.4, K.pnk, 'stroke-width="1.6"') + C(x + 4, -46, 5.4, K.pnk, 'stroke-width="1.6"') + C(x, -52, 5.4, K.pnk, 'stroke-width="1.6"') + C(x, -47, 4.4, K.pnk, NO);
+        if (p.k === 'ringo') s += P('M' + x + ',-52V-60', '', st('#b98a5e', 2.6)) + C(x, -43, 8, '#d6263a', 'stroke-width="1.8"') + C(x - 3, -46, 2, '#fff', NO);
+      });
+      return s;
+    },
+    muts: [color('c', [K.red, K.blu, K.yel, K.grn], 'やたいの やねの色', 1, [-44, -89, 44, -65]), num('on', 'やたいの品ものの数', 1, [-37, -62, 37, -31], 17), color('ct', ['#d9a866', '#c65a3e', '#4f86b8'], 'やたいの 台の色', 1, [-41, -33, 41, 0])],
+  };
+  PR.kingyo = {
+    name: '金魚すくい', box: [-45, -26, 45, 6], fixed: 1, live: 'jig',
+    make: function (r) { return { on: some(r, 5, r.int(3, 5)), c: r.pick(['#4f86b8', K.red, K.grn]), bk: r.int(0, 4) }; },
+    draw: function (p) {
+      let s = P('M-45,-15L-40,0C-24,7 24,7 40,0L45,-15Z', p.c) + E(0, -15, 45, 11, p.c) + E(0, -15, 40, 8.6, '#bfe8f5', 'stroke-width="1.6"');
+      [[-24, -16], [-7, -20], [9, -13], [26, -17], [-10, -10]].forEach(function (q, i) {
+        const c = p.bk === i ? '#3b3a40' : '#e8432f';
+        if (p.on[i]) s += G('translate(' + q[0] + ' ' + q[1] + ') scale(' + (i % 2 ? -1.15 : 1.15) + ' 1.15)', P('M-6,0C-3,-5 4,-4 6,0L11,-4V4L6,0C4,4 -3,5 -6,0Z', c, 'stroke-width="1.2"') + C(-3, -1, 0.9, '#fff', NO));
+      });
+      return s;
+    },
+    muts: [num('on', '金魚の数', 1, [-37, -26, 39, -5], 12), color('c', ['#4f86b8', K.red, K.grn, K.yel], '水そうの色', 1)],
+  };
+  PR.uchiwa = {
+    name: 'うちわ', box: [-19, -44, 19, 1], live: 'sway',
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.wht, K.yel]), k: r.pick(['maru', 'nami']) }; },
+    draw: function (p) {
+      const w = p.c === K.wht || p.c === K.yel ? K.red : '#fff';
+      return P('M0,-13C-17,-14 -21,-26 -18,-35C-14,-46 14,-46 18,-35C21,-26 17,-14 0,-13Z', p.c) + P('M0,-13L-12,-40M0,-13L-5,-43M0,-13L5,-43M0,-13L12,-40', '', st(dark(p.c, 0.12), 1.3)) + R(-2.8, -20, 5.6, 21, 2.6, '#d9b27c') + (p.k === 'maru' ? C(0, -31, 7.5, w, NO) : P('M-13,-35q4.3,-5 8.6,0t8.6,0t8.6,0M-13,-27q4.3,-5 8.6,0t8.6,0t8.6,0', '', st(w, 2.8)));
+    },
+    muts: [color('c', [K.red, K.blu, K.wht, K.yel], 'うちわの色', 1, [-17, -44, 17, -12]), look('k', ['maru', 'nami'], 'うちわの もよう', 1, [-15, -41, 15, -17], 16)],
+  };
+  PR.yukata = {
+    name: 'ゆかたの子', iru: 1, box: [-20, -64, 20, 0], live: 'hop', nosize: 1, flip: function (p) { return p.hd ? 2 : 0; },
+    make: function (r) { return { c: r.pick([K.pnk, K.blu, K.yel, K.wht]), ob: r.pick([K.red, K.pur, K.grn]), hd: r.pick(['uchiwa', 'yoyo', '']), hana: r.chance(0.6) }; },
+    draw: function (p) {
+      const skin = '#fbd9b8', o = p.ob;
+      let s = E(-5, -1, 5, 2.6, '#8a5a34') + E(5, -1, 5, 2.6, '#8a5a34') + P('M-12,-3L-10,-34H10L12,-3Z', p.c) + P('M-3,-34L4,-3', '', 'stroke-width="1.6"') + P('M-11,-22H11V-15H-11.4Z', o, 'stroke-width="1.8"');
+      s += [[-6, -9], [7, -10], [-5, -28], [6, -28]].map(function (q) { return C(q[0], q[1], 1.9, p.c === K.wht || p.c === K.yel ? K.blu : '#fff', NO); }).join('');
+      s += P('M-10,-34C-20,-30 -21,-22 -19,-16L-11,-18Z', p.c) + P('M10,-34C18,-32 20,-26 20,-20L12,-19Z', p.c);
+      if (p.hd === 'uchiwa') s += P('M17,-19V-26', '', st('#b98a5e', 3)) + C(17, -32, 8, '#fff', 'stroke-width="1.8"') + C(17, -32, 3.4, K.red, NO);
+      if (p.hd === 'yoyo') s += P('M17,-19V-12', '', 'stroke-width="1.4"') + C(17, -7, 6.4, '#6fc3e8', 'stroke-width="1.8"') + P('M12,-9Q17,-6 22,-9', '', st('#e2523f', 2));
+      s += C(0, -46, 12, skin) + P('M-12.5,-44C-16,-63 16,-63 12.5,-44C10,-50 4,-53 -2,-54C-5,-51 -10,-49 -12.5,-44Z', '#4a3a30') + C(-9, -58, 5, '#4a3a30') + C(9, -58, 5, '#4a3a30');
+      if (p.hana) s += C(10, -55, 4.6, K.red, 'stroke-width="1.6"') + C(10, -55, 1.6, K.yel, NO);
+      return s + eye(-4.4, -45, 1.7) + eye(4.4, -45, 1.7) + smile(0, -41, 3) + blush(-8, -41) + blush(8, -41);
+    },
+    muts: [color('c', [K.pnk, K.blu, K.yel, K.wht], 'ゆかたの色', 1, [-21, -35, 21, -2]), part('hana', 'かみかざり', 1, [4, -61, 17, -49], 11),
+      { type: 'part', g: 1, z: 17, say: '手に持っている物', area: [8, -42, 27, 1], set: function (p, r) { return { hd: r.pick(['uchiwa', 'yoyo', ''].filter(function (v) { return v !== p.hd; })) }; } }],
+  };
+
+  /* ---- こたつの部屋 ---- */
+  PR.kotatsu = {
+    name: 'こたつ', box: [-76, -48, 76, 0], fixed: 1, live: 'jig',
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.grn, K.pur]), pt: r.pick(['dot', 'line', 'plain']) }; },
+    draw: function (p) {
+      let s = P('M-62,-40C-66,-20 -72,-8 -76,0C-50,5 -40,-3 -20,2C0,5 20,-3 40,2C54,4 66,3 76,0C72,-8 66,-20 62,-40Z', p.c);
+      if (p.pt === 'dot') [[-54, -10], [-36, -22], [-18, -10], [0, -22], [18, -10], [36, -22], [54, -10]].forEach(function (q) { s += C(q[0], q[1], 4.4, '#fff', NO); });
+      if (p.pt === 'line') s += P('M-46,-36L-54,1M-23,-36L-27,0M0,-36V3M23,-36L27,0M46,-36L54,2', '', st('#fff', 4));
+      return s + R(-67, -48, 134, 10, 4, '#c98d54') + P('M-60,-44H40', '', st('#e6b478', 2.4));
+    },
+    muts: [color('c', [K.red, K.blu, K.grn, K.pur, K.yel], 'こたつぶとんの色', 1, [-76, -40, 76, 3]), look('pt', ['dot', 'line', 'plain'], 'こたつぶとんの もよう', 1, [-68, -38, 68, 3], 28)],
+  };
+  PR.sleepcat = {
+    name: 'ねこ', iru: 1, box: [-30, -30, 29, 1], flip: 1, live: 'jig', nosize: 1,
+    make: function (r) { return { c: r.pick(CATC) }; },
+    draw: function (p) {
+      const w = p.c === '#5f5964' ? '#fff3df' : INK, d = p.c === '#fffaf0' ? '#e9a15a' : p.c === '#5f5964' ? '#3f3a45' : dark(p.c, 0.3);
+      return P('M-20,0C-26,-14 -10,-25 6,-25C22,-25 30,-14 28,-5C27,0 22,0 18,0Z', p.c) + P('M6,-24V-18M13,-23V-17M20,-20V-15', '', st(d, 3)) + tube('M25,-4C14,2 0,1 -4,-3', p.c, 5.4) +
+        P('M-29,-13L-28,-27L-20,-21H-14L-6,-27L-5,-13C-5,-3 -11,-1 -17,-1C-23,-1 -29,-3 -29,-13Z', p.c) + P('M-25,-11Q-22,-8 -19,-11M-15,-11Q-12,-8 -9,-11', '', st(w, 2)) + P('M-18.6,-7H-15.4L-17,-5.2Z', '#e8788a', NO);
+    },
+    muts: [color('c', CATC, 'ねこの色')],
+  };
+  PR.tv = {
+    name: 'テレビ', box: [-34, -60, 34, 0], fixed: 1, live: 'jig',
+    make: function (r) { return { v: r.pick(['fuji', 'cat', 'hana']), an: r.chance(0.6), c: r.pick(['#a8703f', '#5f6a72', K.red]) }; },
+    draw: function (p) {
+      let s = (p.an ? P('M-2,-46L-14,-60M2,-46L14,-60', '', 'stroke-width="2.6"') + C(-14, -60, 2.2, INK, NO) + C(14, -60, 2.2, INK, NO) : '') + P('M-22,-6L-26,0M22,-6L26,0', '', 'stroke-width="4"') + R(-33, -47, 66, 42, 5, p.c) + R(-28, -42, 44, 32, 5, p.v === 'fuji' ? '#bfe6f5' : p.v === 'cat' ? '#ffe6b0' : '#d8efc0', 'stroke-width="1.8"');
+      if (p.v === 'fuji') s += P('M-25,-12L-9,-33H-3L13,-12Z', '#5f8fc4', NO) + P('M-14,-26L-9,-33H-3L2,-26L-2,-28L-6,-25L-10,-28Z', '#fff', NO);
+      if (p.v === 'cat') s += P('M-16,-24L-15,-37L-8,-32H-4L3,-37L4,-24C4,-14 -2,-12 -6,-12C-10,-12 -16,-14 -16,-24Z', '#f2a65a', 'stroke-width="1.6"') + eye(-10, -24, 1.7) + eye(-2, -24, 1.7) + P('M-8,-19Q-6,-17 -4,-19', '', 'stroke-width="1.6"');
+      if (p.v === 'hana') { s += P('M-6,-12V-24', '', st(K.dgr, 3)); for (let i = 0; i < 6; i++) s += G('translate(-6 -27) rotate(' + i * 60 + ')', E(0, -6, 3.6, 4.6, K.pnk, 'stroke-width="1.2"')); s += C(-6, -27, 3.4, K.yel, 'stroke-width="1.2"'); }
+      return s + C(24, -36, 3.6, '#f7ead0', 'stroke-width="1.6"') + C(24, -25, 3.6, '#f7ead0', 'stroke-width="1.6"') + P('M20,-16H28M20,-12H28', '', 'stroke-width="1.6"');
+    },
+    muts: [look('v', ['fuji', 'cat', 'hana'], 'テレビの中', 1, [-29, -43, 17, -9]), part('an', 'アンテナ', 1, [-18, -64, 18, -45], 15), color('c', ['#a8703f', '#5f6a72', K.red, K.yel], 'テレビの色', 1, [-34, -48, 34, -4])],
+  };
+  PR.stove = {
+    name: 'ストーブ', box: [-24, -76, 26, 0], live: 'jig', nosize: 1, fixed: 1,
+    make: function (r) { return { c: r.pick([K.grn, '#5f6a72', K.wht, K.red]), on: true, yk: r.chance(0.6) }; },
+    draw: function (p) {
+      return (p.yk ? G('translate(-1 -39) scale(.72)', PR.kettle.draw({ c: '#d9b04a' })) : '') + R(-21, -39, 42, 34, 4, p.c) + R(-15, -33, 30, 20, 3, p.on ? '#ff9a3d' : '#7b858b', 'stroke-width="1.8"') + P('M-9,-33V-13M-3,-33V-13M3,-33V-13M9,-33V-13', '', st(p.on ? '#ffe08a' : '#aab3b8', 2.4)) + R(-24, -7, 48, 7, 2, dark(p.c, 0.25)) + C(12, -9.6, 1.6, INK, NO);
+    },
+    muts: [part('yk', 'ストーブの上の やかん', 1, [-19, -75, 24, -38]), part('on', 'ストーブの火', 1, [-17, -35, 17, -11], 24), color('c', [K.grn, '#5f6a72', K.wht, K.red], 'ストーブの色', 1, [-24, -40, 24, 0])],
+  };
+  PR.daruma = {
+    name: 'だるま', box: [-18, -38, 18, 0], live: 'bob',
+    make: function (r) { return { c: r.pick([K.red, K.red, K.yel, K.wht]), e2: r.chance(0.5) }; },
+    draw: function (p) {
+      return P('M0,-38C13,-38 18,-26 18,-16C18,-5 11,0 0,0C-11,0 -18,-5 -18,-16C-18,-26 -13,-38 0,-38Z', p.c) + P('M-11,-27C-8,-33 8,-33 11,-27C13,-19 7,-15 0,-15C-7,-15 -13,-19 -11,-27Z', '#ffe9cf', 'stroke-width="1.8"') +
+        C(-5, -23, 3.6, '#fff', 'stroke-width="1.4"') + C(5, -23, 3.6, '#fff', 'stroke-width="1.4"') + eye(-5, -23, 2) + (p.e2 ? eye(5, -23, 2) : '') + P('M-9,-29Q-5,-31 -2,-28M9,-29Q5,-31 2,-28', '', 'stroke-width="2.2"') + P('M-3,-18Q0,-19.6 3,-18', '', 'stroke-width="1.8"') + P('M-7,-10C-3,-5 3,-5 7,-10M0,-12V-3', '', st(p.c === K.red ? '#ffd34d' : '#e2523f', 2.4));
+    },
+    muts: [color('c', [K.red, K.yel, K.wht, K.grn], 'だるまの色'), part('e2', 'だるまの目', 1, [-11, -30, 12, -15], 7)],
+  };
+  PR.kokeshi = {
+    name: 'こけし', box: [-11, -44, 11, 0], live: 'bob',
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.grn, K.yel]) }; },
+    draw: function (p) {
+      return P('M-8,0C-10,-12 -7,-22 -6,-24H6C7,-22 10,-12 8,0Z', '#fff1d8') + P('M-8.6,-6H8.6M-7.4,-17H7.4', '', st(p.c, 3.6)) + C(0, -12, 2.6, p.c, NO) + C(0, -33, 10.5, '#ffe9cf') + P('M-10.5,-33C-11,-46 11,-46 10.5,-33C7,-39 -7,-39 -10.5,-33Z', '#3f332c') + eye(-3.8, -31, 1.4) + eye(3.8, -31, 1.4) + P('M-1.6,-27Q0,-25.6 1.6,-27', '', 'stroke-width="1.6"') + C(0, -43, 2.8, p.c, 'stroke-width="1.4"');
+    },
+    muts: [color('c', [K.red, K.blu, K.grn, K.yel], 'こけしの もようの色', 1, undefined, 14)],
+  };
+  PR.calendar = {
+    name: 'カレンダー', box: [-18, -23, 18, 25], live: 'swing', nosize: 1,
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.grn]), d: r.pick([1, 3, 7, 10, 15, 20, 25]) }; },
+    draw: function (p) { return R(-17, -20, 34, 45, 2, '#fffdf7') + R(-17, -20, 34, 12, 2, p.c) + P('M-8,-23V-17M8,-23V-17', '', 'stroke-width="2.4"') + T(0, 15, 22, p.d, INK); },
+    muts: [look('d', [1, 3, 7, 10, 15, 20, 25], 'カレンダーの日にち', 1, [-16, -7, 16, 24], 17), color('c', [K.red, K.blu, K.grn, K.yel], 'カレンダーの色', 1, [-18, -23, 18, -6], 18)],
+  };
+  PR.frame = {
+    name: 'かべの絵', box: [-27, -21, 27, 21], live: 'swing', nosize: 1,
+    make: function (r) { return { v: r.pick(['fuji', 'boat', 'apple']), c: r.pick(['#a8703f', K.red, K.dgr]) }; },
+    draw: function (p) {
+      let s = R(-26, -20, 52, 40, 2, p.c) + R(-20, -14, 40, 28, 1, p.v === 'apple' ? '#fbeccb' : '#cdeaf5', 'stroke-width="1.6"');
+      if (p.v === 'fuji') s += P('M-18,13L-4,-8H4L18,13Z', '#5f8fc4', NO) + P('M-9,0L-4,-8H4L9,0L4,-2L0,1L-4,-2Z', '#fff', NO) + C(13, -8, 3.4, K.red, NO);
+      if (p.v === 'boat') s += R(-20, 5, 40, 9, 0, '#4f9ac4', NO) + P('M-10,3H10L6,8H-6Z', '#8a5a34', NO) + P('M1,1V-11L10,1Z', '#fff', NO) + P('M-1,1V-9L-8,1Z', K.red, NO);
+      if (p.v === 'apple') s += C(-1, 3, 8.6, K.red, 'stroke-width="1.6"') + P('M-1,-5C0,-9 3,-10 4,-10', '', 'stroke-width="2"') + P('M1,-6C4,-11 9,-9 9,-6C6,-4 3,-4 1,-6Z', K.grn, 'stroke-width="1.2"');
+      return s;
+    },
+    muts: [look('v', ['fuji', 'boat', 'apple'], 'かべの絵', 1, [-22, -16, 22, 16]), color('c', ['#a8703f', K.red, K.blu, K.yel], 'がくの色', 1, undefined, 26)],
+  };
+  PR.pendant = {
+    name: 'でんき', box: [-24, 0, 24, 38], live: 'swing', nosize: 1,
+    make: function (r) { return { c: r.pick([K.yel, K.red, K.grn, K.wht]), on: r.chance(0.6) }; },
+    draw: function (p) { return P('M0,-6V14', '', 'stroke-width="2.6"') + C(0, 33, 7, p.on ? '#ffe27a' : '#8f9aa0') + P('M-8,14H8L24,32H-24Z', p.c) + (p.on ? P('M-13,41L-18,48M0,44V52M13,41L18,48', '', st('#f08a2c', 3.8)) : ''); },
+    muts: [color('c', [K.yel, K.red, K.grn, K.blu], 'でんきの かさの色', 1, [-24, 12, 24, 34]), part('on', 'でんきの明かり', 1, [-19, 27, 19, 53], 16)],
+  };
+  PR.zabuton = {
+    name: 'ざぶとん', box: [-34, -12, 34, 9], live: 'jig', nosize: 1,
+    make: function (r) { return { c: r.pick([K.pur, K.ora, K.blu, K.grn, K.pnk]) }; },
+    draw: function (p) { return P('M-24,-11H24C32,2 34,5 33,8H-33C-34,5 -32,2 -24,-11Z', p.c) + P('M-31,8L-35,10M31,8L35,10', '', st(K.yel, 3)) + C(0, -2, 2.4, K.yel, NO); },
+    muts: [color('c', [K.pur, K.ora, K.blu, K.grn, K.pnk, K.yel], 'ざぶとんの色')],
+  };
+
+  /* ---- お正月 ---- */
+  PR.kadomatsu = {
+    name: '門松', box: [-24, -80, 24, 0], live: 'sway', nosize: 1,
+    make: function (r) { return { n: 3, on: some(r, 3, 3) }; },
+    draw: function (p) {
+      const take = function (x, h, w) { return P('M' + (x - w) + ',-20V' + -(h - 8) + 'L' + (x + w) + ',' + -h + 'V-20Z', '#7dbb62') + P('M' + (x - w) + ',' + -(h - 8) + 'L' + (x + w) + ',' + -h + 'L' + (x + w) + ',' + -(h - 9) + 'Z', '#e9f3c4', 'stroke-width="1.6"') + P('M' + (x - w) + ',-40H' + (x + w), '', 'stroke-width="1.6"'); };
+      let s = P('M-24,-34L-8,-24M-26,-26L-8,-22M24,-34L8,-24M26,-26L8,-22M-20,-42L-6,-24M20,-42L6,-24', '', st(K.dgr, 4.4));
+      s += take(0, 80, 6.5) + take(-11, 62, 5.5) + (p.n > 2 ? take(11, 68, 5.5) : '');
+      s += R(-17, -27, 34, 27, 3, '#e6c084') + P('M-17,-20H17M-17,-8H17', '', st('#b5472f', 3.4)) + P('M-12,-27V0M-4,-27V0M4,-27V0M12,-27V0', '', st('#c79a58', 1.4));
+      [[-12, -30], [0, -33], [12, -30]].forEach(function (q, i) { if (p.on[i]) s += C(q[0], q[1], 5.6, K.red, 'stroke-width="1.6"'); });
+      return s;
+    },
+    muts: [pile('n', 2, 3, '門松の竹の数', 1, [-18, -82, 18, -26], 22), num('on', '門松の赤い実の数', 1, [-19, -42, 19, -23], 12.5)],
+  };
+  PR.kagami = {
+    name: 'かがみもち', box: [-32, -62, 32, 0], live: 'jig', nosize: 1,
+    make: function (r) { return { mk: true, lf: true, n: 2 }; },
+    draw: function (p) {
+      const dy = p.n > 1 ? 0 : 14;
+      return P('M-22,-18H22L18,0H-18Z', '#e6b87c') + C(0, -9, 4.4, '#8a5a34', 'stroke-width="1.6"') + P('M-32,-19H32L28,-24H-28Z', '#f3d3a2') + P('M-20,-24L-16,-8L-8,-24ZM20,-24L16,-8L8,-24Z', '#fff', 'stroke-width="1.6"') +
+        P('M-26,-31C-26,-40 -13,-41 0,-41C13,-41 26,-40 26,-31C26,-25 14,-24 0,-24C-14,-24 -26,-25 -26,-31Z', '#fffef9') + (p.n > 1 ? P('M-18,-45C-18,-52 -9,-53 0,-53C9,-53 18,-52 18,-45C18,-40 9,-39 0,-39C-9,-39 -18,-40 -18,-45Z', '#fffef9') : '') +
+        (p.mk ? G('translate(0 ' + dy + ')', C(0, -60, 8.5, '#f59a2b') + (p.lf ? P('M1,-67C4,-75 12,-75 15,-71C11,-67 6,-65 1,-67Z', K.grn, 'stroke-width="1.6"') : '')) : '');
+    },
+    muts: [part('mk', 'おもちの上の みかん', 1, function (p) { return p.n > 1 ? [-12, -77, 17, -50] : [-12, -63, 17, -36]; }, 22), pile('n', 1, 2, 'おもちの かさね', 1, [-27, -76, 27, -23]), part('lf', 'みかんの はっぱ', 1, function (p) { return p.n > 1 ? [-6, -78, 18, -61] : [-6, -64, 18, -47]; }, 11)],
+  };
+  PR.hagoita = {
+    name: 'はごいた', box: [-15, -66, 15, 0], live: 'swing', nosize: 1, tilt: 10,
+    make: function (r) { return { v: r.pick(['ume', 'fuji', 'tsuru']), c: r.pick([K.red, K.nav, K.pur]) }; },
+    draw: function (p) {
+      let s = P('M-4,0V-20C-13,-24 -13,-60 -15,-66H15C13,-60 13,-24 4,-20V0Z', '#e6b87c') + P('M-9,-26C-10,-38 -11,-52 -12,-62H12C11,-52 10,-38 9,-26Z', p.c, 'stroke-width="1.6"') + P('M-4,-6H4M-4,-11H4', '', st('#b5472f', 3));
+      if (p.v === 'ume') s += [[-4, -51], [5, -42], [-3, -33]].map(function (q) { return C(q[0], q[1], 4.6, '#ffc2d0', NO) + C(q[0], q[1], 1.7, K.yel, NO); }).join('');
+      if (p.v === 'fuji') s += C(4, -53, 4.4, K.yel, NO) + P('M-9.5,-31L-2,-46H2L9.5,-31Z', '#9cc4e6', NO) + P('M-4,-42L-2,-46H2L4,-42L0,-40Z', '#fff', NO);
+      if (p.v === 'tsuru') s += P('M-8,-40C-4,-50 4,-50 8,-44C4,-36 -4,-34 -8,-40Z', '#fff', NO) + P('M6,-46C8,-54 6,-58 3,-58', '', st('#fff', 2.6)) + C(3, -58, 2, K.red, NO);
+      return s;
+    },
+    muts: [look('v', ['ume', 'fuji', 'tsuru'], 'はごいたの絵', 2, [-13, -63, 13, -25]), color('c', [K.red, K.nav, K.pur, K.wht].slice(0, 3), 'はごいたの色', 1, [-14, -64, 14, -24])],
+  };
+  PR.koma = {
+    name: 'こま', box: [-19, -34, 19, 0], live: 'bob',
+    make: function (r) { return { c: r.pick([K.red, K.blu, K.grn, K.pur]) }; },
+    draw: function (p) { return P('M0,-22V-34', '', st(INK, 6)) + P('M0,-22V-34', '', st('#e6c084', 2.8)) + P('M-19,-18L0,0L19,-18Z', '#f3dcb4') + E(0, -18, 19, 7, p.c) + E(0, -18, 12, 4.2, '#fff', 'stroke-width="1.4"') + E(0, -18, 6, 2.1, p.c, NO); },
+    muts: [color('c', [K.red, K.blu, K.grn, K.yel], 'こまの色', 1)],
+  };
+  PR.temari = {
+    name: 'てまり', box: [-15, -30, 15, 0], live: 'hop',
+    make: function (r) { return { c: r.pick([K.red, K.pur, K.blu, K.grn]) }; },
+    draw: function (p) {
+      return C(0, -15, 15, p.c) + P('M-15,-15C-6,-24 6,-24 15,-15C6,-6 -6,-6 -15,-15M0,-30C-9,-21 -9,-9 0,0C9,-9 9,-21 0,-30', '', st('#ffe27a', 2.4)) + C(0, -15, 4.4, '#fff', 'stroke-width="1.4"') + C(0, -15, 15, 'none');
+    },
+    muts: [color('c', [K.red, K.pur, K.blu, K.grn], 'てまりの色')],
+  };
+  PR.maneki = {
+    name: 'まねきねこ', box: [-23, -64, 23, 0], flip: 1, live: 'bob', nosize: 1,
+    make: function (r) { return { c: r.pick(['#fffdf7', '#4c4750', '#f4c542']), kb: r.chance(0.6) }; },
+    draw: function (p) {
+      const w = p.c === '#4c4750' ? '#fff3df' : INK;
+      return P('M-16,0C-20,-18 -12,-28 0,-28C12,-28 20,-18 16,0Z', p.c) + tube('M12,-22C20,-26 21,-38 19,-46', p.c, 7.4) + E(19, -47, 6, 5.4, p.c) + P('M-17,-45L-15,-60L-5,-53H5L15,-60L17,-45C18,-32 9,-26 0,-26C-9,-26 -18,-32 -17,-45Z', p.c) + P('M-13,-50L-12.5,-55L-9,-52ZM13,-50L12.5,-55L9,-52Z', K.red, NO) +
+        P('M-10,-41Q-7,-44.5 -4,-41M4,-41Q7,-44.5 10,-41', '', st(w, 2.2)) + P('M-2,-37H2L0,-34.8Z', '#e8788a', NO) + P('M0,-34.8Q-3,-32 -5,-34M0,-34.8Q3,-32 5,-34', '', st(w, 1.6)) + P('M-11,-26C-5,-22 5,-22 11,-26', '', st(INK, 6.6)) + P('M-11,-26C-5,-22 5,-22 11,-26', '', st(K.red, 3.6)) + C(0, -21, 3.6, '#ffd34d', 'stroke-width="1.6"') +
+        (p.kb ? E(-2, -10, 7.5, 10, '#ffd34d') + P('M-5.5,-14.5H1.5M-6,-10.5H2M-5.5,-6.5H1.5', '', st('#c98a12', 1.8)) : '') + E(-9, -1.6, 6, 3.4, p.c) + E(9, -1.6, 6, 3.4, p.c);
+    },
+    muts: [color('c', ['#fffdf7', '#4c4750', '#f4c542'], 'まねきねこの色'), part('kb', 'まねきねこの こばん', 1, [-13, -22, 9, 1], 17)],
+  };
+  PR.jubako = {
+    name: 'おじゅう', box: [-30, -46, 30, 0], live: 'jig', nosize: 1,
+    make: function (r) { return { n: r.int(2, 3), c: r.pick(['#a83227', '#3b2f2c']), fl: r.chance(0.7) }; },
+    draw: function (p) {
+      let s = '';
+      for (let i = 0; i < p.n; i++) s += R(-28, -14 * i - 14, 56, 14, 2, p.c) + P('M-24,' + (-14 * i - 4) + 'H24', '', st('#f1c95b', 1.8));
+      const y = -14 * p.n;
+      return s + R(-30, y - 6, 60, 7, 2, p.c) + (p.fl ? C(0, y + 9, 7.5, K.pnk, 'stroke-width="1.6"') + C(0, y + 9, 3, K.yel, NO) : '');
+    },
+    muts: [pile('n', 1, 3, 'おじゅうの だんの数', 1, [-31, -49, 31, 0], 28), color('c', ['#a83227', '#3b2f2c', '#4f86b8', K.grn], 'おじゅうの色', 1), part('fl', 'おじゅうの もよう', 1, function (p) { const y = -14 * p.n; return [-10, y, 10, y + 18]; }, 13)],
+  };
+  PR.takokite = {
+    name: 'たこ', box: [-18, -23, 18, 48], live: 'fly', nosize: 1, tilt: 9,
+    make: function (r) { return { t: r.pick(['寿', '福', '龍']), c: r.pick([K.red, K.blu, K.yel]), two: true }; },
+    draw: function (p) {
+      return P('M-10,22C-16,30 -4,36 -10,47', '', st(INK, 7)) + P('M-10,22C-16,30 -4,36 -10,47', '', st('#fff', 3.8)) + (p.two ? P('M10,22C4,30 16,36 10,47', '', st(INK, 7)) + P('M10,22C4,30 16,36 10,47', '', st('#fff', 3.8)) : '') + R(-18, -23, 36, 46, 1, '#fffdf4') + R(-18, -23, 36, 8, 0, p.c, 'stroke-width="1.6"') + R(-18, 15, 36, 8, 0, p.c, 'stroke-width="1.6"') + T(0, 9, 24, p.t, INK);
+    },
+    muts: [look('t', ['寿', '福', '龍'], 'たこの字', 1, [-16, -14, 16, 14], 17), color('c', [K.red, K.blu, K.yel, K.grn], 'たこの色', 1, [-19, -24, 19, 24]), part('two', 'たこの しっぽ', 1, [-18, 22, 18, 50], 14)],
+  };
+  PR.crane = {
+    name: 'つる', iru: 1, box: [-32, -22, 34, 12], flip: 1, live: 'fly', nosize: 1,
+    make: function () { return {}; },
+    draw: function () {
+      return P('M-14,4L-32,10M-14,6L-30,13', '', 'stroke-width="2.2"') + P('M-2,-2C-4,-14 -14,-22 -24,-21C-22,-12 -16,-2 -8,4Z', '#fff') + P('M-24,-21C-22,-15 -20,-11 -17,-6L-13,-13Z', INK, NO) + P('M-16,4C-8,-5 6,-6 14,-3C22,-6 25,-12 29,-13L30,-10C25,-7 23,1 13,4C4,9 -8,9 -16,4Z', '#fff') + C(29, -12, 3.4, '#fff') + P('M27,-15C29,-17 32,-16 32,-13Z', K.red, NO) + P('M32,-12L39,-10L32,-9.6Z', K.yel, 'stroke-width="1.4"');
+    },
+  };
+
+  /* ================================================================
+   * 場面
+   * ================================================================ */
+  const SC = {};
+  const sky = function (id, a, b, h) { return '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient></defs>' + R(0, 0, W, h || H, 0, 'url(#' + id + ')', NO); };
+
+  SC.kouen = {
+    title: '公園', short: '公園', icon: ['slide', { c: K.red }],
+    build: function (S, r) {
+      const leaf = r.pick(LEAF), side = r.chance(0.5), far = r.pick(['#a8d5a2', '#9fcfb8']);
+      S.add('sun', side ? 320 : 38, 36, 1);
+      S.add('cloud', side ? S.j(52, 8) : S.j(306, 8), S.j(38, 5), 0.95, { mv: 'air' });
+      S.may(0.9, 'cloud', S.j(170, 14), S.j(28, 5), 0.78, { mv: 'air' });
+      S.add(r.pick(['bird', 'kite', 'balloons']), S.j(222, 6), 0, 0.95, { mid: 82, mv: 'air' });
+      S.may(0.7, 'bird', S.j(118, 8), S.j(80, 6), 0.8, { mv: 'air' });
+      S.add('house', 118, 154, 0.62);
+      S.add('tree', 46, 176, 1, { p: { c: leaf } });
+      if (r.chance(0.5)) S.add('tree', 322, 166, 0.86, { p: { c: leaf } }); else S.add('pine', 322, 166, 1.02);
+      S.add('slide', S.j(196, 4), 184, 0.98);
+      S.may(0.8, 'lamp', 262, 172, 0.86);
+      S.add('bench', 112, 210, 0.95, { mv: 1 });
+      S.add('duck', S.j(276, 4), 208, 0.95);
+      S.may(0.9, 'duck', S.j(322, 4), 216, 0.8);
+      S.add(r.pick(['dog', 'cat', 'rabbit']), S.j(188, 6), 254, 1, { mv: 1 });
+      S.may(0.9, 'ball', S.j(236, 5), 256, 1, { mv: 1 });
+      const f = r.pick(['tulip', 'daisy']);
+      [26, 60, 94].forEach(function (x, i) { S.may(i === 1 ? 0.9 : 1, f, x, 268 - i % 2 * 5, 0.98); });
+      S.may(0.8, 'butterfly', S.j(136, 5), S.j(238, 4), 0.95, { mv: 'air' });
+      S.add(r.pick(['daisy', 'tulip']), 292, 270, 0.95);
+      S.may(0.9, r.pick(['daisy', 'tulip']), 330, 272, 0.95);
+      return function (u) {
+        return sky('mgs' + u, '#a6dcf3', '#eefaf6', 160) + P('M0,150C50,104 110,128 170,138C230,108 300,112 360,140V190H0Z', far, NO) + P('M0,158C70,140 150,162 220,154C280,146 330,150 360,156V280H0Z', '#bfe08e', NO) +
+          P('M150,280C150,238 214,226 216,190L240,190C246,232 230,248 262,280Z', '#f0dcae', NO) + E(299, 212, 62, 22, '#7cc7e2', st('#e9f3d3', 5)) + P('M262,204q8,-4 16,0M300,222q9,-4 18,0M320,204q8,-4 16,0', '', st('#d3f0fa', 2.4));
+      };
+    },
+  };
+
+  SC.daidokoro = {
+    title: '台所', short: '台所', icon: ['kettle', { c: K.yel }],
+    build: function (S, r) {
+      const cab = r.pick(['#9ccac2', '#e9b98a', '#a9c6e0']), tile = r.pick(['#e8f4f2', '#fdeee0']);
+      S.add('window', 58, 54, 0.98);
+      S.add('clock', S.j(146, 3), 36, 1);
+      S.add('jar', 192, 60, 1); S.add('jar', 220, 60, 1);
+      S.add(r.pick(['mug', 'teapot']), 250, 60, 0.98);
+      S.add('plates', 294, 60, 0.98);
+      S.may(0.9, 'mug', 332, 60, 1);
+      const h = r.shuffle(['ladle', 'turner', 'pan', 'mitten']);
+      [132, 170, 208].forEach(function (x, i) { S.add(h[i], x, 84, 0.96); });
+      S.add('kettle', 40, 180, 1);
+      S.add('pot', 106, 180, 1);
+      S.add('board', 184, 180, 0.95);
+      S.add(r.pick(['cooker', 'veg']), 252, 180, 0.98);
+      S.add('fridge', 324, 272, 1);
+      S.add('towel', 40, 200, 1);
+      S.add(r.pick(['cat', 'dog']), S.j(196, 8), 274, 0.98, { mv: 1 });
+      S.may(0.9, 'rice', 262, 274, 1, { mv: 1 });
+      S.may(0.7, 'plant', 108, 274, 0.95, { mv: 1 });
+      return function () {
+        let s = R(0, 0, W, H, 0, '#fdf0d3', NO) + R(0, 90, W, 92, 0, tile, NO), d = '';
+        for (let x = 12; x < W; x += 24) d += 'M' + x + ',90V180';
+        for (let y = 90; y < 180; y += 22) d += 'M0,' + y + 'H360';
+        s += P(d, '', st('#cddfda', 1.6)) + P('M114,84H228', '', st('#8c979d', 4)) + R(170, 60, 182, 7, 2, '#c98d54', st(INK, 2));
+        s += R(0, 262, W, 18, 0, '#d9b98b', NO) + R(-4, 190, 300, 76, 0, cab, st(INK, 2)) + P('M78,190V266M152,190V266M226,190V266', '', st(INK, 2)) + [140, 164, 238].map(function (x) { return R(x - 2.4, 208, 4.8, 13, 2.4, '#fff6dd', st(INK, 1.6)); }).join('');
+        return s + R(-4, 180, 300, 11, 2, '#d79a5c', st(INK, 2)) + R(8, 178, 128, 5, 2, '#5f676d', st(INK, 1.8));
+      };
+    },
+  };
+
+  SC.shokutaku = {
+    title: '朝ごはん', short: '朝ごはん', icon: ['gohan', { c: K.blu, ume: true, pt: 'dot' }],
+    build: function (S, r) {
+      const mat = r.pick(['#cfe3c0', '#f7d9c4', '#cfe2ee']), sw = r.chance(0.5);
+      S.add('fish', 184, 52, 1.05);
+      S.add('tamago', 58, 52, 1.02);
+      S.add('tsukemono', 308, 40, 1.05, { mv: 'air' });
+      S.add('shoyu', 312, 108, 1, { mv: 'air' });
+      S.add('vase', 42, 134, 0.94, { mv: 'air' });
+      S.add('gohan', sw ? 118 : 206, 160, 1.12);
+      S.add('miso', sw ? 206 : 118, 160, 1.12);
+      S.add('yunomi', S.j(286, 4), 178, 1.12, { mv: 'air' });
+      S.may(0.9, 'mikan', 312, 252, 0.95);
+      S.add('hashi', 168, 224, 1.1);
+      S.may(0.95, 'yunomi', 38, 196, 1.02, { mv: 'air' });
+      S.may(0.8, r.pick(['tsukemono', 'tamago']), 86, 256, 0.95, { mv: 'air' });
+      S.may(0.9, 'teapot', 200, 270, 1, { mv: 'air' });
+      return function () {
+        let s = R(0, 0, W, H, 0, '#e9c38f', NO) + P('M0,34H360M0,96H360M0,158H360M0,220H360', '', st('#d4a669', 2.4)) + P('M30,14C80,8 120,22 180,14M220,72C270,66 300,82 350,74M10,132C60,126 90,140 120,134M230,196C280,190 320,204 356,196M20,248C70,242 110,256 160,250', '', st('#dbb079', 2));
+        return s + R(66, 108, 254, 134, 12, mat, st(dark(mat, 0.25), 2.4)) + R(74, 116, 238, 118, 8, 'none', 'stroke="#fff" stroke-width="2.4" stroke-dasharray="7 6"');
+      };
+    },
+  };
+
+  SC.kadan = {
+    title: '花だん', short: '花だん', icon: ['sunflower', { l: [1, 1], f: true }],
+    build: function (S, r) {
+      const side = r.chance(0.5), f1 = r.pick(['tulip', 'daisy']), f2 = f1 === 'tulip' ? 'daisy' : 'tulip';
+      S.add('sun', side ? 322 : 36, 34, 0.95);
+      S.add('cloud', side ? S.j(60, 8) : S.j(300, 8), S.j(36, 4), 0.95, { mv: 'air' });
+      S.may(0.8, 'cloud', S.j(176, 12), S.j(26, 3), 0.74, { mv: 'air' });
+      S.add('house', side ? 58 : 302, 128, 0.78);
+      S.add('bird', S.j(178, 8), S.j(66, 4), 0.95, { mv: 'air' });
+      S.add('butterfly', side ? S.j(262, 8) : S.j(98, 8), S.j(84, 5), 1.02, { mv: 'air' });
+      const xs = r.shuffle([44, 100, 156, 212, 268]).slice(0, S.lv === 'easy' ? 3 : 4);
+      xs.forEach(function (x) { S.add('sunflower', S.j(x, 4), 200, 0.94); });
+      S.add('can', 319, 206, 0.98);
+      [28, 68, 108, 148, 188, 228, 268].forEach(function (x, i) { S.may(i % 2 ? 0.95 : 1, i % 2 ? f2 : f1, x, 246, 0.98); });
+      S.add(r.pick(['frog', 'snail']), S.j(314, 5), 250, 1, { mv: 1 });
+      S.may(0.9, 'snail', S.j(66, 8), 276, 0.88, { mv: 1 });
+      S.may(0.9, 'ladybug', S.j(140, 8), 268, 1.05, { mv: 1 });
+      S.may(0.8, r.pick(['frog', 'cat']), S.j(218, 6), 278, 0.62, { mv: 1 });
+      return function (u) {
+        let s = sky('mgs' + u, '#a6dcf3', '#f2fbf4', 150) + P('M0,120C60,92 120,112 190,108C250,92 320,100 360,116V170H0Z', '#a8d5a2', NO), d = '';
+        for (let x = 6; x < W; x += 24) s += P('M' + x + ',182V128L' + (x + 8) + ',118L' + (x + 16) + ',128V182Z', '#fff', st('#a99a88', 2));
+        s += R(0, 138, W, 7, 0, '#fff', st('#a99a88', 2)) + R(0, 162, W, 7, 0, '#fff', st('#a99a88', 2)) + R(0, 180, W, 100, 0, '#bfe08e', NO);
+        s += R(4, 196, 288, 58, 12, '#9a6a45', st(INK, 2));
+        for (let i = 0; i < 12; i++) s += R(4 + i * 24, 246, 24, 13, 4, i % 2 ? '#d98a68' : '#e6a07f', st(INK, 1.8));
+        for (let i = 0; i < 22; i++) d += 'M' + (12 + (i * 53) % 270) + ',' + (208 + (i * 17) % 32) + 'h4';
+        return s + P(d, '', st('#7d5233', 2.4));
+      };
+    },
+  };
+
+  SC.shoutengai = {
+    title: '商店街', short: '商店街', icon: ['post', { c: K.red }],
+    build: function (S, r) {
+      const ks = r.shuffle(Object.keys(SHOPS)).slice(0, 3), aw = r.shuffle([K.red, K.blu, K.grn, K.ora, K.pnk]);
+      [59, 180, 301].forEach(function (x, i) { S.add('shop', x, 204, 1, { p: { k: ks[i], aw: aw[i] } }); });
+      [20, 60, 100, 140, 180, 220, 260, 300, 340].forEach(function (x, i) { S.may(i % 2 ? 1.2 : 1.4, 'flag', x, 12 + Math.sin(i / 8 * Math.PI) * 14, 1); });
+      const low = r.shuffle(['bike', 'post', 'aboard']);
+      S.add('person', S.j(56, 5), 270, 1.02, { mv: 1 });
+      S.add('bike', S.j(136, 4), 268, 1, { mv: 1 });
+      S.add(low.indexOf('post') < 2 ? 'post' : 'aboard', S.j(196, 3), 262, 1, { mv: 1 });
+      S.may(0.9, 'person', S.j(252, 4), 272, 1, { mv: 1 });
+      S.add(r.pick(['cat', 'dog']), S.j(316, 4), 270, 0.84, { mv: 1 });
+      return function (u) {
+        return sky('mgs' + u, '#a6dcf3', '#f3fbfb', 120) + P('M0,12C120,44 240,44 360,12', '', st(INK, 2)) + R(0, 202, W, 80, 0, '#e8d8bf', NO) + P('M0,204H360', '', st(INK, 2)) + P('M0,228H360M0,254H360M40,204L20,280M100,204L88,280M160,204L156,280M220,204L224,280M280,204L292,280M330,204L350,280', '', st('#d6c2a2', 2));
+      };
+    },
+  };
+
+  SC.umi = {
+    title: '夏の海', short: '海', icon: ['yacht', { s: K.red, fl: true }],
+    build: function (S, r) {
+      const side = r.chance(0.5);
+      S.add('sun', side ? 324 : 36, 34, 1);
+      S.add('cloud', side ? S.j(120, 10) : S.j(250, 10), S.j(30, 4), 0.95, { mv: 'air' });
+      S.add('gull', S.j(182, 8), S.j(66, 5), 0.95, { mv: 'air' });
+      S.may(0.85, 'gull', side ? S.j(252, 6) : S.j(108, 6), S.j(52, 5), 0.8, { mv: 'air' });
+      S.add('lighthouse', side ? 48 : 312, 126, 0.98);
+      S.add('island', side ? S.j(290, 5) : S.j(66, 5), 124, 0.86);
+      S.add('yacht', S.j(182, 10), 152, 0.96, { mv: 1 });
+      S.may(0.85, 'yacht', side ? S.j(252, 4) : S.j(112, 4), 168, 0.62, { mv: 1 });
+      S.may(0.9, 'ring', side ? S.j(108, 5) : S.j(256, 5), 160, 0.84, { mv: 1 });
+      S.add('parasol', S.j(82, 5), 246, 1.02);
+      S.add('bucket', S.j(148, 4), 238, 1, { mv: 1 });
+      S.add('ball', S.j(206, 5), 238, 1.05, { mv: 1 });
+      S.add('crab', S.j(268, 5), 226, 1, { mv: 1 });
+      S.may(0.9, 'melon', S.j(326, 4), 244, 1, { mv: 1 });
+      S.add('starfish', S.j(172, 6), 264, 0.92, { mv: 'air' });
+      S.may(0.9, 'shell', S.j(228, 5), 272, 1.02, { mv: 'air' });
+      S.may(0.9, 'shell', S.j(284, 5), 268, 1, { mv: 'air' });
+      S.may(0.8, 'starfish', S.j(30, 4), 258, 0.9, { mv: 'air' });
+      return function (u) {
+        return sky('mgs' + u, '#9fdcf5', '#f0fbf7', 110) + R(0, 104, W, 90, 0, '#4fb0d3', NO) + R(0, 104, W, 22, 0, '#3f9cc4', NO) + P('M20,140q8,-5 16,0t16,0M128,130q8,-5 16,0t16,0M220,138q8,-5 16,0t16,0M300,152q8,-5 16,0t16,0M40,170q8,-5 16,0t16,0M150,178q8,-5 16,0t16,0M310,178q8,-5 16,0t16,0', '', st('#a9e0ef', 2.6)) +
+          P('M0,192C40,182 80,200 130,190C180,180 230,198 280,188C320,182 345,190 360,186V280H0Z', '#fff', NO) + P('M0,199C40,189 80,207 130,197C180,187 230,205 280,195C320,189 345,197 360,193V280H0Z', '#f7dfae', NO) + P('M24,222h3M60,270h3M120,256h3M196,250h3M250,250h3M300,210h3M340,268h3M110,216h3M224,214h3', '', st('#d9b678', 3));
+      };
+    },
+  };
+
+  SC.matsuri = {
+    title: '夏まつり', short: '夏まつり', icon: ['lantern', { c: K.red, t: true }],
+    build: function (S, r) {
+      const side = r.chance(0.5), ks = r.shuffle(Object.keys(STALLS));
+      S.add('firework', side ? S.j(292, 6) : S.j(68, 6), 48, 1);
+      S.may(0.95, 'firework', side ? S.j(238, 4) : S.j(124, 4), 84, 0.62);
+      S.add('moon', side ? 40 : 322, 34, 0.98, { mv: 'air' });
+      S.may(0.9, 'star', side ? 86 : 272, S.j(22, 4), 0.9, { mv: 'air' });
+      S.may(0.8, 'star', 182, 16, 0.8, { mv: 'air' });
+      S.add('yagura', 180, 212, 0.98);
+      S.add('stall', 60, 214, 1, { p: { k: ks[0] } });
+      S.add('stall', 300, 214, 1, { p: { k: ks[1] } });
+      [20, 58, 96].forEach(function (x, i) { S.may(i === 1 ? 0.95 : 1, 'lantern', x, 86 + i * 2, 0.86); });
+      [264, 302, 340].forEach(function (x, i) { S.may(i === 1 ? 0.95 : 1, 'lantern', x, 90 - i * 2, 0.86); });
+      S.add('yukata', S.j(120, 4), 268, 1.04, { mv: 1 });
+      S.add('kingyo', 216, 262, 1);
+      S.may(0.95, 'yukata', S.j(294, 4), 272, 1.04, { mv: 1 });
+      S.may(0.9, 'uchiwa', S.j(338, 3), 270, 0.92, { mv: 1 });
+      S.may(0.9, r.pick(['uchiwa', 'cat']), S.j(40, 5), 272, 0.82, { mv: 1 });
+      return function (u) {
+        return sky('mgs' + u, '#24315f', '#5d5a92', 220) + P('M0,170C40,130 90,150 130,140C180,120 240,146 290,130C320,124 345,136 360,144V220H0Z', '#2f3d63', NO) + R(0, 206, W, 80, 0, '#c9a27c', NO) + E(180, 246, 170, 26, '#dcb98f', NO) +
+          P('M0,84Q60,92 128,90L180,78L232,90Q300,90 360,84', '', st('#e9d9bd', 2.4));
+      };
+    },
+  };
+
+  SC.kotatsu = {
+    title: 'こたつの部屋', short: 'こたつ', icon: ['mikan', { on: [1, 1, 1, 1, 1, 1] }],
+    build: function (S, r) {
+      const wall = r.pick(['#f4e7c9', '#e3ecd6', '#f6ddcc']);
+      S.add('window', 64, 60, 1, { p: { snow: true, bird: false } });
+      S.add('clock', S.j(146, 3), 38, 1);
+      S.add('pendant', S.j(206, 2), 4, 0.9);
+      S.add('frame', S.j(262, 2), 48, 0.92);
+      S.add('calendar', 328, 36, 0.88);
+      S.add('kokeshi', 268, 118, 0.92);
+      S.add('daruma', 300, 118, 0.88);
+      S.add(r.pick(['vase', 'plant']), 334, 118, 0.84);
+      S.add('stove', 36, 190, 1);
+      S.add('tv', 300, 190, 1.02);
+      S.add('kotatsu', 168, 226, 1.02);
+      S.add('mikan', S.j(150, 3), 170, 0.86);
+      S.add('yunomi', S.j(206, 2), 175, 0.86);
+      S.may(0.9, 'yunomi', S.j(110, 2), 175, 0.8);
+      S.add('sleepcat', S.j(302, 5), 262, 1.05, { mv: 1 });
+      S.add('zabuton', 60, 258, 1, { mv: 1 });
+      S.may(0.95, r.pick(['temari', 'koma']), S.j(126, 5), 272, 0.92, { mv: 1 });
+      S.may(0.8, r.pick(['teapot', 'ball']), S.j(218, 6), 274, 0.92, { mv: 1 });
+      return function () {
+        return R(0, 0, W, 186, 0, wall, NO) + P('M112,0V178M232,0V178', '', st('#a8794c', 7)) + P('M0,178H360', '', st('#a8794c', 8)) + R(0, 182, W, 100, 0, '#d3d79c', NO) + P('M0,214H360M0,250H360M120,182L96,280M240,182L264,280', '', st('#8fa05e', 3)) + R(244, 118, 110, 6, 1, '#c98d54', st(INK, 2)) + P('M258,124V132M340,124V132', '', st(INK, 2.4));
+      };
+    },
+  };
+
+  SC.shougatsu = {
+    title: 'お正月', short: 'お正月', icon: ['kagami', { mk: true, lf: true, n: 2 }],
+    build: function (S, r) {
+      const side = r.chance(0.5);
+      S.add('takokite', side ? S.j(44, 5) : S.j(318, 5), 46, 0.98, { mv: 'air' });
+      S.may(0.9, 'takokite', side ? S.j(98, 4) : S.j(262, 4), 74, 0.7, { mv: 'air' });
+      S.add('crane', side ? S.j(306, 6) : S.j(56, 6), S.j(34, 4), 0.95, { mv: 'air' });
+      S.may(0.85, 'crane', side ? S.j(258, 5) : S.j(106, 5), S.j(74, 3), 0.7, { mv: 'air' });
+      S.add('kadomatsu', 34, 214, 1.12);
+      S.add('kadomatsu', 326, 214, 1.12);
+      S.add('kagami', 180, 206, 1.12);
+      S.add('jubako', S.j(104, 3), 208, 0.98);
+      S.add('daruma', S.j(254, 4), 206, 1.1);
+      S.add('maneki', S.j(62, 4), 272, 0.94, { mv: 1 });
+      S.add('hagoita', S.j(122, 4), 270, 0.94);
+      S.add('koma', S.j(168, 4), 262, 0.98, { mv: 1 });
+      S.may(0.95, 'temari', S.j(218, 4), 268, 0.98, { mv: 1 });
+      S.may(0.95, 'mikan', S.j(284, 3), 262, 0.92, { mv: 1 });
+      S.may(0.85, 'kokeshi', S.j(338, 2), 272, 0.94, { mv: 1 });
+      return function (u) {
+        return sky('mgs' + u, '#ffc9a3', '#fff3da', 170) + C(180, 60, 30, '#ef5a43', NO) + P('M70,160C110,130 138,96 156,72C166,66 194,66 204,72C222,96 250,130 290,160Z', '#6f97c9', NO) + P('M131,102.9C140.9,91.7 149.2,81.1 156,72C166,66 194,66 204,72C210.8,81.1 219.1,91.7 229,102.9L216,98L204,110L190,98L178,112L164,98L150,110L142,99Z', '#fff', NO) +
+          P('M0,152C60,138 120,158 180,150C240,142 300,156 360,148V180H0Z', '#8dbb8a', NO) + R(0, 168, W, 120, 0, '#ecd9a4', NO) + P('M0,168H360', '', st('#8a9a5b', 6)) + P('M0,196H360M0,226H360M0,256H360', '', st('#dcc587', 2)) + P('M120,170L100,280M240,170L260,280', '', st('#8a9a5b', 5));
+      };
+    },
+  };
+
+  /* ================================================================
+   * 場面づくり・ちがい付け
+   * ================================================================ */
+  const LV = {
+    // n … ちがいの数  dens … 物の多さ  lo/hi … ちがいの目立ちやすさの範囲
+    // move … 動かす幅  size … 大きさの変え方  gap … 色の差の下限
+    easy: { n: 3, dens: 0.6, lo: 22, hi: 999, move: 40, size: [0.6, 1.55], gap: 66 },
+    normal: { n: 4, dens: 0.85, lo: 15, hi: 60, move: 32, size: [0.62, 1.5], gap: 56 },
+    hard: { n: 5, dens: 1, lo: 11.5, hi: 36, move: 24, size: [0.68, 1.4], gap: 53 },
+  };
+
+  function Stage(r, level) {
+    const items = [], dens = LV[level].dens;
+    const S = {
+      items: items, lv: level,
+      j: function (v, k) { return v + r.int(-k, k); },
+      add: function (t, x, y, s, o) {
+        o = o || {};
+        const d = PR[t], p = d.make(r);
+        Object.keys(o.p || {}).forEach(function (k) { p[k] = o.p[k]; });
+        const it = { t: t, x: x, y: y, s: s || 1, mv: o.mv, f: d.flip && r.chance(0.5) ? -1 : 1, a: d.tilt ? (r.chance(0.5) ? d.tilt : -d.tilt) : 0, p: p };
+        if (o.mid != null) { const b = boxOf(it); it.y = o.mid - (b[1] + b[3]) / 2 * it.s; } // まん中の高さで置く
+        items.push(it);
+        return it;
+      },
+      may: function (q) { if (r.chance(Math.min(1, q * (dens + 0.15)))) S.add.apply(S, [].slice.call(arguments, 1)); },
+    };
+    return S;
+  }
+
+  function boxOf(it) { const b = PR[it.t].box; return typeof b === 'function' ? b(it.p) : b; }
+
+  /** 部品の中の四角 → 絵の中の四角 */
+  function place(it, b) {
+    const a = it.a * Math.PI / 180, xs = [], ys = [];
+    [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].forEach(function (q) {
+      const x = q[0] * it.s * it.f, y = q[1] * it.s;
+      xs.push(it.x + x * Math.cos(a) - y * Math.sin(a));
+      ys.push(it.y + x * Math.sin(a) + y * Math.cos(a));
+    });
+    return [Math.min.apply(0, xs), Math.min.apply(0, ys), Math.max.apply(0, xs), Math.max.apply(0, ys)];
+  }
+  const join = function (a, b) { return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]; };
+  const clone = function (it) { const c = Object.assign({}, it); c.p = Object.assign({}, it.p); return c; };
+
+  // 入れかえても場面がおかしくならない なかま（足もとの位置がそろう物どうし）
+  const SWAP = [['dog', 'cat', 'rabbit'], ['tulip', 'daisy'], ['ladle', 'turner', 'pan', 'mitten'], ['crab', 'melon', 'bucket', 'ball'], ['koma', 'temari', 'daruma', 'kokeshi'], ['frog', 'snail', 'ladybug'], ['tsukemono', 'tamago'], ['jar', 'mug']];
+
+  /** その部品に付けられる「ちがい」を全部ならべる。free(四角) … ほかの物とぶつからないか */
+  function options(it, r, lv, free) {
+    const d = PR[it.t], out = [], box = place(it, boxOf(it));
+    const push = function (type, g, say, area, ch, z) { out.push({ type: type, g: g, say: say, area: area, ch: ch, z: z ? z * it.s : 0 }); };
+    if (!d.fixed) push('gone', 1, d.name + (d.iru ? 'が いない' : 'が ない'), box, function (c) { c.hide = true; });
+    const fl = typeof d.flip === 'function' ? d.flip(it.p) : d.flip;
+    if (fl) { const m = clone(it); m.f *= -1; m.a *= -1; push('flip', fl, d.name + 'の向き', join(box, place(m, boxOf(m))), function (c) { c.f *= -1; c.a *= -1; }); }
+    if (it.mv) { // 場所が動く。空の物は上下にも
+      const ways = r.shuffle([[1, 0], [-1, 0]].concat(it.mv === 'air' ? [[0, 0.7], [0, -0.7]] : []));
+      for (let i = 0; i < ways.length; i++) {
+        const dx = ways[i][0] * lv.move, dy = ways[i][1] * lv.move, m = clone(it); m.x += dx; m.y += dy;
+        const b = place(m, boxOf(m));
+        if (!free(b)) continue;
+        push('move', 1, d.name + 'の場所', join(box, b), function (c) { c.x += dx; c.y += dy; }, Math.sqrt((boxOf(it)[2] - boxOf(it)[0]) * (boxOf(it)[3] - boxOf(it)[1])));
+        break;
+      }
+    }
+    const pals = SWAP.filter(function (g) { return g.indexOf(it.t) >= 0; })[0];
+    if (pals && !it.nosw) { // 別の物に入れかわる（同じ色のまま、もある）
+      const t = r.pick(pals.filter(function (k) { return k !== it.t; })), p = PR[t].make(r), m = clone(it);
+      if (it.t === 'tulip' || it.t === 'daisy') p.c = it.p.c;
+      m.t = t; m.p = p;
+      push('swap', 1, d.name + 'と ' + PR[t].name, join(box, place(m, boxOf(m))), function (c) { c.t = t; c.p = p; });
+    }
+    if (!d.fixed && !d.nosize && it.s > 0.7) {
+      const k = lv.size[r.chance(0.5) ? 0 : 1], m = clone(it); m.s *= k;
+      push('size', 2, d.name + 'の大きさ', join(box, place(m, boxOf(m))), function (c) { c.s *= k; });
+    }
+    (d.muts || []).forEach(function (m) {
+      const q = m.set(it.p, r, lv.gap);
+      if (!q) return;
+      let area = m.area || boxOf(it);
+      if (typeof area === 'function') area = area(it.p);
+      push(m.type, m.g, m.say, place(it, area), function (c) { Object.assign(c.p, q); }, m.z);
+    });
+    return out;
+  }
+
+  /** 目立ちやすさ（大きいほど見つけやすい） */
+  function clear(o) {
+    const w = o.area[2] - o.area[0], h = o.area[3] - o.area[1];
+    return (o.z || Math.sqrt(w * h)) * [0, 1, 0.75, 0.55][o.g];
+  }
+
+  function overlap(a, b, m) { return a[0] < b[2] + m && b[0] < a[2] + m && a[1] < b[3] + m && b[1] < a[3] + m; }
+  function cover(a, b) { // a のうち b にかくれる割合
+    const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+    return w > 0 && h > 0 ? w * h / ((a[2] - a[0]) * (a[3] - a[1])) : 0;
+  }
+  const mid = function (a) { return [(a[0] + a[2]) / 2, (a[1] + a[3]) / 2]; };
+
+  function choose(items, lv, r) {
+    const byType = {}, boxes = items.map(function (it) { return place(it, boxOf(it)); });
+    items.forEach(function (it, i) {
+      const free = function (b) {
+        return b[0] > 3 && b[1] > 3 && b[2] < W - 3 && b[3] < H - 1 && boxes.every(function (q, k) { return k === i || (cover(b, q) < 0.05 && cover(q, b) < 0.05); });
+      };
+      options(it, r, lv, free).forEach(function (o) {
+        const c = clear(o);
+        if (c < lv.lo || c > lv.hi) return;
+        const a = o.area;
+        // 絵の外にはみ出す物、手前の物にかくれる物は使わない
+        if (a[0] < -4 || a[1] < -4 || a[2] > W + 4 || a[3] > H + 4) return;
+        let hid = 0;
+        for (let k = i + 1; k < items.length; k++) hid = Math.max(hid, cover(a, place(items[k], boxOf(items[k]))));
+        if (hid > 0.22) return;
+        // 大きくした物が、まわりの物にかぶさるときも使わない
+        if (o.type === 'size' && items.some(function (q, k) { return k < i && cover(place(q, boxOf(q)), a) > 0.2; })) return;
+        o.i = i;
+        (byType[o.type] = byType[o.type] || []).push(o);
+      });
+    });
+    const got = [], used = {};
+    for (let guard = 0; guard < 400 && got.length < lv.n; guard++) {
+      // 1枚の中では、ちがいの種類をぜんぶ変える（5つのときだけ、1種類が2回まで）
+      const twice = Object.keys(used).some(function (t) { return used[t] > 1; });
+      const types = Object.keys(byType).filter(function (t) {
+        return byType[t].length && (!used[t] || (lv.n > 4 && !twice && used[t] < 2 && (t === 'gone' || t === 'color' || t === 'part')));
+      });
+      if (!types.length) break;
+      const t = r.pick(types), k = r.int(0, byType[t].length - 1), o = byType[t].splice(k, 1)[0];
+      const ok = got.every(function (g) {
+        const p = mid(g.area), q = mid(o.area);
+        return g.i !== o.i && g.say !== o.say && !overlap(g.area, o.area, 5) && Math.hypot(p[0] - q[0], p[1] - q[1]) > 62;
+      });
+      if (ok) { got.push(o); used[t] = (used[t] || 0) + 1; }
+    }
+    return got.length === lv.n ? got : null;
+  }
+
+  /** 1場面ぶんを作る。返り値: { kind, title, bg, a:[部品], b:[部品], diffs:[{ area, x, y, say }] } */
+  function makeRound(seed, kind, level) {
+    const lv = LV[level] || LV.easy;
+    for (let n = 0; n < 60; n++) {
+      const r = RNG(seed + n * 7919), S = Stage(r, level in LV ? level : 'easy');
+      let bg = SC[kind].build(S, r);
+      if (r.chance(0.5)) { // 半分は左右を入れかえた場面にする（字のある物は、位置だけ動かす）
+        const org = bg;
+        bg = function (u) { return '<g transform="translate(' + W + ' 0) scale(-1 1)">' + org(u) + '</g>'; };
+        S.items.forEach(function (it) { it.x = W - it.x; });
+      }
+      const got = choose(S.items, lv, r);
+      if (!got) continue;
+      const a = S.items.map(clone), b = S.items.map(clone);
+      const diffs = got.map(function (o) {
+        o.ch((r.chance(0.5) ? a : b)[o.i]);
+        const m = mid(o.area);
+        return { area: o.area, x: m[0], y: m[1], say: o.say, type: o.type, i: o.i };
+      });
+      return { kind: kind, title: SC[kind].title, seed: seed + n * 7919, bg: bg, a: a, b: b, diffs: diffs };
+    }
+    return null;
+  }
+
+  function drawItem(it, i) {
+    const d = PR[it.t], tf = 'translate(' + n1(it.x) + ' ' + n1(it.y) + ')' + (it.a ? ' rotate(' + it.a + ')' : '') + ' scale(' + (it.s * it.f).toFixed(3) + ' ' + it.s.toFixed(3) + ')';
+    return '<g transform="' + tf + '" stroke-width="' + (2.1 / it.s).toFixed(2) + '"><g class="machigai-it lv-' + (d.live || 'none') + '" data-i="' + i + '" style="--d:-' + ((i * 37) % 90) / 100 + 's">' + d.draw(it.p) + '</g></g>';
+  }
+
+  /** 部品1つだけの小さな絵（はなまる帳のしるし） */
+  function icon(kind) {
+    const c = SC[kind].icon, it = { t: c[0], p: c[1] }, b = boxOf(it), z = Math.max(b[2] - b[0], b[3] - b[1]) + 10;
+    return '<svg viewBox="' + n1((b[0] + b[2] - z) / 2) + ' ' + n1((b[1] + b[3] - z) / 2) + ' ' + z + ' ' + z + '" aria-hidden="true"><g stroke="' + INK + '" stroke-width="' + n1(z / 30) + '" stroke-linejoin="round" stroke-linecap="round">' + PR[it.t].draw(it.p) + '</g></svg>';
+  }
+
+  function render(bg, items, uid) {
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + bg(uid) +
+      '<g stroke="' + INK + '" stroke-linejoin="round" stroke-linecap="round">' +
+      items.map(function (it, i) { return it.hide ? '' : drawItem(it, i); }).join('') + '</g><g class="machigai-marks"></g></svg>';
+  }
+
+  global.MachigaiArt = { W: W, H: H, PR: PR, SC: SC, LV: LV, RNG: RNG, makeRound: makeRound, render: render, icon: icon, place: place, boxOf: boxOf, options: options, clear: clear, gap: gap };
+})(typeof window === 'undefined' ? globalThis : window);
+</script>
+<script>
+/* まちがいさがし（2/2）：あそびの進行（おす・丸をつける・ヒント・つぎの絵へ）。 */
+(function () {
+  'use strict';
+  const A = MachigaiArt, U = Util;
+  const SHEETS = { easy: 3, normal: 4, hard: 4 }; // 1回のあそびの絵の枚数
+  const HINT_SEC = 15;  // 最高記録をくらべるとき、ヒント1回を何秒ぶんと見るか
+  const FINGER = 17;    // 指の太さぶんの余裕（画面の px）
+  // 開発用：?scene=kouen で場面、?seed=123 で中身を固定できる
+  const Q = new URLSearchParams(location.search);
+
+  /** 生き物をおして「おなじ」だったときの語尾 */
+  const VOICE = { cat: 'おなじニャ', sleepcat: 'おなじ…ムニャ', maneki: 'おなじニャ', dog: 'おなじだワン', duck: 'おなじガァ', frog: 'おなじケロ', bird: 'おなじチュン', rabbit: 'おなじピョン', gull: 'おなじミャア' };
+
+  /** 今の季節の絵を先に出す */
+  function season() {
+    const d = new Date(), m = d.getMonth() + 1, day = d.getDate();
+    if ((m === 12 && day >= 26) || (m === 1 && day <= 15)) return ['shougatsu', 'kotatsu'];
+    if (m === 12 || m <= 2) return ['kotatsu'];
+    if (m >= 6 && m <= 8) return ['matsuri', 'umi'];
+    return m <= 5 ? ['kadan'] : ['kouen'];
+  }
+
+  /** 場面をえらぶ。ひととおり出るまで同じ場面は出さない（端末におぼえておく）。 */
+  function pickScenes(n) {
+    if (Q.get('scene')) return Array(n).fill(Q.get('scene'));
+    const all = Object.keys(A.SC), out = [];
+    let q = Game.store.get('machigai.next', []);
+    q = Array.isArray(q) ? q.filter(function (k) { return all.indexOf(k) >= 0; }) : [];
+    while (out.length < n) {
+      if (!q.length) {
+        const s = season();
+        q = s.concat(U.shuffle(all.filter(function (k) { return s.indexOf(k) < 0; })));
+      }
+      const k = q.shift();
+      if (out.indexOf(k) < 0) out.push(k);
+    }
+    Game.store.set('machigai.next', q);
+    return out;
+  }
+
+  /** 手がきの丸（少しゆがんで、ひと回りより少し多くかく） */
+  function ringPath(x, y, rx, ry) {
+    const a0 = -2.1 + Math.random() * 0.6, ph = Math.random() * 6, n = 44, turn = Math.PI * 2 + 0.5;
+    let d = '';
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, a = a0 + turn * t, k = 0.98 + 0.025 * Math.sin(a * 2 + ph) + 0.09 * t * t;
+      d += (i ? 'L' : 'M') + (x + Math.cos(a) * rx * k).toFixed(1) + ',' + (y + Math.sin(a) * ry * k).toFixed(1);
+    }
+    return d;
+  }
+
+  /** はなまる：うずまき → まわりの花びら（move … かいていく動きをつける） */
+  function hanamaru(move) {
+    let s = '', f = '';
+    for (let i = 0; i <= 70; i++) {
+      const t = i / 70, a = -0.6 + t * Math.PI * 5, r = 7 + t * 47;
+      s += (i ? 'L' : 'M') + (100 + Math.cos(a) * r).toFixed(1) + ',' + (100 + Math.sin(a) * r).toFixed(1);
+    }
+    for (let i = 0; i <= 7; i++) {
+      const a = -1.2 + i * Math.PI * 2 / 7, b = a - Math.PI / 7;
+      const p = (100 + Math.cos(a) * 60).toFixed(1) + ',' + (100 + Math.sin(a) * 60).toFixed(1);
+      f += i ? 'Q' + (100 + Math.cos(b) * 104).toFixed(1) + ',' + (100 + Math.sin(b) * 104).toFixed(1) + ' ' + p : 'M' + p;
+    }
+    if (!move) return '<path d="' + s + f + '" fill="none" stroke="#fff" stroke-width="30" stroke-linejoin="round"/><path d="' + s + f + '" fill="none" stroke="#e8590c" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>';
+    return ['w', 'r'].map(function (c) { return '<path class="' + c + '" pathLength="1" d="' + s + '"/><path class="' + c + ' p2" pathLength="1" d="' + f + '"/>'; }).join('');
+  }
+
+  /* ---- はなまる帳：ぜんぶ見つけた場面に、はなまるがつく（むずかしさごと。この端末だけに残す） ---- */
+  const KINDS = Object.keys(A.SC), NEXT = { easy: 'ふつう', normal: 'むずかしい' };
+  let fresh = {}; // 今回のあそびで はなまるがついた場面
+  function stampOn(level, kind) {
+    const all = Game.store.get('machigai.hana', {}), mine = all[level] || (all[level] = {});
+    mine[kind] = (mine[kind] || 0) + 1;
+    Game.store.set('machigai.hana', all);
+    fresh[kind] = true;
+  }
+  /** 今の1さつ。ぜんぶそろったら、つぎに遊んだときから新しい1さつになる。 */
+  function book(level) {
+    const mine = Game.store.get('machigai.hana', {})[level] || {};
+    const n = KINDS.map(function (k) { return mine[k] || 0; }), lo = Math.min.apply(0, n), hi = Math.max.apply(0, n);
+    const no = hi > lo ? lo + 1 : Math.max(1, lo);
+    const on = KINDS.filter(function (k, i) { return n[i] >= no; });
+    return { no: no, on: on, full: on.length === KINDS.length };
+  }
+  function bookHtml(level, after) {
+    const b = book(level), left = KINDS.length - b.on.length;
+    const msg = b.full ? 'ぜんぶ そろいました！' + (NEXT[level] ? ' つぎは「' + NEXT[level] + '」で あつめてみませんか。' : ' おみごとです。')
+      : after ? 'あと ' + left + 'まいで、ぜんぶ そろいます。' : '見たい絵をおすと、その絵から はじまります。';
+    return '<h2>はなまる帳' + (b.no > 1 ? '（' + b.no + 'さつめ）' : '') + '<b>' + b.on.length + ' / ' + KINDS.length + '</b></h2>' +
+      '<p class="' + (after ? 'up' : '') + '">' + msg + '</p><div class="machigai-cells">' +
+      KINDS.map(function (k) {
+        const on = b.on.indexOf(k) >= 0, tagName = after ? 'div' : 'button';
+        return '<' + tagName + (after ? '' : ' type="button"') + ' class="machigai-cell' + (on ? ' on' : '') + (on && after && fresh[k] ? ' new' : '') + '" data-k="' + k + '">' + A.icon(k) + A.SC[k].short + (on ? '<svg class="hana" viewBox="0 0 200 200" aria-label="はなまる">' + hanamaru() + '</svg>' : '') + '</' + tagName + '>';
+      }).join('') + '</div>';
+  }
+  /** 説明画面と結果画面（共通部品が作る）に、はなまる帳を足す */
+  const app = document.getElementById('app');
+  new MutationObserver(function () {
+    const intro = app.querySelector('.screen.intro'), res = app.querySelector('.screen.result');
+    if ((!intro && !res) || app.querySelector('.machigai-book')) return;
+    const box = document.createElement('section');
+    box.className = 'machigai-book';
+    if (res) {
+      box.innerHTML = bookHtml(Game.store.get('level', 'easy'), true);
+      res.insertBefore(box, res.querySelector('.fb'));
+      return;
+    }
+    fresh = {};
+    const draw = function () { box.innerHTML = bookHtml(Game.store.get('level', 'easy'), false); };
+    draw();
+    intro.appendChild(box);
+    intro.querySelectorAll('.seg button').forEach(function (b) { b.addEventListener('click', draw); });
+    box.addEventListener('click', function (e) {
+      const c = e.target.closest('.machigai-cell');
+      if (!c) return;
+      const q = Game.store.get('machigai.next', []);
+      Game.store.set('machigai.next', [c.dataset.k].concat((Array.isArray(q) ? q : []).filter(function (k) { return k !== c.dataset.k; })));
+      intro.querySelector('#go').click();
+    });
+  }).observe(app, { childList: true });
+
+  /** 季節のあいさつ（その季節の絵のときだけ） */
+  function greet(kind) {
+    const d = new Date(), m = d.getMonth() + 1, day = d.getDate();
+    if (kind === 'shougatsu') return m === 1 && day <= 7 ? 'あけまして おめでとう！' : m === 12 && day >= 20 ? 'もうすぐ お正月' : '';
+    if (kind === 'kotatsu' && (m === 12 || m <= 2)) return 'さむい日は おうちで';
+    if ((kind === 'umi' || kind === 'matsuri') && m >= 7 && m <= 8) return '夏ですね';
+    if (kind === 'kadan' && m >= 3 && m <= 5) return '春ですね';
+    return '';
+  }
+
+  Game.simple({
+    id: 'machigai',
+    emoji: '🖼️',
+    title: 'まちがいさがし',
+    lead: '2まいの絵をくらべて、ちがう所を見つけます。',
+    rules: [
+      '上の絵と下の絵は、少しだけ ちがいます。',
+      'ちがう所を見つけたら、おす。上でも下でもよい。',
+      '見つからないときは「ヒント」をおす。',
+    ],
+
+    build: function (stage, api) {
+      const st = api.state, lv = A.LV[api.level] || A.LV.easy;
+      st.kinds = pickScenes(SHEETS[api.level] || 3);
+      st.total = st.kinds.length * lv.n;
+      st.no = 0;
+      st.found = 0;
+      st.hints = 0;
+      st.sec = 0;        // さがしていた時間だけを足す（絵をながめている間は数えない）
+      st.playing = false;
+      st.alive = true;
+      st.timers = [];
+
+      stage.innerHTML =
+        '<p class="machigai-cap"></p>' +
+        '<div class="machigai-area"><div class="machigai-pic"></div><div class="machigai-pic"></div></div>' +
+        '<div class="machigai-bar"><div class="machigai-info"><small></small><div class="machigai-dots"></div></div>' +
+        '<button type="button" class="machigai-btn"></button></div>';
+      const area = stage.querySelector('.machigai-area');
+      const pics = [].slice.call(stage.querySelectorAll('.machigai-pic'));
+      const capEl = stage.querySelector('.machigai-cap');
+      const noEl = stage.querySelector('.machigai-info small');
+      const dotsEl = stage.querySelector('.machigai-dots');
+      const btn = stage.querySelector('.machigai-btn');
+
+      /* ---- あとかたづけ・時計 ---- */
+      function later(fn, ms) {
+        const id = setTimeout(function () { if (st.alive) fn(); }, ms);
+        st.timers.push(id);
+        return id;
+      }
+      function onHide() { // 電話などで画面が隠れている間は、時間に入れない
+        if (!st.playing) return;
+        if (document.hidden) { if (st.from) st.sec += (Date.now() - st.from) / 1000; st.from = 0; } else if (!st.from) st.from = Date.now();
+      }
+      document.addEventListener('visibilitychange', onHide);
+      window.addEventListener('resize', fit);
+      const mo = new MutationObserver(function () {
+        if (document.body.contains(area)) return;
+        st.alive = false;
+        st.timers.forEach(clearTimeout);
+        document.removeEventListener('visibilitychange', onHide);
+        window.removeEventListener('resize', fit);
+        mo.disconnect();
+      });
+      mo.observe(document.getElementById('app'), { childList: true });
+
+      /* ---- 表示 ---- */
+      function fit() { // 縦と横、絵が大きく見えるほうにならべる
+        const w = area.clientWidth, h = area.clientHeight, g = 8, b = 6;
+        const v = Math.min((w - b) / A.W, ((h - g) / 2 - b) / A.H), s = Math.min(((w - g) / 2 - b) / A.W, (h - b) / A.H);
+        st.k = Math.max(0.2, v, s);
+        area.classList.toggle('side', s > v);
+        pics.forEach(function (p) { p.style.width = A.W * st.k + b + 'px'; p.style.height = A.H * st.k + b + 'px'; });
+      }
+      function info() {
+        const left = st.q.diffs.filter(function (d) { return !d.done; }).length;
+        noEl.innerHTML = st.no + ' / ' + st.kinds.length + ' まいめ' + (left ? '<b>あと ' + left + 'つ</b>' : '');
+        capEl.textContent = '「' + st.q.title + '」の絵。ちがう所は どこ？';
+        dotsEl.innerHTML = st.q.diffs.map(function (d, i) {
+          const on = i < lv.n - left;
+          return '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="9.5" fill="' + (on ? '#ffe3e3' : '#fff') + '" stroke="' + (on ? '#e03131' : '#cdb693') + '" stroke-width="' + (on ? 4 : 2.5) + '"' + (on ? '' : ' stroke-dasharray="4 3"') + '/></svg>';
+        }).join('');
+      }
+      function marks(i) { return pics[i].querySelector('.machigai-marks'); }
+      function draw(html, i) { // 印の層に SVG を足す
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.innerHTML = html;
+        marks(i).appendChild(g);
+        return g;
+      }
+      function tag(pic, x, y, text, hit) {
+        [].forEach.call(area.querySelectorAll('.machigai-tag'), function (t) { t.remove(); });
+        const t = document.createElement('div');
+        t.className = 'machigai-tag' + (hit ? ' hit' : '');
+        t.textContent = text;
+        pic.appendChild(t);
+        const w = pic.clientWidth, h = pic.clientHeight, half = t.offsetWidth / 2 + 4;
+        t.style.left = Math.max(half, Math.min(w - half, x * st.k)) + 'px';
+        t.style.top = Math.max(3, Math.min(h - t.offsetHeight - 3, y * st.k)) + 'px';
+        t.addEventListener('animationend', function () { t.remove(); });
+      }
+
+      /* ---- 1まいぶん ---- */
+      function round() {
+        const seed = Q.get('seed') ? Number(Q.get('seed')) + st.no : Math.floor(Math.random() * 4294967296);
+        st.q = A.makeRound(seed, st.kinds[st.no], api.level);
+        st.no++;
+        st.hintOn = null;
+        pics[0].innerHTML = A.render(st.q.bg, st.q.a, 'a');
+        pics[1].innerHTML = A.render(st.q.bg, st.q.b, 'b');
+        area.classList.remove('live', 'in');
+        void area.offsetWidth;
+        area.classList.add('in');
+        fit();
+        info();
+        const old = area.querySelector('.machigai-title');
+        if (old) old.remove();
+        area.insertAdjacentHTML('beforeend', '<div class="machigai-title"><span>' + (greet(st.q.kind) || st.no + 'まいめ') + '</span><b>' + st.q.title + '</b></div>');
+        area.lastChild.addEventListener('animationend', function () { this.remove(); });
+        btn.className = 'machigai-btn';
+        btn.textContent = '💡 ヒント';
+        btn.disabled = false;
+        st.playing = true;
+        st.from = Date.now();
+        api.sound.pop();
+        nudge();
+      }
+      function nudge() { // しばらく見つからないときは、ヒントのボタンをそっと ゆらす
+        clearTimeout(st.idle);
+        btn.classList.remove('nudge');
+        st.idle = later(function () { if (st.playing) { btn.classList.add('nudge'); st.idle = later(nudge, 6000); } }, 40000);
+      }
+
+      function onTap(i, e) {
+        const b = pics[i].querySelector('svg').getBoundingClientRect();
+        const x = (e.clientX - b.left) / b.width * A.W, y = (e.clientY - b.top) / b.height * A.H, tol = FINGER / st.k;
+        let hit = null, best = Infinity, old = null;
+        st.q.diffs.forEach(function (d) {
+          const a = d.area, far = Math.hypot(Math.max(a[0] - x, 0, x - a[2]), Math.max(a[1] - y, 0, y - a[3]));
+          if (far > tol) return;
+          if (d.done) old = d; else if (far < best) { best = far; hit = d; }
+        });
+        if (hit && st.playing) found(hit, i);
+        else if (old) { tag(pics[i], old.x, old.area[3] + 6, old.say, true); if (st.playing) api.sound.tick(); }
+        else if (st.playing) same(x, y, i);
+      }
+
+      function found(d, i) {
+        d.done = true;
+        st.found++;
+        const m = 7, x0 = Math.max(5, Math.min(d.area[0] - m, d.x - 19)), x1 = Math.min(A.W - 5, Math.max(d.area[2] + m, d.x + 19));
+        const y0 = Math.max(5, Math.min(d.area[1] - m, d.y - 19)), y1 = Math.min(A.H - 5, Math.max(d.area[3] + m, d.y + 19));
+        const p = ringPath((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 / 1.02, (y1 - y0) / 2 / 1.02);
+        if (st.hintOn === d) { clearHint(); st.hintOn = null; }
+        [0, 1].forEach(function (k) { draw('<g class="machigai-ring"><path class="w" pathLength="1" d="' + p + '"/><path class="r" pathLength="1" d="' + p + '"/></g>', k); });
+        const below = d.area[3] + 10 + 34 / st.k < A.H;
+        tag(pics[i], d.x, below ? d.area[3] + 9 : d.area[1] - 9 - 36 / st.k, d.say, true);
+        if (navigator.vibrate) navigator.vibrate(12);
+        api.sound.ok();
+        api.progress(st.found / st.total);
+        info();
+        if (st.q.diffs.every(function (o) { return o.done; })) clear(); else nudge();
+      }
+
+      function same(x, y, i) { // ちがいのない所：責めずに「おなじ」と教え、さわった物をゆらす
+        let k = -1;
+        st.q.a.forEach(function (it, n) {
+          const b = A.place(it, A.boxOf(it));
+          if (x > b[0] && x < b[2] && y > b[1] && y < b[3] && A.PR[it.t].live !== 'none') k = n;
+        });
+        [0, 1].forEach(function (p) {
+          const g = draw('<circle class="machigai-tap" cx="' + x + '" cy="' + y + '" r="17"/>', p);
+          later(function () { g.remove(); }, 650);
+          const el = k >= 0 && pics[p].querySelector('.machigai-it[data-i="' + k + '"]');
+          if (el) { el.classList.remove('poke'); void el.getBoundingClientRect(); el.classList.add('poke'); }
+        });
+        tag(pics[i], x, y - 20 - 36 / st.k, k >= 0 && VOICE[st.q.a[k].t] || 'おなじ', false);
+        api.sound.tick();
+      }
+
+      /* ---- ヒント ---- */
+      function clearHint() { [].forEach.call(area.querySelectorAll('.machigai-hint'), function (h) { h.parentNode.remove(); }); }
+      function hint() {
+        if (!st.playing || Date.now() - (st.hintAt || 0) < 1200) return; // うっかり2度おしは数えない
+        st.hintAt = Date.now();
+        const again = st.hintOn && !st.hintOn.done;
+        const d = again ? st.hintOn : U.pick(st.q.diffs.filter(function (o) { return !o.done; }));
+        st.hintOn = d;
+        st.hints++;
+        // 1回目は広めに（まん中からずらす）、同じ所の2回目はせまく、見つけるまで光らせておく
+        const size = Math.max(d.area[2] - d.area[0], d.area[3] - d.area[1]) / 2;
+        const r = again ? size + 16 : Math.max(76, size + 30), off = again ? 0 : r - size - 14, a = Math.random() * 6.3;
+        const x = d.x + Math.cos(a) * off * 0.7, y = d.y + Math.sin(a) * off * 0.7;
+        clearHint();
+        [0, 1].forEach(function (k) {
+          const g = draw('<g class="machigai-hint' + (again ? ' stay' : '') + '"><path fill-rule="evenodd" fill="#2a1f14" opacity=".5" d="M-9,-9H' + (A.W + 9) + 'V' + (A.H + 9) + 'H-9ZM' + (x - r) + ',' + y + 'a' + r + ',' + r + ' 0 1,0 ' + r * 2 + ',0a' + r + ',' + r + ' 0 1,0 ' + -r * 2 + ',0Z"/><circle class="glow" cx="' + x + '" cy="' + y + '" r="' + r + '"/></g>', k);
+          if (!again) g.firstChild.addEventListener('animationend', function (e) { if (e.target === g.firstChild) g.remove(); });
+        });
+        api.sound.pop();
+        nudge();
+      }
+
+      /* ---- ぜんぶ見つけた ---- */
+      function clear() {
+        st.playing = false;
+        if (st.from) st.sec += (Date.now() - st.from) / 1000;
+        stampOn(api.level, st.q.kind);
+        clearTimeout(st.idle);
+        clearHint();
+        dotsEl.innerHTML = '<b>ぜんぶ見つけた！</b>';
+        btn.disabled = true;
+        later(function () {
+          area.classList.add('live');
+          area.style.setProperty('--hana', Math.round(Math.max(84, Math.min(150, area.clientHeight * 0.25))) + 'px'); // 小さい画面では小さく
+          area.insertAdjacentHTML('beforeend', '<svg class="machigai-hanamaru" viewBox="0 0 200 200" aria-hidden="true">' + hanamaru(true) + '</svg>');
+          const t = api.sound.now();
+          api.sound.don(t + 0.05);
+          api.sound.don(t + 0.3);
+          api.sound.ka(t + 0.55);
+          btn.disabled = false;
+          btn.className = 'machigai-btn next';
+          btn.textContent = st.no < st.kinds.length ? 'つぎの絵 ▶' : 'けっか ▶';
+          later(function () { const h = area.querySelector('.machigai-hanamaru'); if (h) h.remove(); }, 2400);
+        }, 650);
+      }
+
+      pics.forEach(function (p, i) { p.addEventListener('pointerdown', function (e) { onTap(i, e); }); });
+      btn.addEventListener('click', function () {
+        if (st.playing) { hint(); return; }
+        if (btn.disabled) return;
+        const h = area.querySelector('.machigai-hanamaru');
+        if (h) h.remove();
+        if (st.no < st.kinds.length) round(); else api.finish();
+      });
+      round();
+    },
+
+    result: function (api) {
+      const st = api.state, t = Math.max(1, Math.round(st.sec)), all = st.found >= st.total;
+      return {
+        rate: Math.max(0.6, 1 - st.hints * 0.07), // ヒント2回までは星3つ。時間は星に入れない（いそがせない）
+        record: all ? { score: t + st.hints * HINT_SEC, text: U.time(t) + (st.hints ? '・ヒント' + st.hints + '回' : '・ヒントなし'), low: true } : null,
+        rows: [
+          ['見つけた ちがい', st.found + ' こ'],
+          ['かかった時間', U.time(t)],
+          ['ヒント', st.hints ? st.hints + ' 回' : 'つかわず！'],
+        ],
+      };
+    },
+  });
+})();
+</script>
+</body>
+</html>

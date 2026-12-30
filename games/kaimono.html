@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#e8590c">
+<title>買いものメモ｜トントン脳トレ</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+/* 買いものメモ専用の見た目 */
+
+/* --h … 見えている高さの1%。iPhone の Safari はバーが出ると 1vh より小さくなるので dvh を使う */
+.kaimono-view { --h: 1vh; }
+
+@supports (height: 1dvh) {
+  .kaimono-view { --h: 1dvh; }
+}
+
+.kaimono-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.kaimono-title {
+  flex: none;
+  text-align: center;
+  font-size: min(27px, 7vw);
+  font-weight: 800;
+  line-height: 1.35;
+  padding: 4px 0 8px;
+}
+
+.kaimono-title.go { color: var(--a-dark); }
+
+/* 絵。絵文字の無い品物（とうふ・ねぎ など）は SVG */
+.kaimono-pic { display: inline-grid; place-items: center; line-height: 1; }
+.kaimono-pic svg { width: 1.12em; height: 1.12em; display: block; }
+
+/* ---- メモの紙 ---- */
+.kaimono-paper {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 6px 6px 10px;
+  padding: 14px 16px 12px;
+  background: #fffdf0;
+  border: 2px solid #e6d8a8;
+  border-radius: 6px 6px 18px 6px;
+  box-shadow: 0 5px 0 #e6d8a8;
+  animation: kaimono-paper 0.3s ease-out;
+}
+
+/* 上にはったテープ */
+.kaimono-paper::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -10px;
+  width: 92px;
+  height: 22px;
+  margin-left: -46px;
+  background: rgba(255, 196, 120, 0.75);
+  transform: rotate(-2deg);
+}
+
+.kaimono-from {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: min(22px, 5.8vw);
+  font-weight: 800;
+  line-height: 1.3;
+  padding: 2px 0 8px;
+  border-bottom: 2px solid #f0b9a0;
+}
+
+.kaimono-from b { font-size: 40px; line-height: 1; }
+
+.kaimono-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.kaimono-list li {
+  flex: 1;
+  min-height: 0;
+  max-height: 128px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px;
+  font-size: min(32px, 8.3vw);
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  border-bottom: 2px dotted #e3d6ab;
+}
+
+.kaimono-list li.long { font-size: min(26px, 6.8vw); }
+.kaimono-list .kaimono-pic { flex: none; font-size: min(62px, 16vw, calc(var(--h) * 8)); width: 1.2em; }
+.kaimono-list.many li { font-size: min(27px, 7.2vw); }
+.kaimono-list.many .kaimono-pic { font-size: min(44px, 12vw, calc(var(--h) * 5.2)); }
+
+/* ---- お店へ歩く ---- */
+.kaimono-walk {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.kaimono-road {
+  position: relative;
+  width: 88%;
+  height: 130px;
+  border-bottom: 8px dotted #d9c3a0;
+}
+
+.kaimono-road b { position: absolute; right: 0; bottom: 2px; font-size: 92px; line-height: 1; }
+.kaimono-road i { position: absolute; left: 0; bottom: 4px; font-size: 68px; line-height: 1; font-style: normal; animation: kaimono-walk 2.2s linear forwards; }
+.kaimono-road i span { display: block; transform: scaleX(-1); animation: kaimono-step 0.42s ease-in-out infinite; }
+.kaimono-road u { position: absolute; left: 34%; bottom: 4px; font-size: 50px; line-height: 1; text-decoration: none; animation: kaimono-meet 0.4s cubic-bezier(0.2, 1.4, 0.5, 1) 0.6s backwards; }
+.kaimono-road u.sky { left: 42%; bottom: 84px; }
+.kaimono-walk p { margin: 0; font-size: 25px; font-weight: 800; line-height: 1.6; color: var(--muted); text-align: center; }
+.kaimono-walk p b { color: var(--a-dark); animation: kaimono-meet 0.4s ease-out 0.6s backwards; display: inline-block; }
+
+/* ---- お店の棚 ---- */
+.kaimono-shelf {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  background: #ecd3ab;
+  border: 3px solid #cfae7b;
+  border-radius: 20px;
+}
+
+.kaimono-item {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 0 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: #fffaf0;
+  border: 4px solid transparent;
+  border-radius: 14px;
+  box-shadow: 0 3px 0 #cfae7b;
+  font-size: min(20px, 5vw);
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+.kaimono-item .kaimono-pic { font-size: var(--pic, 44px); }
+.kaimono-item.long { font-size: min(16px, 4.1vw); }
+.kaimono-item.on { background: #fff3bf; border-color: var(--a); box-shadow: none; transform: translateY(2px); }
+.kaimono-item.on::after {
+  content: '✓';
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  line-height: 1;
+  color: #fff;
+  background: var(--a);
+  border: 3px solid #fff;
+  border-radius: 50%;
+}
+
+.kaimono-view > .primary,
+.kaimono-view > .secondary { flex: none; margin: 10px 0 6px; }
+
+@media (max-height: 620px) {
+  .kaimono-title { font-size: 22px; padding: 0 0 4px; }
+  .kaimono-paper { padding: 10px 14px 6px; margin: 4px 4px 8px; }
+  .kaimono-from { padding-bottom: 4px; }
+  .kaimono-from b { font-size: 30px; }
+  .kaimono-shelf { gap: 6px; padding: 6px; }
+  .kaimono-item { gap: 0; padding: 0; border-width: 3px; }
+  .kaimono-view > .primary,
+  .kaimono-view > .secondary { padding: 9px; margin: 8px 0 5px; }
+}
+
+.kaimono-view > .primary:disabled { background: #e9dfd0; box-shadow: 0 6px 0 #d6c8b2; color: var(--muted); }
+
+/* ---- 答え合わせ ---- */
+.kaimono-list li em { margin-left: auto; flex: none; font-style: normal; font-weight: 800; }
+.kaimono-list li.got em { color: var(--ok); font-size: 34px; line-height: 1; }
+.kaimono-list li.forgot { gap: 8px; font-size: min(27px, 7.1vw); background: #fff3bf; border: 3px dashed var(--a); border-radius: 14px; }
+.kaimono-list li.forgot em { font-size: 17px; color: var(--a-dark); }
+.kaimono-list li.forgot.long { font-size: min(21px, 5.4vw); }
+
+.kaimono-extra {
+  flex: none;
+  margin-top: 8px;
+  padding: 6px 12px;
+  font-size: min(20px, 5.3vw);
+  font-weight: 700;
+  line-height: 1.5;
+  background: var(--b-soft);
+  border-radius: 14px;
+}
+
+.kaimono-extra b { display: inline-block; white-space: nowrap; margin-right: 0.7em; }
+
+.kaimono-extra .kaimono-pic { font-size: 1.3em; vertical-align: -0.2em; }
+
+.kaimono-stamp {
+  position: absolute;
+  right: 6px;
+  top: -14px;
+  font-size: 92px;
+  line-height: 1;
+  transform: rotate(12deg);
+  animation: kaimono-stamp 0.45s cubic-bezier(0.2, 1.4, 0.5, 1) 0.25s backwards;
+}
+
+@keyframes kaimono-paper {
+  0% { transform: translateY(24px) rotate(1.5deg); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+
+@keyframes kaimono-walk {
+  0% { left: 0; }
+  100% { left: 56%; }
+}
+
+@keyframes kaimono-meet {
+  0% { transform: scale(0.2); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+
+@keyframes kaimono-step {
+  0%, 100% { margin-bottom: 0; }
+  50% { margin-bottom: 10px; }
+}
+
+@keyframes kaimono-stamp {
+  0% { transform: rotate(40deg) scale(2.4); opacity: 0; }
+  100% { transform: rotate(12deg) scale(1); opacity: 1; }
+}
+</style>
+</head>
+<body class="game">
+<div id="app"></div>
+<script src="../js/sound.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/quiz.js"></script>
+<script src="../js/pwa.js"></script>
+<script>
+/*
+ * 買いものメモ：どうぶつにたのまれた買いものをおぼえて、お店の棚から同じものを かごに入れる。
+ * 「むずかしい」では、よくにた品物（りんごとなし、ねぎとにら…）が となりにならぶ。
+ */
+(function () {
+  'use strict';
+  const U = Util;
+  const TOTAL = 5;
+
+  /* ---- 絵文字の無い品物の絵 ---- */
+  function svg(body) {
+    return '<svg viewBox="0 0 64 64" aria-hidden="true">' + body + '</svg>';
+  }
+  function block(top, left, right, line, dots) { // とうふ・こんにゃく
+    return svg('<ellipse cx="32" cy="49" rx="29" ry="10" fill="#8fbdd0"/><ellipse cx="32" cy="47" rx="25" ry="7.5" fill="#cfe6ef"/>' +
+      '<path d="M9 26 32 15 55 26 32 37Z" fill="' + top + '"/><path d="M9 26 32 37V54L9 42Z" fill="' + left + '"/>' +
+      '<path d="M55 26 32 37V54L55 42Z" fill="' + right + '"/>' +
+      '<path d="M9 26 32 15 55 26V42L32 54 9 42ZM9 26 32 37 55 26M32 37V54" fill="none" stroke="' + line + '" stroke-width="2" stroke-linejoin="round"/>' +
+      (dots || ''));
+  }
+  const LEAF = '<path d="M31 25C20 21 12 13 11 3 22 5 30 13 32 23Z" fill="#3aa346"/><path d="M33 25C44 21 52 13 53 3 42 5 34 13 32 23Z" fill="#2f8f3a"/>' +
+    '<path d="M32 26C26 16 27 7 32 1 37 7 38 16 32 26Z" fill="#59bd62"/>';
+  function bag(color, word, size) { // しお・さとう
+    return svg('<path d="M13 15 18 7H46L51 15V57A4 4 0 0 1 47 61H17A4 4 0 0 1 13 57Z" fill="#fff" stroke="#aab4be" stroke-width="2"/>' +
+      '<path d="M13 15H51" stroke="#aab4be" stroke-width="2"/><rect x="13" y="22" width="38" height="28" fill="' + color + '"/>' +
+      '<text x="32" y="' + (36 + size * 0.36) + '" font-size="' + size + '" font-weight="800" text-anchor="middle" fill="#fff">' + word + '</text>');
+  }
+  function bottle(cap, juice, label, mark) { // しょうゆ・ソース
+    return svg('<rect x="26" y="2" width="12" height="10" rx="3" fill="' + cap + '"/>' +
+      '<path d="M28 12H36V18C36 23 46 24 46 33V57A5 5 0 0 1 41 62H23A5 5 0 0 1 18 57V33C18 24 28 23 28 18Z" fill="' + juice + '"/>' +
+      '<rect x="18" y="35" width="28" height="18" fill="' + label + '"/>' + mark);
+  }
+  const DRAW = {
+    'とうふ': block('#fff', '#f4f1e8', '#e2dccd', '#b5aa93'),
+    'こんにゃく': block('#a9a29a', '#8f8880', '#78716a', '#57514b',
+      '<g fill="#4d4842"><circle cx="24" cy="25" r="1.6"/><circle cx="34" cy="21" r="1.6"/><circle cx="42" cy="27" r="1.6"/><circle cx="33" cy="30" r="1.6"/><circle cx="17" cy="37" r="1.6"/><circle cx="25" cy="44" r="1.6"/><circle cx="40" cy="43" r="1.6"/><circle cx="48" cy="36" r="1.6"/></g>'),
+    'ねぎ': svg('<g transform="translate(32 32) rotate(35) scale(0.9) translate(-32 -33)"><path d="M29 28C27 16 21 8 15 2 25 5 32 14 33 28Z" fill="#2f8f3a"/><path d="M35 28C37 16 43 8 49 2 39 5 32 14 31 28Z" fill="#3aa346"/>' +
+      '<path d="M29 29 32-3 35 29Z" fill="#267a31"/><rect x="26" y="26" width="12" height="38" rx="5" fill="#fbfcf3" stroke="#b9c79c" stroke-width="1.6"/>' +
+      '<path d="M26 31A5 5 0 0 1 31 26H33A5 5 0 0 1 38 31V38C34 41 30 41 26 38Z" fill="#a8d77c"/><path d="M28 63 26 68M32 64V69M36 63 38 68" stroke="#c9b98f" stroke-width="2" stroke-linecap="round"/></g>'),
+    'にら': svg('<g fill="none" stroke-width="5" stroke-linecap="round"><path d="M22 60C24 42 19 22 10 8" stroke="#2f8f3a"/><path d="M27 61C28 42 25 20 21 4" stroke="#45ad50"/>' +
+      '<path d="M42 60C40 42 45 22 54 8" stroke="#2f8f3a"/><path d="M37 61C36 42 39 20 43 4" stroke="#45ad50"/><path d="M32 61V3" stroke="#267a31"/></g>' +
+      '<rect x="17" y="40" width="30" height="9" rx="3" fill="#e64980"/>'),
+    'だいこん': svg('<path d="M20 23C17 38 23 55 32 63 41 55 47 38 44 23 37 19 27 19 20 23Z" fill="#fff" stroke="#a9b58c" stroke-width="2"/>' +
+      '<path d="M20 23C19.200 27 19 30 19.200 33H44.800C45 30 44.800 27 44 23 37 19 27 19 20 23Z" fill="#c4e49b"/>' +
+      '<path d="M24 42H32M34 50H40" stroke="#d5dcc0" stroke-width="1.6" stroke-linecap="round"/>' + LEAF),
+    'かぶ': svg('<path d="M32 26C14 20 5 34 12 46 18 55 28 53 32 63 36 53 46 55 52 46 59 34 50 20 32 26Z" fill="#fff" stroke="#a9b58c" stroke-width="2"/>' + LEAF),
+    'しお': bag('#2b6cb0', '塩', 25),
+    'さとう': bag('#d6457a', '砂糖', 18),
+    'しょうゆ': bottle('#d6332c', '#3d1c10', '#fff4dc', '<circle cx="32" cy="44" r="6.500" fill="#d6332c"/>'),
+    'ソース': bottle('#1f7a4d', '#5a3218', '#f7d154', '<path d="M32 37 34.500 42 40 42.600 36 46.300 37 51.500 32 49 27 51.500 28 46.300 24 42.600 29.500 42Z" fill="#1f7a4d"/>'),
+    'なっとう': svg('<rect x="6" y="14" width="52" height="38" rx="7" fill="#fff" stroke="#c2a35c" stroke-width="2"/><rect x="6" y="22" width="52" height="22" fill="#f2c14e"/>' +
+      '<text x="32" y="39.500" font-size="19" font-weight="800" text-anchor="middle" fill="#6b3d10">納豆</text>'),
+  };
+
+  // よくにた品物の組（「むずかしい」で、たのまれた品のとなりに ならべる）
+  const PAIRS = [
+    ['りんご', 'なし'], ['ねぎ', 'にら'], ['とうふ', 'こんにゃく'], ['だいこん', 'かぶ'], ['しお', 'さとう'], ['しょうゆ', 'ソース'],
+    ['たまねぎ', 'にんにく'], ['じゃがいも', 'さつまいも'], ['みかん', 'レモン'], ['チーズ', 'バター'], ['食パン', 'フランスパン'],
+    ['とり肉', '牛肉'], ['えび', 'かに'], ['いか', 'たこ'], ['コーヒー', 'お茶'], ['せんべい', 'クッキー'], ['もも', 'さくらんぼ'],
+    ['きゅうり', 'なす'], ['ぶどう', 'いちご'], ['せっけん', 'スポンジ'], ['プリン', 'アイス'],
+  ];
+  const EMOJI = {
+    'りんご': '🍎', 'なし': '🍐', 'たまねぎ': '🧅', 'にんにく': '🧄', 'じゃがいも': '🥔', 'さつまいも': '🍠', 'みかん': '🍊', 'レモン': '🍋',
+    'チーズ': '🧀', 'バター': '🧈', '食パン': '🍞', 'フランスパン': '🥖', 'とり肉': '🍗', '牛肉': '🥩', 'えび': '🦐', 'かに': '🦀',
+    'いか': '🦑', 'たこ': '🐙', 'コーヒー': '☕', 'お茶': '🍵', 'せんべい': '🍘', 'クッキー': '🍪', 'もも': '🍑', 'さくらんぼ': '🍒',
+    'きゅうり': '🥒', 'なす': '🍆', 'ぶどう': '🍇', 'いちご': '🍓', 'せっけん': '🧼', 'スポンジ': '🧽', 'プリン': '🍮', 'アイス': '🍦',
+    '牛乳': '🥛', 'たまご': '🥚', 'にんじん': '🥕', 'トマト': '🍅', 'きのこ': '🍄', 'バナナ': '🍌', '魚': '🐟', 'はちみつ': '🍯',
+    'くり': '🌰', 'でんち': '🔋', 'おにぎり': '🍙', 'ビール': '🍺', 'とうもろこし': '🌽', 'ブロッコリー': '🥦',
+  };
+  const GOODS = Object.keys(EMOJI).concat(Object.keys(DRAW));
+
+  // おつかいを たのむ どうぶつと、その好物
+  const WHO = [
+    { face: '🐰', name: 'うさぎさん', love: 'にんじん' },
+    { face: '🐻', name: 'くまさん', love: 'はちみつ' },
+    { face: '🐱', name: 'ねこさん', love: '魚' },
+    { face: '🐵', name: 'おさるさん', love: 'バナナ' },
+    { face: '🐭', name: 'ねずみさん', love: 'チーズ' },
+    { face: '🐿️', name: 'りすさん', love: 'くり' },
+    { face: '🐶', name: 'いぬさん', love: 'とり肉' },
+  ];
+
+  // お店へ行く道で出会うもの（おぼえたことを、ちょっとだけ じゃまする）
+  const MEETS = [
+    ['🐕', 'いぬが わんわん！'], ['🐈', 'ねこが ひなたぼっこ'], ['🌷', '花が きれいだな'], ['🚲', 'じてんしゃ チリンチリン'],
+    ['🍂', 'おちばが カサカサ'], ['🦋', 'ちょうちょが ひらひら', 'sky'], ['🌈', 'にじが 出てる！', 'sky'],
+    ['🎈', 'ふうせんが ふわふわ', 'sky'], ['🐦', 'ことりが ちゅんちゅん', 'sky'], ['☁️', 'おもしろい形の 雲', 'sky'],
+  ];
+
+  const LV = {
+    easy: { want: [3, 3, 3, 3, 3], shelf: 8, cols: 2, sec: 8 },
+    normal: { want: [4, 4, 4, 5, 5], shelf: 12, cols: 3, sec: 10 },
+    hard: { want: [6, 6, 6, 6, 6], shelf: 15, cols: 3, sec: 11 },
+  };
+
+  function pic(name) {
+    return '<span class="kaimono-pic">' + (DRAW[name] || EMOJI[name]) + '</span>';
+  }
+
+  function twinOf(name) {
+    const p = PAIRS.filter(function (x) { return x.indexOf(name) >= 0; })[0];
+    return p ? p[p[0] === name ? 1 : 0] : null;
+  }
+
+  /** 1回ぶん：たのまれた品（want）と、棚にならぶ品（shelf）。 */
+  function makeShop(level, round, who) {
+    const lv = LV[level];
+    const want = [];
+    const add = function (list, name) { if (name && list.indexOf(name) < 0) list.push(name); };
+    // 好物は、やさしい ではかならず。ほかは2回に1回（たのまれていない好物が 棚にあるのも おもしろい）
+    if (level === 'easy' || Math.random() < 0.5) want.push(who.love);
+    const from = U.shuffle(level === 'hard' ? PAIRS.map(function (p) { return U.pick(p); }) : GOODS.slice());
+    for (let i = 0; want.length < lv.want[round]; i++) {
+      // よくにた2つが、いっしょにメモにのらないように
+      if (want.indexOf(twinOf(from[i])) < 0) add(want, from[i]);
+    }
+    const shelf = want.slice();
+    if (level === 'hard') want.forEach(function (n) { add(shelf, twinOf(n)); });
+    if (level !== 'easy') add(shelf, who.love);
+    const rest = U.shuffle(GOODS.slice());
+    for (let i = 0; shelf.length < lv.shelf; i++) {
+      if (level === 'easy' && want.indexOf(twinOf(rest[i])) >= 0) continue; // やさしい では、にた品をならべない
+      add(shelf, rest[i]);
+    }
+    return { want: U.shuffle(want), shelf: U.shuffle(shelf) };
+  }
+
+  Game.simple({
+    id: 'kaimono',
+    emoji: '🛒',
+    title: '買いものメモ',
+    lead: 'たのまれた買いものをおぼえて、お店でおなじものをえらびます。',
+    rules: [
+      'メモに 買うものが出ます。おぼえたら「おぼえた！」をおす。（しばらくすると 自然に消えます）',
+      'お店の棚から、メモにあったものを ぜんぶ かごに入れる。もういちどおすと もどせます。',
+      '入れおわったら「これでよし」。おつかいは5回あります。',
+    ],
+
+    build: function (stage, api) {
+      const st = api.state;
+      const lv = LV[api.level] || LV.easy;
+      st.round = 0;
+      st.perfect = 0;
+      st.got = 0;
+      st.want = 0;
+      st.extra = 0;
+      st.shopping = 0; // 棚の前にいた時間の合計（ミリ秒）
+      st.mode = '';
+      st.who = U.shuffle(WHO.slice()).slice(0, TOTAL);
+      st.meets = U.shuffle(MEETS.slice());
+
+      stage.innerHTML =
+        '<div class="hud"><b id="rn">1</b> / ' + TOTAL + ' 回目　ぴったり <b id="ok">0</b> 回</div>' +
+        '<div class="kaimono-view"></div>';
+      const view = stage.querySelector('.kaimono-view');
+
+      // やめる・結果へ進むと画面が入れかわる。そのとき、のこっているタイマーを止める
+      let alive = true;
+      const timers = [];
+      const watcher = new MutationObserver(function () {
+        if (document.body.contains(view)) return;
+        alive = false;
+        timers.forEach(clearTimeout);
+        clearInterval(st.tick);
+        document.removeEventListener('visibilitychange', onHide);
+        watcher.disconnect();
+      });
+      watcher.observe(document.getElementById('app'), { childList: true });
+      function later(fn, ms) {
+        const id = setTimeout(function () { if (alive) fn(); }, ms);
+        timers.push(id);
+        return id;
+      }
+
+      function next() {
+        if (st.round >= TOTAL) { api.finish(); return; }
+        st.owner = st.who[st.round];
+        st.shop = makeShop(api.level, st.round, st.owner);
+        st.round++;
+        stage.querySelector('#rn').textContent = st.round;
+        memo();
+      }
+
+      /* ---- メモを見る ---- */
+      function memo() {
+        st.mode = 'memo';
+        const want = st.shop.want;
+        view.innerHTML =
+          '<div class="kaimono-title">👀 おぼえてね</div>' +
+          '<div class="kaimono-paper">' +
+          '<div class="kaimono-from"><b>' + st.owner.face + '</b>' + st.owner.name + 'の メモ（' + want.length + 'つ）</div>' +
+          '<ul class="kaimono-list' + (want.length > 4 ? ' many' : '') + '">' +
+          want.map(function (n) { return '<li' + (n.length > 5 ? ' class="long"' : '') + '>' + pic(n) + n + '</li>'; }).join('') + '</ul>' +
+          '</div>' +
+          '<div class="q-timer"><i></i></div>' +
+          '<button type="button" class="secondary">おぼえた！</button>';
+        api.sound.pop();
+        const bar = view.querySelector('.q-timer i');
+        const start = Date.now();
+        clearInterval(st.tick);
+        st.tick = setInterval(function () {
+          bar.style.width = Math.max(0, 1 - (Date.now() - start) / (lv.sec * 1000)) * 100 + '%';
+        }, 80);
+        st.hideTimer = later(walk, lv.sec * 1000);
+        view.querySelector('button').addEventListener('click', walk);
+      }
+
+      /* ---- お店まで歩く（すこし間をおく） ---- */
+      function walk() {
+        if (st.mode !== 'memo') return;
+        st.mode = 'walk';
+        clearTimeout(st.hideTimer);
+        clearInterval(st.tick);
+        const meet = st.meets[st.round - 1];
+        view.innerHTML =
+          '<div class="kaimono-walk"><div class="kaimono-road"><b>🏪</b><u class="' + (meet[2] || '') + '">' + meet[0] + '</u><i><span>🚶‍♀️</span></i></div>' +
+          '<p>お店へ てくてく…<br><b>' + meet[1] + '</b></p></div>';
+        [150, 570, 990, 1410, 1830].forEach(function (ms) { later(function () { api.sound.tick(0, false, 0.7); }, ms); });
+        later(shop, 2400);
+      }
+
+      /* ---- 棚からえらぶ ---- */
+      function shop() {
+        st.mode = 'shop';
+        const names = st.shop.shelf;
+        const rows = Math.ceil(names.length / lv.cols);
+        st.cart = [];
+        view.innerHTML =
+          '<div class="kaimono-title go">🛒 ' + (api.level === 'easy' ? st.shop.want.length + 'つ、' : '') + 'かごに 入れてね</div>' +
+          '<div class="kaimono-shelf" style="grid-template-columns:repeat(' + lv.cols + ',1fr);grid-template-rows:repeat(' + rows + ',1fr);--pic:' +
+          (rows > 4 ? 'min(42px, calc(var(--h) * 5.2))' : lv.cols === 2 ? 'min(64px, calc(var(--h) * 7.8))' : 'min(54px, calc(var(--h) * 7))') + '">' +
+          names.map(function (n) {
+            return '<button type="button" class="kaimono-item' + (n.length > 5 ? ' long' : '') + '" aria-pressed="false" data-n="' + n + '">' + pic(n) + n + '</button>';
+          }).join('') + '</div>' +
+          '<button type="button" class="primary" disabled>これでよし</button>';
+        const fix = view.querySelector('.primary');
+        view.querySelectorAll('.kaimono-item').forEach(function (b) {
+          b.addEventListener('click', function () {
+            if (st.mode !== 'shop') return;
+            const at = st.cart.indexOf(b.dataset.n);
+            if (at < 0) { st.cart.push(b.dataset.n); api.sound.pop(); } else { st.cart.splice(at, 1); api.sound.tick(); }
+            b.classList.toggle('on', at < 0);
+            b.setAttribute('aria-pressed', at < 0);
+            fix.disabled = !st.cart.length;
+            fix.textContent = 'これでよし' + (st.cart.length ? '（' + st.cart.length + 'つ）' : '');
+          });
+        });
+        fix.addEventListener('click', check);
+        api.sound.ka();
+        st.shopAt = Date.now();
+      }
+
+      /* ---- 答え合わせ ---- */
+      function check() {
+        if (st.mode !== 'shop') return;
+        st.mode = 'check';
+        st.shopping += Date.now() - st.shopAt;
+        const want = st.shop.want;
+        const miss = want.filter(function (n) { return st.cart.indexOf(n) < 0; });
+        const extra = st.cart.filter(function (n) { return want.indexOf(n) < 0; });
+        const perfect = !miss.length && !extra.length;
+        st.want += want.length;
+        st.got += want.length - miss.length;
+        st.extra += extra.length;
+        if (perfect) {
+          st.perfect++;
+          stage.querySelector('#ok').textContent = st.perfect;
+        }
+        api.progress(st.round / TOTAL);
+
+        const thanks = perfect ? 'ぜんぶ そろってる！'
+          : !miss.length ? 'おまけも ありがとう！'
+            : miss.length === want.length ? 'また おねがいね！' : 'たすかったよ！';
+        view.innerHTML =
+          '<div class="kaimono-title">' + st.owner.face + '「' + thanks + '」</div>' +
+          '<div class="kaimono-paper">' +
+          '<ul class="kaimono-list' + (want.length > 4 ? ' many' : '') + '">' +
+          want.map(function (n) {
+            const got = miss.indexOf(n) < 0;
+            return '<li class="' + (got ? 'got' : 'forgot') + (n.length > 5 ? ' long' : '') + '">' + pic(n) + n + '<em>' + (got ? '○' : 'わすれもの') + '</em></li>';
+          }).join('') + '</ul>' +
+          (extra.length ? '<div class="kaimono-extra"><b>おまけ：</b>' + extra.map(function (n) { return '<b>' + pic(n) + n + '</b>'; }).join('') + '</div>' : '') +
+          (perfect ? '<div class="kaimono-stamp" role="img" aria-label="はなまる">💮</div>' : '') +
+          '</div>' +
+          '<button type="button" class="primary">' + (st.round >= TOTAL ? 'けっかを 見る' : '▶ つぎの おつかい') + '</button>';
+        if (perfect) api.sound.ok(); else api.sound.don();
+        view.querySelector('.primary').addEventListener('click', next);
+      }
+
+      // おぼえている途中でほかのアプリへ行ったら、もどってきたときに はじめから見せなおす。
+      // 棚の前にいたときは、その間を時間に入れない。
+      let leftAt = 0;
+      function onHide() {
+        if (document.hidden) {
+          leftAt = Date.now();
+          if (st.mode === 'memo') { clearTimeout(st.hideTimer); clearInterval(st.tick); }
+        } else if (st.mode === 'memo') {
+          memo();
+        } else if (st.mode === 'shop' && leftAt) {
+          st.shopAt = Date.now() - Math.max(0, leftAt - st.shopAt);
+        }
+      }
+      document.addEventListener('visibilitychange', onHide);
+
+      next();
+    },
+
+    result: function (api) {
+      const st = api.state;
+      const t = Math.round(st.shopping / 1000);
+      // 小さい画面で折りかえすとき、「1分 5／秒」のように時間のとちゅうで切れないようにつなぐ
+      const time = U.time(t).replace(' ', '\u00a0').split('').join('\u2060');
+      const rows = [
+        ['ぴったり そろった', st.perfect + ' / ' + TOTAL + ' 回'],
+        ['買えた品', st.got + ' / ' + st.want + ' こ'],
+      ];
+      if (st.extra) rows.push(['おまけで買った品', st.extra + ' こ']);
+      rows.push(['お店にいた時間', U.time(t)]);
+      return {
+        rate: Math.max(0, st.got - st.extra * 0.5) / st.want,
+        // たのまれた品を多く買えたほど良い（おまけは引く）。同じなら、早く買えたほう。
+        record: {
+          score: (st.got - st.extra) * 100000 - t,
+          text: st.got + ' / ' + st.want + ' こ・' + (st.extra ? 'おまけ ' + st.extra + '・' : '') + time,
+        },
+        rows: rows,
+      };
+    },
+  });
+})();
+</script>
+</body>
+</html>

@@ -105,6 +105,7 @@
         '<h2>' + g.title + '</h2>' +
         '<p>' + g.desc + '</p>' +
         '<span class="tag">' + g.tag + '</span> ' +
+        (g.wip ? '<span class="tag wip">🔧 作りかけ</span> ' : '') +
         (p ? '<span class="tag done">✓ あそんだ ' + '★'.repeat(p.stars || 1) + '</span>' : '') +
         bestLines(g.id) +
         '</div>' +

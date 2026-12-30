@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#e8590c">
+<title>漢字の読み｜トントン脳トレ</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+/* 漢字の読み だけの見た目 */
+.kanji-card { justify-content: center; gap: 2px; padding: 8px 14px 10px; position: relative; overflow: hidden; }
+.kanji-yomi {
+  min-height: 1.5em; font-size: min(30px, 7.6vw); font-weight: 800; line-height: 1.5;
+  color: var(--muted); letter-spacing: 0.04em;
+}
+.kanji-yomi.ask { font-size: 20px; line-height: 2.2; font-weight: 700; letter-spacing: 0; min-height: 0; }
+.kanji-word {
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif;
+  font-weight: 600; line-height: 1.15; white-space: nowrap; color: var(--ink);
+  font-size: min(var(--ks, 96px), calc(82vw / var(--kn, 3)), 17vh);
+}
+.kanji-note {
+  min-height: 3em; display: grid; place-items: center; text-align: center;
+  font-size: min(20px, 5.2vw); line-height: 1.5; color: var(--ink); margin-top: 6px;
+}
+.kanji-note small { display: block; font-size: 17px; color: var(--muted); }
+.kanji-note.pop { animation: kanji-pop 0.25s ease-out; }
+.kanji-card.right { border-color: var(--ok); }
+.kanji-card.right .kanji-yomi { color: var(--ok); animation: kanji-pop 0.3s ease-out; }
+.kanji-card.wrong .kanji-yomi { color: var(--a-dark); animation: kanji-pop 0.3s ease-out; }
+.kanji-again {
+  position: absolute; left: 12px; top: 10px; font-size: 15px; font-weight: 700; line-height: 1.5;
+  color: var(--a-dark); background: var(--a-soft); border-radius: 999px; padding: 2px 12px;
+}
+.kanji-choices { margin-top: 10px; }
+.kanji-choices button { position: relative; height: 78px; padding: 0 4px; line-height: 1.15; white-space: nowrap; font-size: var(--cs, 30px); }
+/* 色だけで区別しないように、しるしも付ける（文字の幅に影響しないよう、すみに置く） */
+.kanji-choices button.right::after,
+.kanji-choices button.wrong::after {
+  position: absolute; left: 8px; top: 3px; font-size: 20px; line-height: 1.1;
+}
+.kanji-choices button.right::after { content: '○'; }
+.kanji-choices button.wrong::after { content: '×'; }
+.kanji-foot { flex: none; min-height: 62px; margin-top: 8px; padding: 10px; }
+.kanji-foot.primary { margin-bottom: 6px; }
+.kanji-foot:disabled { opacity: 0.45; }
+@media (max-height: 640px) {
+  .kanji-choices button { height: 64px; }
+  .kanji-foot { min-height: 56px; padding: 6px; }
+}
+@keyframes kanji-pop {
+  0% { transform: scale(0.8); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+/* 結果画面：おさらい と、読めた漢字の数 */
+.kanji-extra { background: #fff; border: 2px solid var(--line); border-radius: var(--r); padding: 12px 16px; }
+.kanji-extra h2 { font-size: 19px; margin: 0 0 6px; }
+.kanji-extra ul { list-style: none; margin: 0 0 10px; padding: 0; }
+.kanji-extra li { display: flex; align-items: baseline; gap: 12px; padding: 6px 0; border-top: 2px dotted var(--line); }
+.kanji-extra li b { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 28px; font-weight: 600; line-height: 1.3; }
+.kanji-extra li span { font-size: 21px; font-weight: 700; color: var(--a-dark); }
+.kanji-got { display: block; font-size: 19px; font-weight: 700; }
+.kanji-bar { display: block; height: 12px; margin-top: 4px; background: var(--bg); border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
+.kanji-bar i { display: block; height: 100%; background: var(--gold); }
+</style>
+</head>
+<body class="game">
+<div id="app"></div>
+<script src="../js/sound.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/quiz.js"></script>
+<script src="../js/pwa.js"></script>
+<script>
+/*
+ * 漢字の読み：漢字の読みを4つの中からえらぶ。10問。
+ * 書き方は1行に1語：  漢字|読み|まちがいの読み（空白で区切る）|意味（ヒントと、答えたあとの説明に使う）|ほかの読み（任意）
+ *   - まちがいの読みに「別の正しい読み」を入れない（例：老舗の ろうほ、日向の ひゅうが）。
+ *   - 意味の中に、読みをそのまま書かない（ヒントとして先に見えるため）。
+ */
+(function () {
+  'use strict';
+  const U = Util;
+  const TOTAL = 10;
+
+  const WORDS = {
+    easy: `
+献立|こんだて|けんりつ こんだち けんだて|「きょうの 献立、なにに しよう？」
+雑巾|ぞうきん|ざつきん ざっきん ぞうぬの|ゆかや まどを ふく ぬの
+台所|だいどころ|たいしょ だいしょ だいじょ|ごはんを つくる ところ
+浴衣|ゆかた|きもの はっぴ じんべい|夏まつりや 花火に 着ていく
+田舎|いなか|ふるさと たはた のはら|町から はなれた、のどかな ところ
+日和|ひより|にちわ ひわ ひなた|「小春日和」「行楽日和」
+果物|くだもの|くだぶつ みのもの はてもの|りんご、みかん、ぶどう など
+八百屋|やおや|はっぴゃくや やひゃくや やまや|野さいを 売る お店
+景色|けしき|けいいろ かげいろ けしょく|「山の 上からの 景色は さいこう！」
+名残|なごり|めいざん なのこり なざん|「名残おしい」「夏の 名残」
+足袋|たび|あしぶくろ たぶくろ そくたい|着物を 着たとき、ぞうりの 下に はく
+石鹸|せっけん|せきげん いしけん せっかい|あわを 立てて 手や 顔を あらう
+素人|しろうと|そじん すにん もとびと|プロでは ない 人
+芝生|しばふ|しばせい しばなま しばくさ|公園に 広がる みどりの 草。ねころぶと 気もちいい
+支度|したく|しど しとく えだど|「出かける 支度は できた？」
+会釈|えしゃく|かいしゃく あいしゃく えとき|かるく 頭を 下げる あいさつ
+縁側|えんがわ|ふちがわ みどりがわ えんそく|庭に 面した 板の間。日なたぼっこに ぴったり
+七夕|たなばた|しちゆう ななゆう おりひめ|ささの 葉に ねがいごとを かざる
+大晦日|おおみそか|おおかいび だいみそか おおみそび|1年の いちばん さいごの 日
+雑煮|ぞうに|ざつに ざっしょ ぞうしゃ|お正月に 食べる、おもちの 入った しるもの
+還暦|かんれき|かんれい げんれき きゅうれき|60さいの おいわい。赤い ちゃんちゃんこ
+木綿|もめん|きめん あさぬの きぬわた|わたから つくる、はだに やさしい ぬの
+日向|ひなた|ひむき ひかげ にちむき|お日さまが あたって ぽかぽか|ひゅうが
+吹雪|ふぶき|ふきゆき ふゆき ふくせつ|強い 風と いっしょに ふきつける 雪
+風鈴|ふうりん|かぜすず ふうれい かざすず|夏の のき先で チリンと 鳴る
+`,
+    normal: `
+向日葵|ひまわり|あさがお たんぽぽ むかいび|夏の 花。お日さまの ほうを むいて さく
+紫陽花|あじさい|あさがお すみれ ふじばかま|つゆの ころ、青や むらさきに さく
+秋桜|コスモス|アネモネ ダリア パンジー|山口百恵さんの 歌の 題名にも なった、秋の 花
+金木犀|きんもくせい|きんきさい かなきさい じんちょうげ|秋、どこからか あまい かおり。オレンジ色の 小さな 花
+椿|つばき|ひいらぎ さくら うめ|冬から 春に さく。花が まるごと ぽとりと おちる
+鰯|いわし|さんま さわら ひらめ|魚へんに「弱い」。丸ぼしや つみれに
+鮭|さけ|ます たい ふな|大きく なると、生まれた 川に かえってくる|しゃけ
+秋刀魚|さんま|たちうお いわし あきとうお|秋に おいしい、細長い 魚。大根おろしを そえて
+海老|えび|かに うに いか|こしが まがるまで 長生き、と えんぎが よい
+南瓜|かぼちゃ|すいか へちま きゅうり|冬至の 日に 食べる、ほくほくの 野さい
+胡瓜|きゅうり|かぼちゃ へちま すいか|細長い みどりの 野さい。かっぱの 大こうぶつ
+筍|たけのこ|わらび つくし まつたけ|春、土の 中から 顔を 出す。皮を むいて ゆでる
+蒟蒻|こんにゃく|ところてん はんぺん かんてん|いもから つくる、ぷるぷるの 食べもの。おでんに
+素麺|そうめん|すめん もとめん うどん|竹を つたって ながれてくる「流し素麺」
+小豆|あずき|こまめ そらまめ ごま|あんこや お赤飯に つかう 赤い 豆
+燕|つばめ|すずめ ひばり とんび|春に 来て、のき下に すを つくる 鳥
+鶯|うぐいす|めじろ かっこう ひばり|「ホーホケキョ」と なく 鳥
+提灯|ちょうちん|ていとう あんどん とうろう|紙を はった 明かり。おまつりで ずらりと ならぶ
+老舗|しにせ|おいみせ ろうてん ふるみせ|「創業 百年」など、長く つづく お店|ろうほ
+割烹着|かっぽうぎ|わりほうぎ かつほうい わふくぎ|お母さんが 台所で 着る、そでの ある 白い 上っぱり
+十八番|おはこ|とはちばん おばこ じゅうはこ|いちばん とくいな 芸や 歌|じゅうはちばん
+五月雨|さみだれ|ごがつあめ ゆうだち つきあめ|「五月雨を あつめて 早し 最上川」（芭蕉）
+笑窪|えくぼ|わらくぼ えみあな しょうわ|わらうと、ほおに できる 小さな くぼみ
+珈琲|コーヒー|ココア ミルク シロップ|豆を ひいて いれる。にがくて いい かおり
+金平糖|こんぺいとう|きんぺいとう きんぴらとう わたあめ|小さな とげとげの ある、さとうの おかし
+`,
+    hard: `
+蒲公英|たんぽぽ|すずらん なでしこ れんげそう|春の 黄色い 花。ふーっと わた毛を とばす
+百日紅|さるすべり|ほうせんか さざんか ゆきやなぎ|夏から 秋まで、長いあいだ さく。みきが つるつる
+土筆|つくし|わらび ぜんまい つちふで|春の 土手に はえる。字の とおり、ふでの 形
+無花果|いちじく|ざくろ あけび なつめ|字は「花の 無い 果実」。あまくて やわらかい
+案山子|かかし|きこり やまびこ あんざん|田んぼに 立って、すずめを おいはらう
+鹿尾菜|ひじき|わかめ もずく しかおな|黒くて 細い 海そう。豆や あぶらあげと 煮る
+心太|ところてん|くずきり しんだい かんてん|つるつる つき出して、酢じょうゆや 黒みつで
+独活|うど|ふき せり うり|「独活の 大木」
+欠伸|あくび|くしゃみ しゃっくり いびき|ねむいとき、口が 大きく あいて 出る
+雲雀|ひばり|つぐみ すずめ うぐいす|春の 空 高く さえずる 鳥。歌手の 美空さんの 名前
+啄木鳥|きつつき|ふくろう かわせみ ほととぎす|くちばしで、木の みきを コンコンと たたく
+海豚|いるか|ふぐ くじら らっこ|かしこくて、ジャンプが とくいな 海の 人気もの
+蝸牛|かたつむり|なめくじ みのむし かぶとむし|つゆの 葉の 上を、家を せおって ゆっくり|かぎゅう
+家鴨|あひる|がちょう かるがも いえがも|「みにくい 家鴨の 子」は、のちに 白鳥に
+玉蜀黍|とうもろこし|さとうきび じゃがいも さつまいも|夏、しょうゆを ぬって やくと いい におい
+束子|たわし|たばこ たばし ほうき|おなべを ゴシゴシ あらう、茶色い どうぐ
+湯湯婆|ゆたんぽ|ゆゆばば やかん てぬぐい|お湯を 入れて、ねるとき 足もとを ぽかぽかに
+流鏑馬|やぶさめ|りゅうてきば ながしうま くらべうま|走る 馬の 上から、弓で まとを いる
+独楽|こま|たこ まり おに|ひもを まいて なげると、くるくる 回る
+十六夜|いざよい|おぼろよ よいやみ とおむよ|満月の つぎの 夜。ためらうように、少し おそく 出る 月
+黄昏|たそがれ|おうこん ひぐらし かげろう|日が しずんだ あとの、うすぐらい ころ|こうこん
+氷柱|つらら|しもばしら あられ みぞれ|寒い 朝、のき先から ぶらさがる
+瓢箪|ひょうたん|とっくり へちま どんぶり|まん中が くびれた 実。「瓢箪から こま」
+仏蘭西|フランス|スペイン ブラジル ギリシャ|エッフェル塔の ある 国
+曙|あけぼの|あかつき ひぐらし あさぎり|「春は 曙」（枕草子）
+`,
+  };
+
+  const DATA = {};
+  Object.keys(WORDS).forEach(function (lv) {
+    DATA[lv] = WORDS[lv].trim().split('\n').map(function (line) {
+      const f = line.split('|');
+      return { k: f[0], y: f[1], ng: f[2].split(' '), note: f[3], also: f[4] || '' };
+    });
+  });
+  const ALL = DATA.easy.length + DATA.normal.length + DATA.hard.length;
+
+  /* ---- 出した漢字・まちがえた漢字を、この端末におぼえておく ----
+   * seen：さいきん出した（ひとまわりするまで、おなじ漢字は出ない）
+   * miss：まちがえた（つぎの回に、2つまで もういちど出す）
+   * got ：読めた（これまでに読めた数を見せる） */
+  function memory() {
+    const m = Game.store.get('kanji', {}) || {};
+    ['easy', 'normal', 'hard'].forEach(function (lv) {
+      const e = m[lv] || {};
+      m[lv] = { seen: e.seen || [], miss: e.miss || [], got: e.got || [] };
+    });
+    return m;
+  }
+  function gotCount() {
+    const m = memory();
+    return Object.keys(DATA).reduce(function (n, lv) {
+      return n + DATA[lv].filter(function (w) { return m[lv].got.indexOf(w.k) >= 0; }).length;
+    }, 0);
+  }
+
+  function draw(lv) {
+    const all = DATA[lv];
+    const m = memory();
+    const e = m[lv];
+    const again = U.shuffle(all.filter(function (w) { return e.miss.indexOf(w.k) >= 0; })).slice(0, 2);
+    const usable = all.filter(function (w) { return again.indexOf(w) < 0; });
+    let fresh = usable.filter(function (w) { return e.seen.indexOf(w.k) < 0; });
+    if (fresh.length < TOTAL - again.length) { // ひとまわりした
+      e.seen = [];
+      Game.store.set('kanji', m);
+      fresh = usable;
+    }
+    const set = U.shuffle(fresh.slice()).slice(0, TOTAL - again.length).map(function (w) { return { w: w, again: false }; });
+    // もういちど出す漢字は、さいしょの1問をさけて まぜる
+    again.forEach(function (w) { set.splice(U.rnd(1, set.length), 0, { w: w, again: true }); });
+    return set;
+  }
+
+  function remember(lv, w, right) {
+    const m = memory();
+    const e = m[lv];
+    const drop = function (a) { return a.filter(function (k) { return k !== w.k; }); };
+    e.seen = drop(e.seen).concat(w.k);
+    e.miss = right ? drop(e.miss) : drop(e.miss).concat(w.k);
+    if (right) e.got = drop(e.got).concat(w.k);
+    Game.store.set('kanji', m);
+  }
+
+  function gotHtml() {
+    const n = gotCount();
+    return '<span class="kanji-got">これまでに 読めた 漢字　' + n + ' / ' + ALL + '</span>' +
+      '<span class="kanji-bar"><i style="width:' + (n / ALL * 100).toFixed(1) + '%"></i></span>';
+  }
+
+  Game.simple({
+    id: 'kanji',
+    emoji: '📖',
+    title: '漢字の読み',
+    get lead() {
+      return '漢字の 読み方を、<br>4つの中から えらびます。' + (gotCount() ? gotHtml() : '');
+    },
+    rules: [
+      '漢字が1つ出ます。なんと読むか、下の4つからえらぶ。',
+      'わからないときは「ヒント」をおすと、意味が出ます。',
+      '10問あります。時間はかぎりません。',
+    ],
+
+    build: function (stage, api) {
+      const st = api.state;
+      st.n = 0;
+      st.correct = 0;
+      st.think = 0; // 考えていた時間（ミリ秒）。説明を読んでいる時間は入れない
+      st.missed = [];
+      st.set = draw(api.level);
+      st.lock = true;
+
+      stage.innerHTML =
+        '<div class="hud"><b id="qn">1</b> / ' + TOTAL + ' もんめ　せいかい <b id="ok">0</b></div>' +
+        '<div class="q-card kanji-card" id="card">' +
+        '<div class="kanji-again" id="again" hidden>もういちど</div>' +
+        '<div class="kanji-yomi" id="yomi"></div>' +
+        '<div class="kanji-word" id="word"></div>' +
+        '<div class="kanji-note" id="note"></div>' +
+        '</div>' +
+        '<div class="choices4 kanji-choices" id="box"></div>' +
+        '<button type="button" class="secondary kanji-foot" id="foot"></button>';
+      const $ = function (id) { return stage.querySelector('#' + id); };
+      const card = $('card');
+      const yomi = $('yomi');
+      const word = $('word');
+      const note = $('note');
+      const box = $('box');
+      const foot = $('foot');
+      let btns = [];
+
+      function next() {
+        if (st.n >= TOTAL) { done(); return; }
+        const q = st.set[st.n];
+        st.n++;
+        st.q = q;
+        const w = q.w;
+        const values = U.shuffle([w.y].concat(U.shuffle(w.ng.slice()).slice(0, 3)));
+        st.answer = values.indexOf(w.y);
+
+        $('qn').textContent = st.n;
+        $('again').hidden = !q.again;
+        card.className = 'q-card kanji-card';
+        yomi.className = 'kanji-yomi ask';
+        yomi.textContent = 'なんと 読む？';
+        word.style.setProperty('--kn', Math.max(2, w.k.length));
+        word.style.setProperty('--ks', w.k.length <= 2 ? '110px' : '96px');
+        word.textContent = w.k;
+        note.className = 'kanji-note';
+        note.innerHTML = '';
+
+        const long = Math.max.apply(null, values.map(function (v) { return v.length; }));
+        box.style.setProperty('--cs', long <= 4 ? 'min(32px, 8.2vw)' : long === 5 ? 'min(29px, 7.4vw)' : long === 6 ? 'min(25px, 6.4vw)' : 'min(21px, 5.5vw)');
+        box.innerHTML = '';
+        btns = values.map(function (v, i) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = v;
+          b.addEventListener('click', function () { answer(i); });
+          box.appendChild(b);
+          return b;
+        });
+        foot.className = 'secondary kanji-foot';
+        foot.textContent = '💡 ヒント（意味を見る）';
+        foot.disabled = false;
+        api.sound.pop();
+        st.t0 = Date.now();
+        st.lock = false;
+      }
+
+      function showNote(html) {
+        note.innerHTML = '<div>' + html + '</div>';
+        note.className = 'kanji-note';
+        void note.offsetWidth;
+        note.classList.add('pop');
+      }
+
+      function hint() {
+        showNote(st.q.w.note);
+        foot.disabled = true;
+        foot.textContent = '💡 上に 意味が 出ています';
+        api.sound.tick();
+      }
+
+      function answer(i) {
+        if (st.lock) return;
+        st.lock = true;
+        st.think += Math.min(Date.now() - st.t0, 60000); // 席を立っていた時間を入れすぎない
+        const w = st.q.w;
+        const right = i === st.answer;
+        btns.forEach(function (b) { b.disabled = true; });
+        btns[st.answer].classList.add('right');
+        yomi.className = 'kanji-yomi';
+        yomi.textContent = w.y;
+        card.classList.add(right ? 'right' : 'wrong');
+        showNote(w.note + (w.also ? '<small>「' + w.also + '」とも 読みます</small>' : ''));
+        remember(api.level, w, right);
+        api.progress(st.n / TOTAL);
+        if (right) {
+          st.correct++;
+          $('ok').textContent = st.correct;
+          api.sound.ok();
+          api.say(st.q.again ? 'おぼえましたね！' : 'せいかい！', 'good');
+        } else {
+          btns[i].classList.add('wrong');
+          st.missed.push(w);
+          api.sound.ng();
+          api.say('おしい！', 'miss');
+        }
+        foot.className = 'primary kanji-foot';
+        foot.disabled = false;
+        foot.textContent = st.n >= TOTAL ? 'けっかを 見る' : 'つぎへ ›';
+      }
+
+      foot.addEventListener('click', function () {
+        if (!st.lock) hint(); else next();
+      });
+
+      function done() {
+        st.time = st.think / 1000;
+        api.finish();
+        // 結果画面に、おさらい と 読めた数 を足す
+        const at = document.querySelector('.result .record') || document.querySelector('.result .rows');
+        if (!at) return;
+        at.insertAdjacentHTML('afterend',
+          '<section class="kanji-extra">' +
+          (st.missed.length
+            ? '<h2>きょうの おさらい</h2><ul>' + st.missed.map(function (w) {
+              return '<li><b>' + w.k + '</b><span>' + w.y + '</span></li>';
+            }).join('') + '</ul>'
+            : '') +
+          gotHtml() + '</section>');
+      }
+
+      next();
+    },
+
+    result: function (api) {
+      const st = api.state;
+      const t = Math.round(st.time || 0);
+      return {
+        rate: st.correct / TOTAL,
+        // 正解が多いほど良い。同じなら早いほう。ヒントは何回つかってもよい（記録に関係しない）。
+        record: { score: st.correct * 100000 - t, text: st.correct + ' / ' + TOTAL + ' 問・' + U.time(t) },
+        rows: [
+          ['せいかい', st.correct + ' / ' + TOTAL + ' 問'],
+          ['考えた時間', U.time(t)],
+        ],
+      };
+    },
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#e8590c">
+<title>ぴったり10｜トントン脳トレ</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+.speed .seg button { white-space: nowrap; font-size: min(19px, 5vw); }
+/* 上の式：□ ＋ □ ＝ 10。タイルをおすと □ がうまる */
+.pittari-top {
+  flex: none;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  padding: 8px 6px 4px;
+  text-align: center;
+}
+.pittari-top.good { background: #e6f4e8; border-color: var(--ok); }
+.pittari-eq {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 58px;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+}
+.pittari-eq i {
+  font-style: normal;
+  font-size: 34px;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border: 3px dashed #cdb693;
+  border-radius: 14px;
+  background: var(--bg);
+}
+.pittari-eq i.on { border: 3px solid var(--a); background: var(--a-soft); }
+.pittari-eq i.opt:not(.on), .pittari-eq span.opt { opacity: 0.45; }
+.pittari-eq b { font-size: 52px; color: var(--a-dark); min-width: 60px; }
+.pittari-eq.three { gap: 4px; }
+.pittari-eq.three i { width: 46px; }
+.pittari-top.good .pittari-eq i { border: 3px solid var(--ok); background: #fff; }
+.pittari-top.good .pittari-eq b { color: var(--ok); }
+.pittari-eq b.new { animation: pittari-new 0.45s ease-out; }
+@keyframes pittari-new {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.pittari-note { height: 32px; line-height: 32px; font-size: min(19px, 5.1vw); font-weight: 700; white-space: nowrap; color: var(--muted); }
+.pittari-note.strong { color: var(--ink); }
+.pittari-top.good .pittari-note { color: var(--ok); }
+
+/* 盤面：下に絵、上にタイル */
+.pittari-board {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  margin: 8px 0;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #dcd0bd;
+}
+.pittari-pic { position: absolute; inset: 0; }
+.pittari-pic svg { display: block; width: 100%; height: 100%; }
+.pittari-board .tile-grid { position: absolute; inset: 0; margin: 0; gap: 0; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); }
+.pittari-tile {
+  --fs: min(50px, 13.5vw);
+  position: relative;
+  isolation: isolate;
+  border: none;
+  border-radius: 0;
+  background: #c9ad82; /* すきままで おおって、消すまで絵が見えないようにする */
+  padding-bottom: 5px;
+  touch-action: none;
+}
+.pittari-tile::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  z-index: -1;
+  border-radius: 14px;
+  background: #fffdf8;
+  box-shadow: inset 0 -6px 0 #ecd9b8;
+}
+.pittari-tile.on { color: #fff; padding: 4px 0 0; }
+.pittari-tile.on::before { background: var(--a); box-shadow: inset 0 5px 0 var(--a-dark); }
+.pittari-tile.hint::before { background: #ffe58a; box-shadow: inset 0 -6px 0 var(--gold); }
+.pittari-tile.hint { z-index: 1; animation: pittari-hint 0.9s ease-in-out infinite; }
+.pittari-tile.bye { pointer-events: none; z-index: 2; background: none; color: var(--ok); animation: pittari-bye 0.42s ease-in forwards; }
+.pittari-tile.bye::before { background: #d3f2d9; box-shadow: inset 0 0 0 4px var(--ok); }
+.pittari-tile.gone { visibility: hidden; }
+@keyframes pittari-hint { 50% { transform: scale(1.07); } }
+@keyframes pittari-bye {
+  30% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(0.3) rotate(8deg); opacity: 0; }
+}
+.pittari-board.clear .pittari-pic { animation: pittari-show 0.7s ease-out; }
+@keyframes pittari-show { 0% { transform: scale(1); } 45% { transform: scale(1.07); } 100% { transform: scale(1); } }
+.pittari-foot { flex: none; }
+.pittari-foot [hidden] { display: none; }
+.pittari-foot .secondary { padding: 11px 16px; }
+.pittari-foot .primary { padding: 12px 16px; margin-bottom: 6px; }
+@media (max-height: 640px) {
+  .pittari-eq { height: 48px; }
+  .pittari-eq i { height: 44px; font-size: 30px; }
+  .pittari-eq b { font-size: 44px; }
+  .pittari-note { height: 28px; line-height: 28px; }
+  .pittari-tile { --fs: 38px; }
+}
+</style>
+</head>
+<body class="game">
+<div id="app"></div>
+<script src="../js/sound.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/quiz.js"></script>
+<script src="../js/pwa.js"></script>
+<script>
+/*
+ * ぴったり10：ならんだ数字から、足して ぴったりの数になる組をえらんで消していく。
+ * 消していくと、下にかくれている絵が出てくる。
+ *
+ * 行きづまらないしくみ
+ *   やさしい   … 2まいで10。相手はいつも「10－その数」なので、どの順で消しても最後まで行ける。
+ *   ふつう     … つぎの数を、のこっているタイルを見て毎回きめる（nextGoal）。だから、かならず作れる。
+ *   むずかしい … 3まいで15・18・20。どの順で消しても全部消せる盤面だけを、しらみつぶしに調べて出す（safe）。
+ */
+(function () {
+  'use strict';
+  const U = Util;
+
+  const TILES = 12;
+  const LV = {
+    easy: { sizes: [2], goals: [10, 10, 10] },
+    normal: { sizes: [2, 3], goals: [0, 0, 0] }, // 0 ＝ 1組消すたびに、つくる数がかわる
+    hard: { sizes: [3], goals: [15, 18, 20] },
+  };
+
+  /* ---------- 盤面を作る ---------- */
+
+  function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+  function byNum(a, b) { return a - b; }
+  /** おなじ数が max まいより多くないか */
+  function varied(vals, max) {
+    return vals.every(function (v) { return vals.filter(function (w) { return w === v; }).length <= max; });
+  }
+
+  /** 数のならび vals から、足して goal になる組（位置の組）をぜんぶさがす */
+  function groups(vals, sizes, goal) {
+    const two = sizes.indexOf(2) >= 0;
+    const three = sizes.indexOf(3) >= 0;
+    const out = [];
+    for (let a = 0; a < vals.length; a++) {
+      for (let b = a + 1; b < vals.length; b++) {
+        const s = vals[a] + vals[b];
+        if (two && s === goal) out.push([a, b]);
+        if (three) for (let c = b + 1; c < vals.length; c++) if (s + vals[c] === goal) out.push([a, b, c]);
+      }
+    }
+    return out;
+  }
+
+  /** どの順で消しても、最後まで消せるか（vals は小さい順） */
+  function safe(vals, sizes, goal, memo) {
+    if (!vals.length) return true;
+    const key = vals.join();
+    if (key in memo) return memo[key];
+    const gs = groups(vals, sizes, goal);
+    memo[key] = gs.length > 0 && gs.every(function (g) {
+      return safe(vals.filter(function (v, i) { return g.indexOf(i) < 0; }), sizes, goal, memo);
+    });
+    return memo[key];
+  }
+
+  // 万一見つからなかったときの盤面（どれも safe なことを確かめてある）
+  const SPARE = {
+    15: [1, 3, 3, 3, 4, 4, 4, 7, 7, 7, 8, 9],
+    18: [1, 3, 3, 3, 6, 7, 7, 8, 8, 8, 9, 9],
+    20: [3, 3, 6, 6, 6, 7, 7, 8, 8, 8, 9, 9],
+  };
+
+  function deal(level, goal) {
+    let v;
+    if (level === 'easy') {
+      do {
+        v = [];
+        while (v.length < TILES) { const a = U.rnd(1, 9); v.push(a, 10 - a); }
+      } while (!varied(v, 2));
+    } else if (level === 'normal') {
+      do {
+        v = [];
+        while (v.length < TILES) v.push(U.rnd(1, 9));
+      } while (!varied(v, 2));
+    } else {
+      for (let k = 0; ; k++) {
+        if (k > 4000) { v = SPARE[goal].slice(); break; }
+        v = [];
+        while (v.length < TILES) {
+          const a = U.rnd(1, 9), b = U.rnd(1, 9), c = goal - a - b;
+          if (c >= 1 && c <= 9) v.push(a, b, c);
+        }
+        v.sort(byNum);
+        if (varied(v, 3) && safe(v, [3], goal, {})) break;
+      }
+    }
+    return U.shuffle(v);
+  }
+
+  /** ふつう：のこりの数 vals を見て、つぎにつくる数をきめる。1まいだけ のこることがないようにする。 */
+  function nextGoal(vals, prev) {
+    const n = vals.length;
+    if (n <= 3) return sum(vals);
+    const cand = [];
+    for (let a = 0; a < n; a++) {
+      for (let b = a + 1; b < n; b++) {
+        cand.push(vals[a] + vals[b]);
+        if (n > 4) for (let c = b + 1; c < n; c++) if (c % 3 === 0) cand.push(vals[a] + vals[b] + vals[c]);
+      }
+    }
+    // のこり4まいのときに3まい使えてしまうと、1まいあまる
+    const ok = cand.filter(function (g) { return n !== 4 || !groups(vals, [3], g).length; });
+    const good = ok.filter(function (g) { return g >= 8 && g <= 18 && g !== prev; });
+    return U.pick(good.length ? good : ok);
+  }
+
+  /* ---------- 下にかくれている絵（300×400。まわりは切れることがあるので、主役は まん中に） ---------- */
+
+  function C(x, y, r, f, o) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + f + '"' + (o || '') + '/>'; }
+  function E(x, y, rx, ry, f, deg, o) {
+    return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="' + f + '"' +
+      (deg ? ' transform="rotate(' + deg + ' ' + x + ' ' + y + ')"' : '') + (o || '') + '/>';
+  }
+  function P(d, f, o) { return '<path d="' + d + '" fill="' + f + '"' + (o || '') + '/>'; }
+  function L(d, c, w, o) {
+    return '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"' + (o || '') + '/>';
+  }
+  function R(x, y, w, h, f, r) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (r || 0) + '" fill="' + f + '"/>'; }
+  function G(t, s) { return '<g transform="' + t + '">' + s + '</g>'; }
+  function T(x, y, size, f, s) {
+    return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" fill="' + f + '" font-weight="800" text-anchor="middle">' + s + '</text>';
+  }
+  function each(n, fn) { let s = ''; for (let i = 0; i < n; i++) s += fn(i); return s; }
+  /** 上から下へ色がかわる背景 */
+  let bgNo = 0;
+  function bg(a, b) {
+    const id = 'pittari-bg' + (++bgNo);
+    return '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b +
+      '"/></linearGradient></defs><rect x="-300" y="-300" width="900" height="1000" fill="url(#' + id + ')"/>';
+  }
+  /** 左右おなじ形をかく（x=150 でおりかえす） */
+  function both(s) { return s + G('translate(300 0) scale(-1 1)', s); }
+
+  const PICS = [
+    ['fuji', 'ふじさん', function () {
+      const tree = R(-5, 0, 10, 46, '#7a4a2b', 3) + C(-22, -4, 22, '#ffb7cf') + C(20, -6, 23, '#ffc9da') + C(0, -24, 25, '#ffd6e3') + C(-2, 4, 20, '#ff9fbe');
+      return bg('#7cc4ee', '#fff0dc') + C(226, 96, 34, '#ff6243') +
+        E(62, 112, 44, 12, '#fff', 0, ' opacity=".9"') + E(86, 101, 28, 14, '#fff', 0, ' opacity=".9"') +
+        P('M-60 340 C50 300 92 200 126 146 Q150 130 174 146 C208 200 250 300 360 340 Z', '#4a6da8') +
+        P('M126 146 Q150 130 174 146 C185 164 195 181 206 199 L190 214 L176 194 L160 224 L146 196 L131 218 L117 197 L95 199 C106 181 116 162 126 146 Z', '#fff') +
+        P('M150 137 Q163 138 174 146 C185 164 195 181 206 199 L190 214 L176 194 Z', '#dbe8f7') +
+        E(40, 372, 170, 56, '#79b862') + E(270, 380, 170, 60, '#5fa14f') +
+        G('translate(52 300)', tree) + G('translate(252 312) scale(.85)', tree) + G('translate(108 326) scale(.55)', tree) +
+        L('M108 62 q8 -8 16 0 q8 -8 16 0', '#3e5f8f', 3) + L('M150 82 q6 -6 12 0 q6 -6 12 0', '#3e5f8f', 3);
+    }],
+    ['himawari', 'ひまわり', function () {
+      return bg('#8fd6ff', '#eafaff') + E(150, 408, 260, 52, '#7cc063') +
+        L('M150 250 C156 300 144 350 150 400', '#4c9a3a', 14) +
+        P('M150 340 C100 330 74 300 66 268 C108 270 142 296 150 340Z', '#5bb045') + P('M150 362 C200 352 228 324 238 290 C194 294 158 320 150 362Z', '#4c9a3a') +
+        each(16, function (i) { return E(150, 84, 19, 46, '#f59f00', 0, ' transform="rotate(' + (i * 22.5 + 11.25) + ' 150 165)"'); }) +
+        each(16, function (i) { return E(150, 90, 17, 44, '#ffd43b', 0, ' transform="rotate(' + i * 22.5 + ' 150 165)"'); }) +
+        C(150, 165, 52, '#8a5525') + C(150, 165, 42, '#6b3f1a') +
+        each(10, function (i) { return C(150, 135, 4.2, '#b87a3d', ' transform="rotate(' + i * 36 + ' 150 165)"'); }) +
+        each(6, function (i) { return C(150, 149, 4.2, '#b87a3d', ' transform="rotate(' + i * 60 + ' 150 165)"'); }) + C(150, 165, 4.2, '#b87a3d') +
+        G('translate(246 58)', E(-2, -14, 9, 14, '#fff', -24, ' opacity=".85"') + E(10, -13, 9, 14, '#fff', 24, ' opacity=".85"') +
+          E(4, 2, 19, 13, '#ffd43b') + P('M-2 -10 h7 v24 h-7Z M11 -9 h6 v22 h-6Z', '#3b2a1a') + C(-9, 0, 2.6, '#3b2a1a'));
+    }],
+    ['kingyo', 'きんぎょ', function () {
+      const fish = P('M192 196 C222 128 280 122 290 156 C278 174 264 184 248 194 C268 204 288 222 282 248 C246 262 212 238 192 196Z', '#ff8a65') +
+        L('M212 192 C236 168 258 156 274 156 M212 198 C236 212 254 224 268 236', '#ffc2ad', 4) +
+        P('M108 146 C122 104 168 100 184 156 C158 140 132 140 108 146Z', '#ff8a65') +
+        P('M52 200 C76 136 158 124 208 194 C160 268 80 266 52 200Z', '#f0452f') +
+        P('M58 212 C90 256 152 252 194 208 C150 232 100 232 58 212Z', '#ffb199') +
+        L('M128 172 q10 12 0 24 M150 168 q10 13 0 26 M172 174 q8 11 0 22 M139 196 q9 10 0 20 M161 196 q8 10 0 20', '#ff8a70', 4) +
+        P('M120 210 C128 246 158 254 168 232 C156 216 140 208 120 210Z', '#ff8a65') +
+        C(88, 184, 13, '#fff') + C(86, 185, 7.5, '#2a1f14') + C(83, 182, 2.6, '#fff') + L('M54 206 q9 5 17 1', '#b53021', 4);
+      return bg('#dff7fb', '#7fcbdc') +
+        L('M30 40 q22 -12 44 0 t44 0 M170 60 q22 -12 44 0 t44 0', '#fff', 5, ' opacity=".7"') +
+        L('M34 420 C8 370 58 340 34 292 M62 420 C46 384 82 360 66 326', '#3f9d63', 11) + L('M262 420 C286 372 238 346 262 304 M236 420 C250 392 222 372 236 346', '#56b479', 11) +
+        E(60, 402, 60, 16, '#e6d3a8') + E(180, 408, 140, 22, '#dcc698') + C(128, 392, 10, '#b9c6cc') + C(150, 396, 14, '#9fb0b8') +
+        fish + G('translate(206 262) scale(-.42 .42) translate(-150 0)', fish) +
+        C(40, 160, 9, '#fff', ' opacity=".85"') + C(28, 130, 6, '#fff', ' opacity=".85"') + C(44, 108, 4.5, '#fff', ' opacity=".85"');
+    }],
+    ['sakura', 'さくら', function () {
+      const petal = 'M0 0 C-50 -26 -50 -92 -17 -108 L0 -92 L17 -108 C50 -92 50 -26 0 0Z';
+      const flower = function (a, b) {
+        return each(5, function (i) { return G('rotate(' + i * 72 + ')', P(petal, a) + P('M0 0 C-20 -20 -18 -52 0 -66 C18 -52 20 -20 0 0Z', b)); }) +
+          each(10, function (i) { return G('rotate(' + (i * 36 + 18) + ')', L('M0 -8 V-32', '#d6336c', 2.5) + C(0, -36, 4, '#ffd43b')); }) + C(0, 0, 9, '#c2255c');
+      };
+      return bg('#fff5f8', '#ffdbe7') + L('M-10 330 C60 330 120 316 170 280 C214 250 250 244 320 250', '#7a4a2b', 16) + L('M170 280 C176 250 170 236 156 220', '#7a4a2b', 9) +
+        G('translate(150 172)', flower('#ffa8c5', '#ff7fa8')) +
+        G('translate(246 292) scale(.46) rotate(20)', flower('#ffc3d6', '#ff9dbb')) + G('translate(56 330) scale(.42) rotate(-14)', flower('#ffc3d6', '#ff9dbb')) +
+        [[40, 60, 20], [262, 92, -30], [246, 372, 60], [136, 372, -20], [34, 226, 70]].map(function (p) {
+          return G('translate(' + p[0] + ' ' + p[1] + ') rotate(' + p[2] + ') scale(.2)', P(petal, '#ff9dbb'));
+        }).join('');
+    }],
+    ['neko', 'まねきねこ', function () {
+      const edge = ' stroke="#e7cdb0" stroke-width="3"';
+      return bg('#ffcf8a', '#ff9f5a') +
+        each(12, function (i) { return P('M150 190 L120 -190 L180 -190Z', '#fff', ' opacity=".22" transform="rotate(' + i * 30 + ' 150 190)"'); }) +
+        E(150, 402, 128, 30, '#c92a2a') + E(150, 394, 120, 22, '#e8453c') +
+        L('M214 330 C262 290 262 210 246 160', '#e7cdb0', 50) + L('M214 330 C262 290 262 210 246 160', '#fff', 44) + C(244, 146, 28, '#fff', edge) +
+        L('M233 132 v14 M245 128 v16 M257 132 v14', '#ffb3a7', 5) +
+        E(150, 316, 88, 82, '#fff', 0, edge) +
+        both(P('M80 150 C70 118 74 84 82 72 C100 80 120 96 130 112Z', '#fff', edge) + P('M89 128 C86 112 87 98 90 92 C100 97 110 106 116 114Z', '#ff8f80')) +
+        E(150, 172, 84, 70, '#fff', 0, edge) + P('M150 103 C176 103 196 110 210 124 C196 136 172 134 158 122Z', '#f59f00') +
+        L('M100 168 q14 -17 28 0 M172 168 q14 -17 28 0', '#2a1f14', 6) + P('M141 184 h18 l-9 10Z', '#ff7b6b') + L('M150 194 q-10 13 -20 3 M150 194 q10 13 20 3', '#2a1f14', 4.5) +
+        both(C(92, 190, 10, '#ffc2b8') + L('M62 180 h26 M64 198 l25 -5', '#b9a48c', 3)) +
+        L('M92 236 Q150 266 208 236', '#e03131', 16) + C(150, 262, 17, '#ffd43b', ' stroke="#c98a00" stroke-width="3"') + L('M135 260 h30 M150 266 v8', '#c98a00', 3.5) +
+        E(150, 330, 34, 46, '#ffd43b', 0, ' stroke="#d99a00" stroke-width="4"') + T(150, 346, 44, '#8a5a00', '福') + E(104, 334, 25, 19, '#fff', -14, edge) + L('M94 330 v9 M104 327 v10', '#ffb3a7', 4) +
+        E(108, 388, 30, 15, '#fff', 0, edge) + E(192, 388, 30, 15, '#fff', 0, edge);
+    }],
+    ['daruma', 'だるま', function () {
+      return bg('#fff3cf', '#ffd98f') + each(7, function (i) { return C(20 + (i % 4) * 90, 36 + Math.floor(i / 4) * 330 + (i % 2) * 14, 13, '#ffc65c', ' opacity=".55"'); }) +
+        E(150, 366, 112, 18, '#d9a441', 0, ' opacity=".5"') +
+        P('M150 58 C236 58 272 138 270 220 C268 314 222 360 150 360 C78 360 32 314 30 220 C28 138 64 58 150 58Z', '#e03131') +
+        P('M92 84 C58 112 44 160 46 214 C60 170 74 124 110 92Z', '#ff6b5e', ' opacity=".8"') +
+        P('M150 108 C208 108 230 144 226 188 C222 230 192 246 150 246 C108 246 78 230 74 188 C70 144 92 108 150 108Z', '#ffe9d2') +
+        both(P('M88 164 C96 130 130 126 144 154 C126 148 106 152 88 164Z', '#2a1f14') + C(118, 186, 21, '#fff', ' stroke="#2a1f14" stroke-width="3.5"') + C(120, 186, 10, '#2a1f14') + C(116, 182, 3.2, '#fff') +
+          P('M147 218 C128 208 104 212 92 234 C112 226 132 230 147 224Z', '#2a1f14') + L('M50 262 q14 34 46 50 M62 246 q10 22 30 36', '#ffd43b', 6)) +
+        L('M141 206 q9 8 18 0', '#c26a4a', 4.5) + L('M138 233 q12 7 24 0', '#c92a2a', 5.5) + T(150, 330, 70, '#ffd43b', '福');
+    }],
+    ['suika', 'すいか', function () {
+      const seed = [[92, 128], [130, 122], [170, 122], [208, 128], [110, 160], [150, 156], [190, 160], [130, 192], [170, 192]];
+      return bg('#bfeaff', '#fff8df') +
+        G('translate(252 40) scale(.72)', C(0, 0, 26, '#fff', ' opacity=".85" stroke="#74c0fc" stroke-width="3"') + P('M-26 4 a26 26 0 0 0 52 0Z', '#74c0fc', ' opacity=".45"') + C(-8, -4, 5, '#ff6b6b') + C(8, 2, 5, '#ff6b6b') + L('M0 26 V52', '#5c7c99', 2.5) + R(-10, 52, 20, 40, '#ffd8a8', 3)) +
+        E(150, 350, 150, 34, '#fff') + E(150, 346, 128, 24, '#e6eef5') +
+        P('M22 96 A128 128 0 0 0 278 96 Z', '#2b8a3e', ' transform="translate(0 40)"') + P('M33 96 A117 117 0 0 0 267 96 Z', '#e9f8cf', ' transform="translate(0 40)"') + P('M43 96 A107 107 0 0 0 257 96 Z', '#f03e3e', ' transform="translate(0 40)"') +
+        P('M43 96 A107 107 0 0 0 60 153 A140 140 0 0 1 60 96Z', '#ff6b6b', ' transform="translate(0 40)" opacity=".8"') +
+        seed.map(function (p) { return E(p[0], p[1] + 32, 5, 9, '#2a1208', (150 - p[0]) * 0.25); }).join('') +
+        G('translate(82 318)', C(0, 0, 40, '#37a04a') + L('M-20 -34 q-10 34 0 68 M2 -40 q-8 40 0 80 M22 -33 q6 33 -1 66', '#1f6b30', 7)) +
+        G('translate(226 326)', C(0, 0, 32, '#37a04a') + L('M-16 -27 q-8 27 0 54 M2 -32 q-6 32 0 64 M18 -26 q5 26 0 52', '#1f6b30', 6));
+    }],
+    ['yuki', 'ゆきだるま', function () {
+      const flakes = [[30, 50, 5], [78, 96, 4], [44, 160, 5], [120, 40, 4], [262, 150, 5], [276, 230, 4], [232, 40, 4], [24, 250, 4], [186, 28, 3], [96, 20, 3], [282, 88, 3]];
+      const fir = P('M0 -70 L34 -20 H16 L44 20 H-44 L-16 -20 H-34Z', '#2f6b57') + R(-7, 20, 14, 16, '#6b4a2e') + P('M0 -70 L16 -46 Q0 -38 -16 -46Z', '#fff');
+      return bg('#24408e', '#7ea6e0') + P('M238 44 A32 32 0 1 0 268 92 A27 27 0 0 1 238 44Z', '#fff3bf') +
+        flakes.map(function (p) { return C(p[0], p[1], p[2], '#fff', ' opacity=".9"'); }).join('') +
+        G('translate(38 296)', fir) + G('translate(264 306) scale(.8)', fir) + E(150, 392, 260, 74, '#f4f9ff') +
+        L('M78 236 L36 196 M50 210 L34 216 M222 236 L262 200 M250 211 L268 216', '#6b4a2e', 8) +
+        C(150, 286, 78, '#fff', ' stroke="#d6e4f5" stroke-width="3"') + C(150, 172, 58, '#fff', ' stroke="#d6e4f5" stroke-width="3"') +
+        P('M108 126 L116 74 H184 L192 126Z', '#1c7ed6') + E(150, 74, 34, 9, '#4dabf7') + E(150, 127, 54, 11, '#1864ab') +
+        C(130, 164, 7, '#2a1f14') + C(170, 164, 7, '#2a1f14') + P('M148 174 L190 186 L148 190Z', '#ff922b') + L('M126 198 q22 20 46 0', '#2a1f14', 5) + C(112, 184, 8, '#ffc9c9') + C(188, 186, 0, '#ffc9c9') +
+        P('M96 214 Q150 246 204 214 L206 234 Q150 264 94 234Z', '#e03131') + P('M172 240 L204 236 L212 300 L182 302Z', '#c92a2a') + L('M186 290 l2 12 M198 288 l2 12', '#ff8787', 4) +
+        C(150, 280, 6, '#495057') + C(150, 306, 6, '#495057') + C(150, 332, 6, '#495057');
+    }],
+    ['tsukimi', 'おつきみ うさぎ', function () {
+      const reed = L('M0 0 C-6 -60 -4 -110 14 -160', '#c9b26b', 4) + each(7, function (i) { return L('M' + (12 - i * 2) + ' ' + (-156 + i * 12) + ' q18 -4 26 12', '#f3e6b8', 4); });
+      const ball = function (x, y) { return C(x, y, 15, '#fff', ' stroke="#e0d6c8" stroke-width="2"'); };
+      return bg('#16214f', '#4a5aa0') + [[34, 50], [80, 28], [262, 40], [276, 130], [22, 150], [250, 220], [40, 220]].map(function (p) { return P('M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2Z', '#fff3bf', ' transform="translate(' + p[0] + ' ' + p[1] + ')"'); }).join('') +
+        C(150, 158, 112, '#ffe88a', ' opacity=".25"') + C(150, 158, 96, '#ffe066') + C(112, 122, 13, '#fcc419', ' opacity=".5"') + C(196, 190, 17, '#fcc419', ' opacity=".5"') + C(190, 104, 9, '#fcc419', ' opacity=".5"') +
+        E(150, 420, 280, 84, '#2f3d72') +
+        G('translate(30 372)', reed) + G('translate(56 384) scale(.8)', reed) +
+        E(118, 306, 52, 48, '#fff') + C(70, 320, 14, '#fff') + E(128, 176, 13, 44, '#fff', -8) + E(158, 178, 13, 44, '#fff', 10) + E(128, 180, 6, 32, '#ffb3c1', -8) + E(158, 182, 6, 32, '#ffb3c1', 10) +
+        E(142, 246, 42, 36, '#fff') + C(156, 240, 6, '#c2255c') + C(158, 238, 2, '#fff') + E(178, 250, 5, 4, '#ff8fa3') + C(150, 256, 7, '#ffd0d8') + L('M176 256 q-6 8 -13 3', '#8a6d6d', 3) + E(150, 336, 24, 12, '#fff', -8, ' stroke="#e6e6f0" stroke-width="2"') + E(92, 350, 34, 13, '#fff', 0, ' stroke="#e6e6f0" stroke-width="2"') +
+        P('M196 336 h84 l-8 14 h-68Z', '#e8b878') + P('M212 350 h52 v34 h-52Z', '#d9a05c') + C(238, 367, 7, '#a9743a') +
+        ball(210, 322) + ball(238, 322) + ball(266, 322) + ball(224, 298) + ball(252, 298) + ball(238, 274);
+    }],
+    ['koi', 'こいのぼり', function () {
+      const koi = function (y, a, b, s) {
+        return G('translate(64 ' + y + ') scale(' + s + ')',
+          P('M0 -28 C30 -36 120 -34 168 -20 L206 -34 L196 0 L206 34 L168 20 C120 34 30 36 0 28 Q-10 0 0 -28Z', a) +
+          each(4, function (i) { return L('M' + (74 + i * 24) + ' -22 q14 22 0 44', b, 5); }) + L('M62 -30 q14 30 0 60', '#fff', 6) +
+          P('M176 -17 L200 -27 L193 0 L200 27 L176 17 Q182 0 176 -17Z', b) +
+          C(30, -6, 14, '#fff') + C(30, -6, 7.5, '#2a1f14') + E(0, 0, 6, 27, '#fff', 0, ' opacity=".9"'));
+      };
+      return bg('#58b7f0', '#e8f8ff') + E(230, 62, 48, 14, '#fff') + E(206, 52, 28, 16, '#fff') + E(250, 328, 44, 12, '#fff') + E(226, 320, 26, 14, '#fff') +
+        P('M-40 400 L60 330 L130 384 L210 336 L340 410 V440 H-40Z', '#7cc063') + P('M-40 440 V392 Q120 362 340 404 V440Z', '#5fa14f') +
+        R(44, 44, 9, 380, '#c98b4a', 4) + C(48.5, 40, 12, '#ffd43b') + each(8, function (i) { return P('M0 -30 L6 -14 H-6Z', i % 2 ? '#ff6b6b' : '#ffd43b', ' transform="translate(48.5 40) rotate(' + i * 45 + ')"'); }) +
+        koi(110, '#343a40', '#868e96', 1.08) + koi(196, '#e03131', '#ff8787', 0.98) + koi(276, '#1c7ed6', '#74c0fc', 0.86);
+    }],
+    ['chou', 'ちょうちょ', function () {
+      const f = function (x, y, c, s) {
+        return G('translate(' + x + ' ' + y + ') scale(' + s + ')', L('M0 0 V70', '#4c9a3a', 6) + each(6, function (i) { return E(0, -15, 9, 15, c, 0, ' transform="rotate(' + i * 60 + ')"'); }) + C(0, 0, 9, '#ffd43b'));
+      };
+      return bg('#fff7d6', '#d9f5d0') + E(150, 416, 260, 70, '#8fd07a') + f(40, 330, '#ff8fab', 1) + f(262, 322, '#b197fc', 1.1) + f(92, 358, '#fff', 0.8) + f(214, 362, '#ff8fab', 0.8) + f(150, 372, '#b197fc', 0.6) +
+        G('rotate(-6 150 190)',
+          both(P('M148 176 C120 96 40 66 28 108 C18 146 62 196 148 196Z', '#ff922b', ' stroke="#3b2a1a" stroke-width="5"') + P('M148 198 C92 196 50 222 58 262 C68 300 132 276 148 206Z', '#ffc078', ' stroke="#3b2a1a" stroke-width="5"') +
+            C(64, 122, 15, '#fff3bf') + C(96, 146, 10, '#fff3bf') + C(88, 250, 12, '#ff6b6b') + C(114, 226, 7, '#fff')) +
+          L('M146 146 C136 112 122 100 108 96 M154 146 C164 112 178 100 192 96', '#3b2a1a', 4.5) + C(107, 95, 5.5, '#3b2a1a') + C(193, 95, 5.5, '#3b2a1a') + E(150, 206, 9, 58, '#3b2a1a') + C(150, 146, 12, '#3b2a1a'));
+    }],
+    ['fukuro', 'ふくろう', function () {
+      const leaf = P('M0 0 C14 -20 40 -20 54 0 C40 20 14 20 0 0Z', '#6fae5a') + L('M6 0 H46', '#4c8a3e', 3);
+      return bg('#ffe9b8', '#ffd08a') + C(236, 74, 40, '#fff8df', ' opacity=".9"') +
+        R(-60, 322, 420, 24, '#8a5a33', 12) + G('translate(222 318) rotate(-32)', leaf) + G('translate(20 336) rotate(34)', leaf) + G('translate(262 344) rotate(28) scale(.8)', leaf) +
+        P('M150 84 C226 84 246 150 242 222 C238 296 206 334 150 334 C94 334 62 296 58 222 C54 150 74 84 150 84Z', '#9c6b3f') + both(P('M76 128 C62 104 66 78 74 66 C96 72 120 84 132 98Z', '#9c6b3f')) +
+        P('M150 196 C190 196 204 228 200 262 C196 302 178 322 150 322 C122 322 104 302 100 262 C96 228 110 196 150 196Z', '#ffe8c9') +
+        each(3, function (r) { return each(4 - (r === 2 ? 1 : 0), function (i) { return L('M' + (112 + i * 20 + (r === 2 ? 10 : 0)) + ' ' + (236 + r * 24) + ' q8 10 16 0', '#c68a52', 4.5); }); }) +
+        both(P('M62 196 C40 236 48 290 86 312 C96 270 92 226 78 190Z', '#7d5230') + C(112, 160, 38, '#fff3dc') + C(114, 160, 25, '#ffc93c') + C(116, 160, 15, '#2a1f14') + C(110, 153, 5.5, '#fff') + L('M116 334 v10 M128 336 v10 M104 334 v8', '#f08c00', 8)) +
+        P('M138 176 Q150 166 162 176 L150 202Z', '#f08c00');
+    }],
+  ];
+
+  function picture(p) {
+    return '<svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + p[2]() + '</svg>';
+  }
+
+  /** まだ見ていない絵から先に出す */
+  function choosePics(n) {
+    const seen = Game.store.get('pittari', {}).pics || [];
+    const fresh = PICS.filter(function (p) { return seen.indexOf(p[0]) < 0; });
+    const old = PICS.filter(function (p) { return seen.indexOf(p[0]) >= 0; });
+    return U.shuffle(fresh).concat(U.shuffle(old)).slice(0, n);
+  }
+
+  function foundPic(p) {
+    const box = Game.store.get('pittari', {});
+    box.pics = box.pics || [];
+    if (box.pics.indexOf(p[0]) < 0) box.pics.push(p[0]);
+    Game.store.set('pittari', box);
+    return box.pics.length;
+  }
+
+  /* ---------- 画面 ---------- */
+
+  /** さわった瞬間に反応させる（指が少しすべっても おしたことになる） */
+  function press(el, fn) {
+    let touched = false;
+    el.addEventListener('pointerdown', function (e) { e.preventDefault(); touched = true; fn(); });
+    el.addEventListener('click', function () { if (touched) touched = false; else fn(); });
+  }
+
+  Game.simple({
+    id: 'pittari',
+    emoji: '🔟',
+    title: 'ぴったり10',
+    lead: '足して ぴったりの数になるタイルを、えらんで消します。',
+    rules: [
+      '上の式の □ に入るタイルをおす。なんどでも えらびなおせます。',
+      'ぴったりだと消えて、かくれた絵が出てくる。絵は3まい。',
+      'まよったら「ヒント」。時間はかぎりません。',
+    ],
+
+    build: function (stage, api) {
+      const st = api.state;
+      const lv = LV[api.level] || LV.easy;
+      const max = lv.sizes[lv.sizes.length - 1];
+      const pics = choosePics(lv.goals.length);
+      let timers = [];
+      st.board = 0;
+      st.sets = 0;
+      st.hints = 0;
+      st.time = 0;
+
+      stage.innerHTML =
+        '<div class="hud"><b id="bn">1</b> / ' + lv.goals.length + ' まいめの絵　のこり <b id="left"></b> まい</div>' +
+        '<div class="pittari-top"><div class="pittari-eq' + (max > 2 ? ' three' : '') + '" id="eq"></div><div class="pittari-note" id="note" aria-live="polite"></div></div>' +
+        '<div class="pittari-board"><div class="pittari-pic"></div><div class="tile-grid"></div></div>' +
+        '<div class="pittari-foot"><button type="button" class="secondary" id="hint">💡 ヒント</button><button type="button" class="primary" id="next" hidden></button></div>';
+      const $ = function (s) { return stage.querySelector(s); };
+      const top = $('.pittari-top');
+      const board = $('.pittari-board');
+      const grid = $('.tile-grid');
+
+      // とちゅうでやめたら、予約した動きをぜんぶとりけす
+      const root = stage.firstChild;
+      new MutationObserver(function (m, mo) {
+        if (!root.isConnected) { timers.forEach(clearTimeout); mo.disconnect(); }
+      }).observe(document.getElementById('app'), { childList: true });
+      function later(fn, ms) {
+        const id = setTimeout(function () { if (root.isConnected) fn(); }, ms);
+        timers.push(id);
+        return id;
+      }
+
+      let tiles, sel, goal, hintSet, flash;
+
+      function left() { return tiles.filter(function (t) { return !t.gone; }); }
+
+      function note(text, strong) {
+        $('#note').textContent = text;
+        $('#note').className = 'pittari-note' + (strong ? ' strong' : '');
+      }
+
+      function guide() {
+        note((lv.sizes.length > 1 ? '2まいか 3まいで ' : max + 'まい えらんで ') + goal + ' に しよう');
+      }
+
+      /** 上の式をかく。nums は入っている数 */
+      function drawEq(nums, isNew) {
+        const optional = lv.sizes.length > 1;
+        const n = Math.max(max, nums.length);
+        let h = '';
+        for (let i = 0; i < n; i++) {
+          const opt = optional && i === 2 && nums.length < 3;
+          if (i === 2 && nums.done && nums.length === 2) break;
+          h += (i ? '<span class="' + (opt ? 'opt' : '') + '">＋</span>' : '') +
+            '<i class="' + (nums[i] ? 'on' : opt ? 'opt' : '') + '">' + (nums[i] || '') + '</i>';
+        }
+        $('#eq').innerHTML = h + '<span>＝</span><b class="' + (isNew ? 'new' : '') + '">' + goal + '</b>';
+      }
+
+      function show() { drawEq(sel.map(function (t) { return t.v; })); }
+
+      /** ぴったり・おしい の表示を おわりにして、つぎをえらべるようにする */
+      function settle() {
+        if (!flash) return;
+        clearTimeout(flash.timer);
+        const f = flash;
+        flash = null;
+        f.end();
+      }
+
+      function clearHint() {
+        hintSet = null;
+        tiles.forEach(function (t) { t.el.classList.remove('hint'); });
+      }
+
+      function unselect() {
+        sel.forEach(function (t) { t.el.classList.remove('on', 'shake'); });
+        sel = [];
+      }
+
+      function startBoard() {
+        board.classList.remove('clear');
+        $('#bn').textContent = st.board + 1;
+        $('.pittari-pic').innerHTML = picture(pics[st.board]);
+        $('#next').hidden = true;
+        $('#next').disabled = false;
+        $('#hint').hidden = false;
+        grid.innerHTML = '';
+        sel = [];
+        hintSet = null;
+        flash = null;
+        tiles = deal(api.level, lv.goals[st.board]).map(function (v) {
+          const el = document.createElement('button');
+          el.type = 'button';
+          el.className = 'tile pittari-tile';
+          el.textContent = v;
+          const t = { v: v, el: el, gone: false };
+          press(el, function () { choose(t); });
+          grid.appendChild(el);
+          return t;
+        });
+        $('#left').textContent = TILES;
+        goal = lv.goals[st.board] || nextGoal(tiles.map(function (t) { return t.v; }), 0);
+        top.classList.remove('good');
+        drawEq([], true);
+        guide();
+        api.sound.pop();
+        st.from = Date.now();
+      }
+
+      function choose(t) {
+        if (t.gone || Date.now() - (t.at || 0) < 350) return; // つづけて2回おしたぶんは 数えない
+        t.at = Date.now();
+        settle();
+        clearHint();
+        const at = sel.indexOf(t);
+        if (at >= 0) { // もういちど おしたら、とりけし
+          sel.splice(at, 1);
+          t.el.classList.remove('on');
+          api.sound.tick();
+          show();
+          guide();
+          return;
+        }
+        sel.push(t);
+        t.el.classList.add('on');
+        show();
+        const s = sum(sel.map(function (x) { return x.v; }));
+        if (s === goal && lv.sizes.indexOf(sel.length) >= 0) matched();
+        else if (s >= goal || sel.length === max) missed(s);
+        else {
+          api.sound.pop();
+          guide();
+        }
+      }
+
+      function matched() {
+        const got = sel;
+        const nums = got.map(function (t) { return t.v; });
+        nums.done = true;
+        got.forEach(function (t) {
+          t.gone = true;
+          t.el.classList.remove('on');
+          t.el.classList.add('bye');
+          later(function () { t.el.classList.add('gone'); }, 430);
+        });
+        sel = [];
+        st.sets++;
+        api.sound.ok();
+        drawEq(nums);
+        top.classList.add('good');
+        note('ぴったり！');
+        const rest = left();
+        $('#left').textContent = rest.length;
+        api.progress((st.board * TILES + TILES - rest.length) / (lv.goals.length * TILES));
+        if (!rest.length) {
+          st.time += (Date.now() - st.from) / 1000;
+          $('#hint').hidden = true;
+          later(cleared, 700);
+          return;
+        }
+        const changes = !lv.goals[st.board];
+        flash = {
+          end: function () {
+            top.classList.remove('good');
+            if (changes) goal = nextGoal(rest.map(function (t) { return t.v; }), goal);
+            drawEq([], changes);
+            guide();
+          },
+        };
+        flash.timer = later(settle, 900);
+      }
+
+      function missed(s) {
+        const d = goal - s;
+        sel.forEach(function (t) { void t.el.offsetWidth; t.el.classList.add('shake'); });
+        api.sound.ng();
+        note(sel.map(function (t) { return t.v; }).join('＋') + ' は ' + s + '。' +
+          (d > 0 ? 'あと ' + d + ' たりない' : d < 0 ? (-d) + ' おおい' : '3まいで つくってね'), true);
+        flash = { end: function () { unselect(); show(); guide(); } };
+        flash.timer = later(settle, 1800);
+      }
+
+      function hint() {
+        settle();
+        const rest = left();
+        if (hintSet) { // もういちど おしたら、のこりの1まいも光らせる
+          hintSet.forEach(function (t) { t.el.classList.add('hint'); });
+          note('光っているタイルを おしてみてね', true);
+          return;
+        }
+        let gs = groups(rest.map(function (t) { return t.v; }), lv.sizes, goal).map(function (g) { return g.map(function (i) { return rest[i]; }); });
+        const using = gs.filter(function (g) { return sel.every(function (t) { return g.indexOf(t) >= 0; }); });
+        if (using.length) gs = using; // いま えらんでいるタイルを いかす
+        else { unselect(); show(); }
+        const g = U.pick(gs);
+        const keep = g.filter(function (t) { return sel.indexOf(t) >= 0; });
+        const rest2 = g.filter(function (t) { return sel.indexOf(t) < 0; });
+        st.hints++;
+        hintSet = g;
+        const shown = rest2.length > 1 ? rest2.slice(0, rest2.length - 1) : rest2;
+        shown.forEach(function (t) { t.el.classList.add('hint'); });
+        const known = keep.concat(shown);
+        note(known.length === g.length ? '光っているタイルを おしてみてね' :
+          known.map(function (t) { return t.v; }).join(' と ') + ' と、あと1まいは なに？', true);
+        api.sound.tick();
+      }
+
+      function cleared() {
+        const n = foundPic(pics[st.board]);
+        st.found = n;
+        board.classList.add('clear');
+        api.sound.fanfare();
+        top.classList.add('good');
+        $('#eq').innerHTML = '<span>🎉 ぜんぶ きえた！</span>';
+        note('「' + pics[st.board][1] + '」の絵でした');
+        $('#next').textContent = st.board + 1 < lv.goals.length ? 'つぎの絵へ ›' : 'けっかを見る ›';
+        $('#next').hidden = false;
+      }
+
+      $('#hint').addEventListener('click', hint);
+      $('#next').addEventListener('click', function () {
+        this.disabled = true;
+        later(function () { // 2回つづけておしても、「ヒント」を おしてしまわないように
+          st.board++;
+          if (st.board < lv.goals.length) startBoard();
+          else api.finish();
+        }, 300);
+      });
+      startBoard();
+    },
+
+    result: function (api) {
+      const st = api.state;
+      const t = Math.round(st.time);
+      return {
+        // 自分の力でできた割合。ヒントを使うほど少しずつさがる（時間は関係ない）
+        rate: st.sets ? 1 - st.hints / st.sets : 0,
+        // 早いほど良い。ヒント1回につき10秒ぶん不利にして比べる。
+        record: { score: t + st.hints * 10, text: U.time(t) + (st.hints ? '（ヒント ' + st.hints + ' 回）' : ''), low: true },
+        rows: [
+          ['かかった時間', U.time(t)],
+          ['ヒント', st.hints ? st.hints + ' 回' : 'つかわなかった！'],
+          ['見つけた絵', st.found + ' / ' + PICS.length + ' まい'],
+        ],
+      };
+    },
+  });
+})();
+</script>
+</body>
+</html>

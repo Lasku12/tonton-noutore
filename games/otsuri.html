@@ -8,6 +8,102 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../css/style.css">
+<style>
+  /* お店のレジふうの見た目（このあそび専用） */
+  .reg {
+    flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 6px;
+    background: #fff; border: 2px solid var(--line); border-radius: 22px; padding: 10px 12px; margin-top: 4px; overflow: hidden;
+  }
+  .goods { display: flex; justify-content: center; align-items: center; gap: 12px; }
+  .goods .plus { font-size: 30px; font-weight: 800; color: var(--muted); }
+  .good { display: flex; flex-direction: column; align-items: center; line-height: 1.25; }
+  .good i { font-style: normal; font-size: 66px; line-height: 1.1; }
+  .good span { font-size: 20px; font-weight: 700; white-space: nowrap; }
+  .price { background: #fff3bf; border: 2px solid #f0c84b; border-radius: 10px; color: #b02020; font-size: 30px; font-weight: 800; line-height: 1.3; padding: 0 14px; white-space: nowrap; }
+  .goods.two .good i { font-size: 50px; }
+  .goods.two .price { font-size: 25px; padding: 0 10px; }
+
+  /* レジのトレー */
+  .tray { width: 100%; background: #2f5d62; border-radius: 16px; padding: 6px 10px 10px; color: #fff; text-align: center; }
+  .tray-label { font-size: 18px; font-weight: 700; line-height: 1.5; }
+  .tray-label b { font-size: 26px; font-weight: 800; }
+  .money { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; min-height: 48px; }
+
+  .coin, .bill { font-style: normal; font-weight: 800; line-height: 1; display: grid; place-items: center; flex: none; }
+  .coin {
+    width: var(--d, 46px); height: var(--d, 46px); border-radius: 50%; font-size: calc(var(--d, 46px) * 0.42); color: #33280f;
+    border: 2px solid rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6), 0 2px 0 rgba(0, 0, 0, 0.28);
+  }
+  .c500 { background: radial-gradient(circle at 35% 28%, #fff4c4, #dbb23c); }
+  .c100 { background: radial-gradient(circle at 35% 28%, #ffffff, #b4bdc6); }
+  .c10 { background: radial-gradient(circle at 35% 28%, #f7c49b, #c37a48); color: #3b1b06; }
+  .c1 { background: radial-gradient(circle at 35% 28%, #ffffff, #dde2e6); }
+  /* 5円と50円は あな があるので、まん中をわっかにして見分けやすくする */
+  .c50 { background: radial-gradient(circle, #ffffff 0 44%, #97a3ae 46% 50%, #cfd6dc 52%); }
+  .c5 { background: radial-gradient(circle, #fff9e0 0 42%, #a87a17 44% 48%, #e2b53f 50%); }
+  .c5, .c50, .c1, .c10 { scale: 0.94; }
+  .bill { width: 98px; height: 48px; border-radius: 6px; font-size: 21px; border: 2px solid rgba(0, 0, 0, 0.28); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.5), 0 2px 0 rgba(0, 0, 0, 0.28); }
+  .b1000 { background: linear-gradient(90deg, #a9cde6, #eef6fb 50%, #a9cde6); color: #174a6b; }
+  .b5000 { background: linear-gradient(90deg, #ceb4e2, #f5eefa 50%, #ceb4e2); color: #552a75; }
+  .b10000 { background: linear-gradient(90deg, #dcc48c, #fbf3de 50%, #dcc48c); color: #634309; }
+  .money.many { gap: 4px; }
+  .money.many .coin { --d: 36px; }
+  .money.many .bill { width: 72px; height: 36px; font-size: 16px; }
+  .money.drop > * { animation: coin-drop 0.32s ease-out both; animation-delay: calc(var(--i) * 45ms); }
+  @keyframes coin-drop { 0% { opacity: 0; transform: translateY(-22px); } 70% { opacity: 1; transform: translateY(3px); } 100% { opacity: 1; transform: none; } }
+
+  .ask { font-size: 25px; font-weight: 800; line-height: 1.4; text-align: center; }
+  .ask.yes { color: var(--ok); font-size: 30px; animation: record-pop 0.4s ease-out; }
+  .ask small { display: block; font-size: 18px; font-weight: 700; color: var(--muted); }
+  .how { font-size: 19px; font-weight: 700; line-height: 1.5; text-align: center; }
+  .how em { font-style: normal; color: var(--a-dark); background: var(--a-soft); border-radius: 8px; padding: 0 6px; white-space: nowrap; }
+  .how span { white-space: nowrap; }
+  .nextbtn { padding: 10px; font-size: 22px; flex: none; }
+  /* 説明を出すときは、品物を1行にちぢめて場所をあける */
+  .brief { font-size: 21px; font-weight: 800; line-height: 1.3; text-align: center; white-space: nowrap; }
+  .brief i { font-style: normal; font-size: 30px; vertical-align: -3px; }
+  .choices4.yen button { font-variant-numeric: tabular-nums; }
+
+  /* ぴったり はらう */
+  .reg.paying { justify-content: flex-start; gap: 8px; }
+  .payhead { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 20px; font-weight: 700; }
+  .payhead i { font-style: normal; font-size: 46px; line-height: 1; }
+  .paytext { font-size: 20px; font-weight: 700; line-height: 1.4; text-align: center; }
+  .reg.paying .tray { flex: 1; min-height: 96px; display: flex; flex-direction: column; }
+  .reg.paying .money { flex: 1; align-content: center; }
+  .reg.paying .money:not(.many) .coin { --d: 54px; }
+  .money button { border: none; background: none; padding: 0; margin: 0; }
+  .tray-empty { color: #cfe3e5; font-size: 18px; }
+  .purse { flex: none; display: grid; gap: 8px; margin-top: 10px; }
+  .purse button {
+    min-height: 84px; background: #fff; border: 3px solid var(--b); border-radius: 18px; box-shadow: 0 4px 0 var(--b); margin-bottom: 4px;
+    display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 22px; font-weight: 800; color: var(--b-dark); padding: 4px; touch-action: manipulation;
+  }
+  .purse .coin { --d: 54px; }
+  .purse button:disabled { opacity: 0.35; box-shadow: none; }
+  .payrow { flex: none; display: flex; gap: 10px; margin-top: 8px; }
+  .payrow .secondary { flex: 1; font-size: 19px; padding: 10px 4px; }
+  .payrow .primary { flex: 1.7; padding: 12px 4px; margin-bottom: 6px; }
+  .payrow button:disabled { opacity: 0.4; }
+
+  @media (max-height: 700px) {
+    .good i { font-size: 46px; }
+    .goods.two .good i { font-size: 38px; }
+    .price { font-size: 26px; }
+    .ask { font-size: 22px; }
+    .purse button { min-height: 66px; }
+    .purse .coin { --d: 46px; }
+    .payhead i { font-size: 34px; }
+    .nextbtn { padding: 7px; }
+    .reg { padding: 8px 10px; }
+    .reg.told .coin { --d: 36px; }
+    .reg.told .bill { width: 72px; height: 36px; font-size: 16px; }
+    .reg.told .money { min-height: 38px; gap: 4px; }
+    .reg.paying .money:not(.many) .coin { --d: 46px; }
+    .brief { font-size: 19px; }
+    .brief i { font-size: 24px; }
+  }
+</style>
 </head>
 <body class="game">
 <div id="app"></div>
@@ -16,70 +112,431 @@
 <script src="../js/quiz.js"></script>
 <script src="../js/pwa.js"></script>
 <script>
-/* おつりはいくら：買いものの おつり を、4つの中からえらぶ。 */
+/*
+ * おつりはいくら：レジでのお金のやりとり。10問。
+ *   change … 品物を1つか2つ買って、おつりを4つの中からえらぶ
+ *   smart  … はんぱの小銭もいっしょに出す（おつりがすっきりした数になる）
+ *   pay    … さいふの小銭をおして、ちょうどの金がくを出す
+ * どの種類が何問めに出るかは、むずかしさごとに決めてある（最高記録どうしをくらべられるように）。
+ */
 (function () {
   'use strict';
   const U = Util;
 
-  const ITEMS = [
-    ['🍎', 'りんご'], ['🍞', 'パン'], ['🥛', 'ぎゅうにゅう'], ['🐟', 'さかな'], ['🥬', 'やさい'], ['🍙', 'おにぎり'],
-    ['☕', 'コーヒー'], ['📰', 'しんぶん'], ['🌷', 'おはな'], ['🍰', 'ケーキ'], ['🧴', 'せんざい'], ['🥚', 'たまご'],
-  ];
+  /* ---------- 品物（絵・なまえ・ねだんの下と上）。ねだんは本当にありそうな数にする ---------- */
+  const SHOP = {
+    e100: { pay: 100, step: 10, items: [['🍬', 'あめ', 20, 60], ['🍫', 'チョコ', 30, 80], ['🍪', 'クッキー', 40, 90], ['✏️', 'えんぴつ', 40, 90], ['🎈', 'ふうせん', 20, 70], ['🍡', 'おだんご', 60, 90]] },
+    e500: { pay: 500, step: 50, items: [['🍞', 'パン', 150, 250], ['🍦', 'アイス', 150, 300], ['☕', 'コーヒー', 250, 450], ['🍌', 'バナナ', 150, 300], ['🥛', 'ぎゅうにゅう', 200, 300], ['🍰', 'ケーキ', 300, 450], ['📰', 'しんぶん', 150, 200], ['🍎', 'りんご', 150, 250]] },
+    e1000: { pay: 1000, step: 100, items: [['🍱', 'おべんとう', 400, 800], ['🍜', 'ラーメン', 600, 900], ['🌷', 'おはな', 300, 800], ['📖', 'ほん', 500, 900], ['🍓', 'いちご', 400, 700], ['🍛', 'カレー', 600, 900], ['🧴', 'せんざい', 300, 500]] },
+    n1: { pay: 1000, step: 10, items: [['🍱', 'おべんとう', 430, 790], ['🍜', 'ラーメン', 620, 940], ['🌷', 'おはな', 320, 780], ['📖', 'ほん', 520, 890], ['🍓', 'いちご', 380, 690], ['🍛', 'カレー', 560, 880], ['🧴', 'せんざい', 240, 480], ['🥚', 'たまご', 210, 330], ['🐟', 'さかな', 260, 640], ['🍰', 'ケーキ', 320, 490]] },
+    n2: { pay: 1000, step: 10, two: true, items: [['🍞', 'パン', 120, 260], ['🥛', 'ぎゅうにゅう', 190, 280], ['🍙', 'おにぎり', 110, 180], ['🍵', 'おちゃ', 100, 160], ['🥬', 'やさい', 130, 290], ['🍎', 'りんご', 110, 240], ['🍦', 'アイス', 130, 280], ['🍌', 'バナナ', 140, 260]] },
+    h1: { step: 1, items: [['🥩', 'おにく', 480, 1980], ['🍈', 'メロン', 980, 2980], ['👕', 'シャツ', 1280, 3980], ['👟', 'くつ', 2980, 7980], ['🎂', 'ケーキ', 2300, 4600], ['🍣', 'おすし', 880, 2980], ['☂️', 'かさ', 780, 2980], ['👜', 'かばん', 3980, 8900], ['🚕', 'タクシー', 780, 3400]] },
+    h2: { step: 1, two: true, items: [['🥚', 'たまご', 198, 338], ['🥛', 'ぎゅうにゅう', 188, 288], ['🐟', 'さかな', 258, 698], ['🥬', 'やさい', 118, 298], ['🍞', 'パン', 118, 268], ['🧴', 'せんざい', 248, 498], ['🍓', 'いちご', 398, 698]] },
+    nsmart: { step: 10, items: [['🍱', 'おべんとう', 430, 780], ['🍛', 'カレー', 560, 880], ['🐟', 'さかな', 260, 640], ['🧴', 'せんざい', 240, 480], ['🍰', 'ケーキ', 320, 490]] },
+    hsmart: { step: 1, items: [['🍱', 'おべんとう', 512, 798], ['🍜', 'ラーメン', 612, 948], ['📖', 'ほん', 528, 979], ['🍓', 'いちご', 512, 698], ['🥩', 'おにく', 531, 987]] },
+    epay: { step: 10, coins: [100, 50, 10], items: [['🍞', 'パン', 110, 260], ['🍙', 'おにぎり', 110, 180], ['🍵', 'おちゃ', 90, 160], ['🍦', 'アイス', 120, 280], ['🍎', 'りんご', 80, 240]] },
+    npay: { step: 10, coins: [500, 100, 50, 10], items: [['🍱', 'おべんとう', 430, 880], ['🥚', 'たまご', 210, 330], ['🌷', 'おはな', 320, 780], ['🐟', 'さかな', 260, 640], ['☕', 'コーヒー', 280, 480]] },
+    hpay: { step: 1, coins: [500, 100, 50, 10, 5, 1], items: [['🥩', 'おにく', 478, 987], ['🥛', 'ぎゅうにゅう', 188, 298], ['🍓', 'いちご', 398, 698], ['🧴', 'せんざい', 248, 498], ['🍜', 'ラーメン', 612, 948]] },
+  };
+
+  const PLAN = {
+    easy: ['e100', 'e100', 'e500', 'epay', 'e500', 'e1000', 'epay', 'e500', 'e1000', 'epay'],
+    normal: ['n1', 'n1', 'n1', 'npay', 'n1', 'n2', 'npay', 'n2', 'nsmart', 'npay'],
+    hard: ['h1', 'h2', 'h1', 'hpay', 'hsmart', 'h1', 'hpay', 'h2', 'hsmart', 'hpay'],
+  };
+  const TOTAL = 10;
 
   function yen(n) {
     return n.toLocaleString('ja-JP') + '円';
   }
 
-  function make(level) {
-    let pay, price, steps;
-    if (level === 'easy') {
-      // 100円か500円を出す。ねだんは きりのよい数。
-      pay = U.pick([100, 500]);
-      price = pay === 100 ? U.rnd(1, 9) * 10 : U.rnd(1, 9) * 50;
-      steps = [10, -10, 20, -20, 30, -30, 50, -50, 100, -100];
-    } else if (level === 'normal') {
-      pay = 1000;
-      price = U.rnd(11, 98) * 10;
-      steps = [10, -10, 100, -100, 50, -50, 110, -110];
-    } else {
-      // 1円の位まである。くり下がりをまちがえやすい答えをまぜる。
-      pay = U.pick([1000, 5000, 10000]);
-      price = U.rnd(Math.round(pay * 0.12), Math.round(pay * 0.97));
-      steps = [1, -1, 10, -10, 100, -100, 1000, -1000, 9, -9, 90, -90];
+  /* ---------- お金 ---------- */
+  const KINDS = [10000, 5000, 1000, 500, 100, 50, 10, 5, 1];
+
+  /** いちばん少ないまいすうで n 円にする。 */
+  function toMoney(n) {
+    const a = [];
+    KINDS.forEach(function (k) { while (n >= k) { a.push(k); n -= k; } });
+    return a;
+  }
+
+  function piece(v, i) {
+    const bill = v >= 1000;
+    return '<i class="' + (bill ? 'bill b' + v : 'coin c' + v) + '" style="--i:' + (i || 0) + '">' + (v === 10000 ? '1万円' : bill ? yen(v) : v) + '</i>';
+  }
+
+  function moneyHtml(list, drop) {
+    return '<div class="money' + (list.length > 9 || list.filter(function (v) { return v >= 1000; }).length > 3 ? ' many' : '') + (drop ? ' drop' : '') + '">' + list.map(piece).join('') + '</div>';
+  }
+
+  /* ---------- 問題を作る（画面とは切りはなしてある） ---------- */
+
+  /**
+   * 4つの答え。2つのけたを「合っている／ずれている」で組み合わせるので、
+   * どれを答えと見ても ほかの3つとのちがい方がおなじになり、ならび方からは見ぬけない。
+   */
+  function four(ans, pairs, max) {
+    const list = U.shuffle(pairs.slice());
+    for (let i = 0; i < list.length; i++) {
+      const signs = U.shuffle([[1, 1], [1, -1], [-1, 1], [-1, -1]]);
+      for (let k = 0; k < 4; k++) {
+        const a = list[i][0] * signs[k][0];
+        const b = list[i][1] * signs[k][1];
+        const v = [ans, ans + a, ans + b, ans + a + b];
+        if (v.every(function (x) { return x > 0 && x < max; })) return v.sort(function (x, y) { return x - y; });
+      }
     }
-    const ans = pay - price;
-    const wrong = [];
-    U.shuffle(steps).forEach(function (s) {
-      const v = ans + s;
-      if (v > 0 && v < pay && wrong.indexOf(v) < 0 && wrong.length < 3) wrong.push(v);
+    return null;
+  }
+
+  function priceOf(it, step) {
+    return U.rnd(Math.ceil(it[2] / step), Math.floor(it[3] / step)) * step;
+  }
+
+  /** ふだんの買いものらしい出し方：足りるだけの お札 */
+  function payFor(total) {
+    if (total < 1000) return [1000];
+    if (total < 3000 && U.rnd(0, 1)) { const a = []; while (a.length * 1000 <= total) a.push(1000); return a; }
+    return total < 5000 ? [5000] : [10000];
+  }
+
+  function sum(a) {
+    return a.reduce(function (x, y) { return x + y; }, 0);
+  }
+
+  function makeChange(kind, items) {
+    const s = SHOP[kind];
+    const goods = items.map(function (it) { return { e: it[0], n: it[1], p: priceOf(it, s.step) }; });
+    const total = goods.reduce(function (x, g) { return x + g.p; }, 0);
+    let money, pairs;
+    if (kind === 'nsmart' || kind === 'hsmart') {
+      // はんぱの小銭もいっしょに出す。むずかしい は、おつりが 500円玉1まいになる出し方もまぜる
+      const odd = kind === 'hsmart' && total > 500 && U.rnd(0, 1) ? total - 500 : total % 100;
+      if (!odd) return makeChange(kind, items);
+      money = [1000].concat(toMoney(odd));
+      pairs = [[100, 200]];
+    } else {
+      money = s.pay ? [s.pay] : payFor(total);
+      pairs = s.step === 1 ? (sum(money) >= 5000 ? [[1000, 100], [100, 10], [100, 1], [1000, 10]] : [[100, 10], [100, 1], [10, 1]])
+        : kind[0] === 'n' ? [[100, 10], [100, 10], [100, 20]]
+        : [[s.step, s.step * 2]];
+    }
+    const pay = sum(money);
+    const ans = pay - total;
+    const choices = ans > 0 ? four(ans, pairs, pay) : null;
+    if (!choices) return makeChange(kind, items);
+    return { type: kind.slice(1) === 'smart' ? 'smart' : 'change', goods: goods, total: total, money: money, pay: pay, ans: ans, choices: choices };
+  }
+
+  function makePay(kind, items) {
+    const s = SHOP[kind];
+    const it = items[0];
+    const price = priceOf(it, s.step);
+    // さきに「ちょうど払える組」を作り、大きい小銭をいくつか くずしてから、よぶんを足す。
+    // （いつも大きい順に出せば終わり、にならないように）
+    const need = {};
+    s.coins.forEach(function (c) { need[c] = 0; });
+    let left = price;
+    s.coins.forEach(function (c) { while (left >= c) { need[c]++; left -= c; } });
+    const maxCoins = kind === 'epay' ? 6 : kind === 'npay' ? 8 : 11;
+    for (let t = 0; t < 6; t++) {
+      const i = U.rnd(0, s.coins.length - 2);
+      const big = s.coins[i], small = s.coins[i + 1];
+      const n = big / small;
+      const now = s.coins.reduce(function (x, c) { return x + need[c]; }, 0);
+      if (need[big] > 0 && now + n - 1 <= maxCoins && need[small] + n <= 9) { need[big]--; need[small] += n; }
+    }
+    const purse = {};
+    s.coins.forEach(function (c) { purse[c] = Math.min(9, need[c] + U.rnd(0, c >= 500 ? 1 : 2)); });
+    return { type: 'pay', goods: [{ e: it[0], n: it[1], p: price }], total: price, ans: price, coins: s.coins, purse: purse, solution: need };
+  }
+
+  /** 1回ぶん（10問）。おなじ品物も、おなじ計算も、2度は出さない。 */
+  function makeSet(level) {
+    const usedItem = {};
+    const usedSum = {};
+    return PLAN[level].map(function (kind) {
+      for (let t = 0; ; t++) {
+        const pool = U.shuffle(SHOP[kind].items.filter(function (it) { return !usedItem[it[1]] || t > 30; }));
+        const items = pool.slice(0, SHOP[kind].two ? 2 : 1);
+        if (items.length < (SHOP[kind].two ? 2 : 1)) { t = 31; continue; }
+        const q = SHOP[kind].coins ? makePay(kind, items) : makeChange(kind, items);
+        const key = q.type + q.ans + '/' + (q.pay || '');
+        if (usedSum[key] && t < 90) continue;
+        usedSum[key] = 1;
+        items.forEach(function (it) { usedItem[it[1]] = 1; });
+        return q;
+      }
     });
-    const values = U.shuffle([ans].concat(wrong));
-    const item = U.pick(ITEMS);
+  }
+
+  /** おつりを「たし算」で考える道すじ：580 →＋20→ 600 →＋400→ 1,000 */
+  function ladder(from, to) {
+    const num = function (n) { return n.toLocaleString('ja-JP'); };
+    let html = '<span>' + num(from) + '</span>';
+    let v = from;
+    [100, 1000].concat([to]).forEach(function (u) {
+      const next = u === to ? to : Math.min(to, Math.ceil(v / u) * u);
+      if (next > v) { html += ' <em>＋' + num(next - v) + '</em> <span>→ ' + num(next) + '</span>'; v = next; }
+    });
+    return html;
+  }
+
+  function howTo(q) {
+    if (q.type === 'smart') {
+      const odd = q.pay - 1000;
+      return 'さきに <em>' + yen(odd) + '</em> をひくと、のこりは ' + yen(q.total - odd) + '。<br><span>1,000円 － ' + yen(q.total - odd) + ' ＝ <em>' + yen(q.ans) + '</em></span>';
+    }
+    return 'たし算で考えると…<br>' + ladder(q.total, q.pay);
+  }
+
+  /** 品物を1行で：🥚298円 ＋ 🐟723円 ＝ 1,021円 */
+  function brief(q) {
+    return q.goods.map(function (g) { return '<i>' + g.e + '</i>' + yen(g.p); }).join(' ＋ ') + (q.goods.length > 1 ? ' ＝ ' + yen(q.total) : '');
+  }
+
+  /* ---------- 時計：考えている間だけ進む（答え合わせの間や、画面が隠れた間は止まる） ---------- */
+  function stopwatch() {
+    let acc = 0, t0 = 0, held = false;
     return {
-      html:
-        '<div class="q-item">' + item[0] + '</div>' +
-        '<div class="q-line">' + item[1] + '　<b>' + yen(price) + '</b></div>' +
-        '<div class="q-line sub"><b>' + yen(pay) + '</b> はらうと…</div>' +
-        '<div class="q-line sub">おつりは いくら？</div>',
-      choices: values.map(yen),
-      answer: values.indexOf(ans),
-      wrongSay: 'おつりは ' + yen(ans),
+      on: function () { if (!t0) t0 = Date.now(); },
+      off: function () { if (t0) acc += Date.now() - t0; t0 = 0; },
+      hide: function (h) { if (h && t0) { this.off(); held = true; } else if (!h && held) { held = false; this.on(); } },
+      sec: function () { return (acc + (t0 ? Date.now() - t0 : 0)) / 1000; },
     };
   }
 
-  Quiz.run({
+  Game.simple({
     id: 'otsuri',
     emoji: '👛',
     title: 'おつりはいくら',
-    lead: '買いものをしたときの おつり を、4つの中からえらびます。',
+    lead: 'お店で買いもの。おつりが いくらになるか、考えます。',
     rules: [
-      '品物のねだんと、はらうお金が出ます。',
-      'おつりがいくらになるか、下の4つからえらぶ。',
-      '10問あります。時間はかぎりません。',
+      '品物のねだんと、はらうお金が出ます。<b>おつり</b>を下の4つからえらぶ。',
+      'ときどき、さいふの小銭で<b>ちょうど はらう</b>問題も出ます。',
+      'ぜんぶで10問。時間はかぎりません。ゆっくりで大丈夫。',
     ],
-    choiceClass: 'yen',
-    make: make,
+
+    build: function (stage, api) {
+      const st = api.state;
+      const set = makeSet(PLAN[api.level] ? api.level : 'easy');
+      const clock = stopwatch();
+      st.n = 0;
+      st.correct = 0;
+      st.clock = clock;
+      st.set = set; // 確かめ用
+
+      const alive = function () { return document.body.contains(stage); };
+      document.addEventListener('visibilitychange', function vis() {
+        if (!alive()) { document.removeEventListener('visibilitychange', vis); return; }
+        clock.hide(document.hidden);
+      });
+
+      stage.innerHTML =
+        '<div class="hud"><b id="qn">1</b> / ' + TOTAL + ' もんめ　せいかい <b id="ok">0</b></div>' +
+        '<div id="body" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>';
+      const body = stage.querySelector('#body');
+      let openAt = 0;   // これより前のタップは無視する（「はじめる」の2度おしや、前の問題へのタップが当たらないように）
+      let timer = 0;
+      let skip = null;  // 答え合わせ中に画面をさわったら、すぐ次へ
+
+      stage.addEventListener('click', function () {
+        if (skip && Date.now() > openAt) skip();
+      });
+
+      function next() {
+        clearTimeout(timer);
+        skip = null;
+        if (!alive()) return;
+        if (st.n >= TOTAL) { st.time = clock.sec(); api.finish(); return; }
+        const q = set[st.n];
+        st.n++;
+        stage.querySelector('#qn').textContent = st.n;
+        (q.type === 'pay' ? showPay : showChange)(q);
+        openAt = Date.now() + (st.n === 1 ? 450 : 250);
+        clock.on();
+        api.sound.pop();
+      }
+
+      /** 答えたあと。正解なら自動で次へ（さわればすぐ次へ）。まちがいなら「つぎへ」をおすまで待つ。 */
+      function closeQuestion(right, wait) {
+        clock.off();
+        api.progress(st.n / TOTAL);
+        openAt = Date.now() + 350;
+        if (right) {
+          st.correct++;
+          stage.querySelector('#ok').textContent = st.correct;
+          api.sound.ok();
+          skip = next;
+          timer = setTimeout(next, wait);
+        } else {
+          api.sound.ng();
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'primary nextbtn';
+          b.textContent = st.n >= TOTAL ? 'けっかを見る ›' : 'つぎへ ›';
+          b.addEventListener('click', function (e) { e.stopPropagation(); if (Date.now() > openAt) next(); });
+          body.querySelector('.reg').appendChild(b);
+        }
+      }
+
+      function goodsHtml(q) {
+        return '<div class="goods' + (q.goods.length > 1 ? ' two' : '') + '">' + q.goods.map(function (g) {
+          return '<div class="good"><i>' + g.e + '</i><span>' + g.n + '</span><b class="price">' + yen(g.p) + '</b></div>';
+        }).join('<span class="plus">＋</span>') + '</div>';
+      }
+
+      /* ----- おつりを えらぶ ----- */
+      function showChange(q) {
+        body.innerHTML =
+          '<div class="reg">' + goodsHtml(q) +
+          '<div class="tray"><div class="tray-label" id="tl">はらうお金 <b>' + yen(q.pay) + '</b></div><div id="tm">' + moneyHtml(q.money) + '</div></div>' +
+          '<div class="ask" id="ask">おつりは いくら？</div></div>' +
+          '<div class="choices4 yen"></div>';
+        const box = body.querySelector('.choices4');
+        const btns = q.choices.map(function (v) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = yen(v);
+          b.addEventListener('click', function (e) {
+            if (b.disabled || Date.now() < openAt || skip) return;
+            e.stopPropagation();
+            const right = v === q.ans;
+            btns.forEach(function (x, k) { x.disabled = true; if (q.choices[k] === q.ans) x.classList.add('right'); });
+            if (!right) b.classList.add('wrong');
+            body.querySelector('#tl').innerHTML = 'おつり <b>' + yen(q.ans) + '</b>';
+            body.querySelector('#tm').innerHTML = moneyHtml(toMoney(q.ans), true);
+            const ask = body.querySelector('#ask');
+            if (right) {
+              ask.className = 'ask yes';
+              ask.innerHTML = q.type === 'smart' ? 'せいかい！<small>はんぱも出すと、おつりがすっきり</small>' : 'せいかい！';
+            } else {
+              const g = body.querySelector('.goods');
+              g.className = 'brief';
+              g.innerHTML = brief(q);
+              body.querySelector('.reg').classList.add('told');
+              ask.className = 'how';
+              ask.innerHTML = howTo(q);
+            }
+            closeQuestion(right, q.type === 'smart' ? 2200 : 1500);
+          });
+          box.appendChild(b);
+          return b;
+        });
+      }
+
+      /* ----- ちょうど はらう ----- */
+      function showPay(q) {
+        const g = q.goods[0];
+        const out = [];
+        let tries = 0;
+        let showSum = api.level === 'easy'; // やさしい は、いま出した合計も見せる
+        body.innerHTML =
+          '<div class="reg paying">' +
+          '<div class="payhead"><i>' + g.e + '</i>' + g.n + '<b class="price">' + yen(g.p) + '</b></div>' +
+          '<div class="paytext" id="pt">小銭で <b>ちょうど</b> はらってね</div>' +
+          '<div class="tray"><div class="tray-label" id="tl"></div><div class="money" id="tm"></div></div></div>' +
+          '<div class="purse" style="grid-template-columns:repeat(' + (q.coins.length === 4 ? 4 : 3) + ',1fr)"></div>' +
+          '<div class="payrow"><button type="button" class="secondary" id="undo">1つ もどす</button><button type="button" class="primary" id="pay">はらう</button></div>';
+        const tl = body.querySelector('#tl'), tm = body.querySelector('#tm'), pt = body.querySelector('#pt');
+        const undo = body.querySelector('#undo'), payB = body.querySelector('#pay');
+        const purse = body.querySelector('.purse');
+        const narrow = q.coins.length === 4;
+        const btn = {};
+        q.coins.forEach(function (c) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          if (narrow) b.style.cssText = 'flex-direction:column;gap:2px;line-height:1.1';
+          b.addEventListener('click', function () {
+            if (Date.now() < openAt || skip || q.purse[c] <= 0 || out.length >= 24) return;
+            q.purse[c]--;
+            out.push(c);
+            api.sound.tick();
+            draw(true);
+          });
+          purse.appendChild(b);
+          btn[c] = b;
+        });
+
+        function back(i) {
+          if (skip || !out.length) return;
+          q.purse[out.splice(i, 1)[0]]++;
+          api.sound.tick();
+          draw();
+        }
+
+        function draw(added) {
+          tl.innerHTML = out.length && showSum ? 'いま <b>' + yen(sum(out)) + '</b>' : '出したお金';
+          tm.className = 'money' + (out.length > 9 ? ' many' : '');
+          tm.innerHTML = out.length ? '' : '<span class="tray-empty">下の小銭を おすと、ここに出ます</span>';
+          out.forEach(function (c, i) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.innerHTML = piece(c);
+            b.setAttribute('aria-label', c + '円をもどす');
+            if (added && i === out.length - 1) b.style.animation = 'coin-drop 0.22s ease-out';
+            b.addEventListener('click', function () { back(i); });
+            tm.appendChild(b);
+          });
+          q.coins.forEach(function (c) {
+            btn[c].innerHTML = piece(c) + '<span>×' + q.purse[c] + '</span>';
+            btn[c].disabled = q.purse[c] <= 0;
+          });
+          undo.disabled = payB.disabled = !out.length;
+        }
+
+        undo.addEventListener('click', function () { back(out.length - 1); });
+        payB.addEventListener('click', function (e) {
+          if (Date.now() < openAt || skip) return;
+          e.stopPropagation();
+          const d = sum(out) - q.ans;
+          tries++;
+          if (d === 0) {
+            const first = tries === 1;
+            pt.innerHTML = 'ちょうど いただきました！';
+            pt.className = 'ask yes';
+            tl.innerHTML = 'ぴったり <b>' + yen(q.ans) + '</b>';
+            [undo, payB].concat(q.coins.map(function (c) { return btn[c]; })).forEach(function (x) { x.disabled = true; });
+            if (first) closeQuestion(true, 1500);
+            else {
+              // はらい直してぴったりになったとき。せいかいの数には入れないが、音とことばは同じように返す
+              clock.off();
+              api.progress(st.n / TOTAL);
+              openAt = Date.now() + 350;
+              api.sound.ok();
+              skip = next;
+              timer = setTimeout(next, 1500);
+            }
+            return;
+          }
+          api.sound.ng();
+          pt.innerHTML = d > 0 ? '<b>' + yen(d) + '</b> おおいです。もどしてね' : 'あと <b>' + yen(-d) + '</b> たりません';
+          if (tries >= 2 && !showSum) showSum = true; // 2回ちがったら、合計を見せて手伝う
+          draw();
+        });
+        draw();
+      }
+
+      next();
+    },
+
+    result: function (api) {
+      const st = api.state;
+      const t = Math.round(st.time || st.clock.sec());
+      return {
+        rate: st.correct / TOTAL,
+        // 正解が多いほど良い。同じなら早いほう。（1000万を足してあるのは、作りかえる前の記録と入れかわるようにするため）
+        record: { score: 1e7 + st.correct * 100000 - t, text: st.correct + ' / ' + TOTAL + ' 問・' + U.time(t) },
+        rows: [
+          ['せいかい', st.correct + ' / ' + TOTAL + ' 問'],
+          ['考えた時間', U.time(t)],
+        ],
+      };
+    },
   });
+
+  // 確かめ用（出題の検査スクリプトから呼ぶ）
+  window.__otsuri = { makeSet: makeSet, PLAN: PLAN, sum: sum, toMoney: toMoney, ladder: ladder, howTo: howTo };
 })();
 </script>
 </body>

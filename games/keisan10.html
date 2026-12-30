@@ -8,6 +8,137 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../css/style.css">
+<style>
+/* けいさん10もん専用の見た目 */
+
+/* はなまる帳：1問ごとに1つ埋まる */
+.k10-stamps {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  max-width: 380px;
+  width: 100%;
+  margin: 2px auto 4px;
+}
+
+.k10-stamps i {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-weight: 800;
+  font-size: min(27px, 7.2vw);
+  line-height: 1;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px dashed #dcc8aa;
+  color: var(--muted);
+}
+
+.k10-stamps i.now { border: 3px solid var(--gold); }
+.k10-stamps i.good { border-color: transparent; background: none; animation: k10-stamp 0.35s ease-out; }
+.k10-stamps i.soso { border-style: solid; font-size: min(18px, 4.8vw); }
+.k10-stamps.fin i { animation: k10-hop 0.5s ease-out both; animation-delay: calc(var(--i) * 70ms); }
+
+.k10-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 22px;
+  padding: 8px 12px;
+}
+
+/* 返事・式・コツ・つぎへ。それぞれ高さを決めて、式が動いたり隠れたりしないようにする */
+.k10-reply {
+  height: 44px;
+  font-size: min(28px, 7.4vw);
+  font-weight: 800;
+  line-height: 44px;
+  white-space: nowrap;
+}
+
+.k10-reply.good { color: var(--ok); animation: k10-pop 0.3s ease-out; }
+
+.k10-q {
+  font-size: 60px;
+  font-weight: 800;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+/* 答えの入る所 */
+.k10-slot {
+  display: inline-block;
+  min-width: calc(var(--d) * 0.64em + 0.36em);
+  text-align: center;
+  line-height: 1.15;
+  color: #b9a284;
+  background: #fff9db;
+  border: 3px dashed #e2c98f;
+  border-radius: 14px;
+}
+
+.k10-slot.filled {
+  color: var(--ok);
+  background: #e6f4e8;
+  border: 3px solid var(--ok);
+}
+
+.k10-tip {
+  min-height: 58px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.k10-tip small { display: block; font-size: 15px; color: var(--muted); }
+.k10-tip b { white-space: nowrap; font-weight: 700; }
+
+.k10-next {
+  width: min(280px, 100%);
+  min-height: 56px;
+  padding: 8px;
+  font-size: 22px;
+}
+
+/* えらんだ答えがちがったとき：赤でおどかさず、うすい茶色にする */
+.k10-choices button.wrong {
+  color: var(--ink);
+  background: #efe3d2;
+  border-color: #a08c74;
+}
+
+@media (max-height: 700px) {
+  .k10-reply { height: 38px; line-height: 38px; }
+  .k10-tip { min-height: 54px; font-size: 18px; line-height: 1.4; }
+}
+
+@keyframes k10-stamp {
+  0% { transform: scale(2.2) rotate(-25deg); opacity: 0; }
+  60% { transform: scale(0.9) rotate(4deg); opacity: 1; }
+  100% { transform: none; }
+}
+
+@keyframes k10-hop {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-12px) scale(1.15); }
+}
+
+@keyframes k10-pop {
+  0% { transform: scale(0.8); }
+  60% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+</style>
 </head>
 <body class="game">
 <div id="app"></div>
@@ -15,14 +146,30 @@
 <script src="../js/game.js"></script>
 <script src="../js/pwa.js"></script>
 <script>
-/* けいさん10もん：10問を自分のペースで。4つの中から答えをえらぶ。 */
+/*
+ * けいさん10もん：10問を自分のペースで。4つの中から答えをえらぶ。
+ * 好評なので、かたち（時間をかぎらない・えらぶ・10問で終わる）は変えないこと。
+ * - 正解すると、上に はなまる がたまる。九九は、となえ方（しちは ごじゅうろく）も出る。
+ * - まちがえた問題だけ、計算のコツを見せて「つぎへ」をおすまで待つ。コツを読む時間は、かかった時間に入れない。
+ * - 1回の中で同じ問題は出さない。問題の種類の割合は、毎回おなじ（PLAN）。
+ * - えらぶ4つは小さい順。正解が何番目に来るかは均等（いつも真ん中、ということがないように）。
+ */
 (function () {
   'use strict';
 
   const TOTAL = 10;
+  const PLAN = {
+    easy: ['add', 'add', 'add', 'add', 'sub', 'sub', 'sub', 'sub', 'ten', 'ten'],
+    normal: ['add2', 'add2', 'add2', 'sub2', 'sub2', 'sub2', 'kuku', 'kuku', 'kuku', 'div'],
+    hard: ['three', 'three', 'three', 'mul2', 'mul2', 'mul2', 'sub3', 'sub3', 'div2', 'twice'],
+  };
 
   function rnd(a, b) {
     return a + Math.floor(Math.random() * (b - a + 1));
+  }
+
+  function pick(a) {
+    return a[Math.floor(Math.random() * a.length)];
   }
 
   function shuffle(a) {
@@ -33,51 +180,239 @@
     return a;
   }
 
-  function makeQuestion(level) {
-    let text, ans;
-    if (level === 'easy') {
-      if (rnd(0, 1)) { const a = rnd(1, 9), b = rnd(1, 9); text = a + ' ＋ ' + b; ans = a + b; }
-      else { const a = rnd(5, 18), b = rnd(1, Math.min(9, a)); text = a + ' － ' + b; ans = a - b; }
-    } else if (level === 'normal') {
-      const k = rnd(0, 2);
-      if (k === 0) { const a = rnd(12, 59), b = rnd(3, 29); text = a + ' ＋ ' + b; ans = a + b; }
-      else if (k === 1) { const a = rnd(20, 79), b = rnd(3, 19); text = a + ' － ' + b; ans = a - b; }
-      else { const a = rnd(2, 9), b = rnd(2, 9); text = a + ' × ' + b; ans = a * b; }
-    } else {
-      const k = rnd(0, 2);
-      if (k === 0) { const a = rnd(25, 89), b = rnd(15, 69), c = rnd(3, 19); text = a + ' ＋ ' + b + ' － ' + c; ans = a + b - c; }
-      else if (k === 1) { const a = rnd(11, 19), b = rnd(3, 9); text = a + ' × ' + b; ans = a * b; }
-      else { const a = rnd(51, 99), b = rnd(17, 48); text = a + ' － ' + b; ans = a - b; }
-    }
-    // まぎらわしい答え：近い数と、十の位ちがい
-    const near = shuffle([ans + 1, ans - 1, ans + 2, ans - 2, ans + 10, ans - 10].filter(function (v) { return v >= 0; }));
-    return { text: text + ' = ?', answer: ans, choices: shuffle([ans, near[0], near[1], near[2]]) };
+  /* ---------- 九九のとなえ方 ---------- */
+
+  const KUKU = {
+    2: 'ににん にさん にし にご にろく にしち にはち にく',
+    3: 'さんに さざん さんし さんご さぶろく さんしち さんぱ さんく',
+    4: 'しに しさん しし しご しろく ししち しは しく',
+    5: 'ごに ごさん ごし ごご ごろく ごしち ごは ごっく',
+    6: 'ろくに ろくさん ろくし ろくご ろくろく ろくしち ろくは ろっく',
+    7: 'しちに しちさん しちし しちご しちろく しちしち しちは しちく',
+    8: 'はちに はちさん はちし はちご はちろく はちしち はっぱ はっく',
+    9: 'くに くさん くし くご くろく くしち くは くく',
+  };
+  const NUM = ['', 'いち', 'に', 'さん', 'し', 'ご', 'ろく', 'しち', 'はち', 'く'];
+
+  function chant(a, b) {
+    const n = a * b;
+    const left = KUKU[a].split(' ')[b - 2];
+    if (n < 10) return left + 'が ' + NUM[n];
+    const tens = Math.floor(n / 10);
+    return left + ' ' + (tens > 1 ? NUM[tens] : '') + 'じゅう' + NUM[n % 10];
+  }
+
+  /* ---------- 計算のコツ ---------- */
+
+  const line = function (s) { return '<b>' + s + '</b>'; };
+
+  function tipAdd(a, b) {
+    const ones = b % 10;
+    const tens = b - ones;
+    if (tens && ones) return line(a + ' ＋ ' + tens + ' ＝ ' + (a + tens)) + '、' + line((a + tens) + ' ＋ ' + ones + ' ＝ ' + (a + b));
+    // ひとけたを足す：きりのいい数まで、先に足す
+    const last = a % 10;
+    const need = 10 - last;
+    if (b === need) return line(a + ' と ' + b + ' で、ちょうど ' + (a + b));
+    if (b > need) return line(a + ' ＋ ' + need + ' ＝ ' + (a + need)) + '、' + line('あと ' + (b - need) + ' で ' + (a + b));
+    if (a > 10) return line(last + ' ＋ ' + b + ' ＝ ' + (last + b)) + '、' + line((a - last) + ' と あわせて ' + (a + b));
+    return line(a + ' から ' + b + 'つ すすんで ' + (a + b));
+  }
+
+  function tipSub(a, b) {
+    const ones = b % 10;
+    const tens = b - ones;
+    if (tens && ones) return line(a + ' － ' + tens + ' ＝ ' + (a - tens)) + '、' + line((a - tens) + ' － ' + ones + ' ＝ ' + (a - b));
+    // ひとけたを引く：きりのいい数まで、先に引く
+    const last = a % 10;
+    if (a <= 10) return line(b + ' に ' + (a - b) + ' を足すと ' + a);
+    if (b === last) return line(b + ' を引くと、ちょうど ' + (a - b));
+    if (!last) return line('10 － ' + b + ' ＝ ' + (10 - b)) + '、' + line('のこりの ' + (a - 10) + ' を足す');
+    if (b > last) return line(a + ' － ' + last + ' ＝ ' + (a - last)) + '、' + line('あと ' + (b - last) + ' ひいて ' + (a - b));
+    return line(last + ' － ' + b + ' ＝ ' + (last - b)) + '、' + line((a - last) + ' と あわせて ' + (a - b));
+  }
+
+  /* ---------- 問題 ---------- */
+
+  // それぞれ { text, ans, tip, near（まぎらわしい答え。ありそうなまちがいから順に） } を返す
+  const MAKE = {
+    // やさしい
+    add: function () {
+      let a, b;
+      do { a = rnd(2, 9); b = rnd(2, 9); } while (a + b < 7);
+      const big = Math.max(a, b);
+      return { text: a + ' ＋ ' + b, ans: a + b, tip: tipAdd(big, a + b - big), near: [1, -1, 2, -2, 3, -3] };
+    },
+    sub: function () {
+      let a, b;
+      do { a = rnd(8, 18); b = rnd(2, 9); } while (a - b < 2);
+      return { text: a + ' － ' + b, ans: a - b, tip: tipSub(a, b), near: [1, -1, 2, -2, 3, -3] };
+    },
+    // 3つのたし算。10になる2つがまざっている
+    ten: function () {
+      let x, z;
+      do { x = rnd(2, 8); z = rnd(2, 9); } while (z === x || z === 10 - x || x === 5);
+      return {
+        text: shuffle([x, 10 - x, z]).join(' ＋ '), ans: 10 + z,
+        tip: line(x + ' ＋ ' + (10 - x) + ' ＝ 10') + '、' + line('それに ' + z + ' を足す'), near: [1, -1, 2, -2, 3, -3],
+      };
+    },
+
+    // ふつう
+    add2: function () {
+      let a, b;
+      const carry = Math.random() < 0.7; // くり上がりのある問題を多めに
+      do { a = rnd(13, 59); b = rnd(4, 29); } while (a % 10 === 0 || b % 10 === 0 || (a % 10 + b % 10 >= 10) !== carry);
+      return { text: a + ' ＋ ' + b, ans: a + b, tip: tipAdd(a, b), near: [10, -10, 1, -1, 2, -2, 9, -9] };
+    },
+    sub2: function () {
+      let a, b;
+      const borrow = Math.random() < 0.7;
+      do { a = rnd(21, 79); b = rnd(4, 29); } while (a - b < 5 || b % 10 === 0 || (a % 10 < b % 10) !== borrow);
+      return { text: a + ' － ' + b, ans: a - b, tip: tipSub(a, b), near: [10, -10, 1, -1, 2, -2, 9, -9] };
+    },
+    kuku: function () {
+      let a, b;
+      do { a = rnd(2, 9); b = rnd(2, 9); } while (a * b < 12);
+      return { text: a + ' × ' + b, ans: a * b, chant: chant(a, b), near: [a, -a, b, -b, 10, -10, 2, -2] };
+    },
+    div: function () {
+      let b, c;
+      do { b = rnd(2, 9); c = rnd(2, 9); } while (b * c < 12);
+      return {
+        text: b * c + ' ÷ ' + b, ans: c,
+        tip: line(b + ' × ' + c + ' ＝ ' + b * c) + ' だから ' + c, chant: chant(b, c), near: [1, -1, 2, -2, 3, -3],
+      };
+    },
+
+    // むずかしい
+    three: function () {
+      const a = rnd(25, 89);
+      const b = rnd(15, 69);
+      const c = rnd(3, 19);
+      return {
+        text: a + ' ＋ ' + b + ' － ' + c, ans: a + b - c,
+        tip: line(a + ' ＋ ' + b + ' ＝ ' + (a + b)) + '、' + line((a + b) + ' － ' + c + ' ＝ ' + (a + b - c)), near: [10, -10, 1, -1, 2, -2, 9, -9],
+      };
+    },
+    mul2: function () {
+      const a = rnd(12, 19);
+      const b = rnd(3, 9);
+      return {
+        text: a + ' × ' + b, ans: a * b,
+        tip: a >= 18
+          ? line('20 × ' + b + ' ＝ ' + 20 * b) + '、' + line('そこから ' + (20 - a) * b + ' ひいて ' + a * b)
+          : line('10 × ' + b + ' ＝ ' + 10 * b) + '、' + line((a - 10) + ' × ' + b + ' ＝ ' + (a - 10) * b) + '。' + line('あわせて ' + a * b),
+        near: [10, -10, a, -a, b, -b, 20, -20],
+      };
+    },
+    sub3: function () {
+      let a, b;
+      do { a = Math.random() < 0.35 ? 100 : rnd(51, 99); b = rnd(17, 48); } while (b % 10 === 0 || (a !== 100 && a % 10 >= b % 10 && Math.random() < 0.8));
+      return {
+        text: a + ' － ' + b, ans: a - b,
+        // 100から引くときは、99から引いて1を足すと、くり下がりがない
+        tip: a === 100 ? line('99 － ' + b + ' ＝ ' + (99 - b)) + '、' + line('それに 1 を足して ' + (100 - b)) : tipSub(a, b),
+        near: [10, -10, 1, -1, 2, -2, 9, -9],
+      };
+    },
+    div2: function () {
+      const b = rnd(3, 6);
+      const c = rnd(12, 25);
+      const t = c - c % 10;
+      return {
+        text: b * c + ' ÷ ' + b, ans: c,
+        tip: c % 10
+          ? line(b * t + ' ÷ ' + b + ' ＝ ' + t) + '、' + line(b * (c - t) + ' ÷ ' + b + ' ＝ ' + (c - t)) + '。' + line('あわせて ' + c)
+          : line(b + ' × ' + c + ' ＝ ' + b * c) + ' だから ' + c,
+        near: [10, -10, 1, -1, 2, -2, 3, -3],
+      };
+    },
+    // 片方を2倍、もう片方を半分にすると、かんたんになる問題
+    twice: function () {
+      const a = pick([15, 25, 35, 45]);
+      const b = pick([4, 6, 8]);
+      return {
+        text: a + ' × ' + b, ans: a * b,
+        tip: line(a + ' × ' + b + ' は、') + line(2 * a + ' × ' + b / 2 + ' とおなじ'), near: [10, -10, a, -a, 20, -20, 50, -50],
+      };
+    },
+  };
+
+  /** 正解をふくむ4つを、小さい順で返す。正解が何番目に来るかは均等にする。 */
+  function makeChoices(ans, near) {
+    const list = near.map(function (d) { return ans + d; })
+      .filter(function (v, i, a) { return v > 0 && v !== ans && a.indexOf(v) === i; });
+    const low = list.filter(function (v) { return v < ans; });
+    const high = list.filter(function (v) { return v > ans; });
+    let k = rnd(0, 3); // 正解より小さい数を、いくつ出すか
+    k = Math.min(k, low.length);
+    k = Math.max(k, 3 - high.length);
+    // ありそうなまちがいを優先して選ぶ（先頭の3つの中から）
+    const take = function (a, n) { return shuffle(a.slice(0, Math.max(n, 3))).slice(0, n); };
+    return take(low, k).concat([ans], take(high, 3 - k)).sort(function (x, y) { return x - y; });
+  }
+
+  /** 10問ぶんを、まとめて作る。同じ問題（順番ちがいもふくむ）は出さない。 */
+  function makeSet(level) {
+    let plan;
+    let tries = 0;
+    do {
+      plan = shuffle((PLAN[level] || PLAN.easy).slice());
+      tries++;
+    } while (tries < 50 && plan.some(function (k, i) { return i > 1 && plan[i - 1] === k && plan[i - 2] === k; }));
+    const seen = {};
+    return plan.map(function (kind) {
+      let q, key;
+      do {
+        q = MAKE[kind]();
+        key = q.text.split(' ').sort().join();
+      } while (seen[key]);
+      seen[key] = true;
+      q.kind = kind;
+      q.choices = makeChoices(q.ans, q.near);
+      return q;
+    });
   }
 
   Game.simple({
     id: 'keisan10',
     emoji: '🔢',
     title: 'けいさん10もん',
-    lead: 'けいさんを10問。自分のペースで、答えを4つの中からえらびます。',
+    lead: 'けいさんを10問。自分のペースでどうぞ。',
     rules: [
-      '上に出るけいさんの答えを、下の4つからえらぶ。',
+      '答えを、4つの中からえらぶ。',
       '時間はかぎりません。ゆっくりで大丈夫。',
-      '10問おわったら、せいかいの数と、かかった時間が出ます。',
+      'まちがえた問題は、計算のコツが見られます。',
     ],
 
     build: function (stage, api) {
       const st = api.state;
+      st.set = makeSet(api.level);
       st.n = 0;
       st.correct = 0;
-      st.lock = false;
+      st.run = 0;    // つづけて正解した数
+      st.best = 0;
+      st.extra = 0;  // かかった時間に入れない分（ミリ秒）
+      st.lock = true;
 
       stage.innerHTML =
         '<div class="hud"><b id="qn">1</b> / ' + TOTAL + ' もんめ　せいかい <b id="ok">0</b></div>' +
-        '<div class="q-card"><div class="q-label">もんだい</div><div class="q-text" id="q"></div></div>' +
-        '<div class="choices4"></div>';
+        '<div class="k10-stamps" aria-hidden="true">' + st.set.map(function (q, i) { return '<i style="--i:' + i + '"></i>'; }).join('') + '</div>' +
+        '<div class="k10-card">' +
+        '<div class="k10-reply" id="reply" aria-live="polite"></div>' +
+        '<div class="k10-q" id="q"></div>' +
+        '<div class="k10-tip" id="tip"></div>' +
+        '<button type="button" class="primary k10-next" id="next">つぎへ ›</button>' +
+        '</div>' +
+        '<div class="choices4 k10-choices"></div>';
       const qEl = stage.querySelector('#q');
       const qnEl = stage.querySelector('#qn');
       const okEl = stage.querySelector('#ok');
+      const replyEl = stage.querySelector('#reply');
+      const tipEl = stage.querySelector('#tip');
+      const nextEl = stage.querySelector('#next');
+      const stamps = stage.querySelectorAll('.k10-stamps i');
       const box = stage.querySelector('.choices4');
       const btns = [0, 1, 2, 3].map(function (i) {
         const b = document.createElement('button');
@@ -87,31 +422,38 @@
         return b;
       });
 
-      // 長い式（むずかしい の「a ＋ b － c」など）が、わくからはみ出さないようにする
-      function fit(el) {
-        el.style.fontSize = '';
-        let size = parseFloat(getComputedStyle(el).fontSize);
-        const max = el.parentElement.clientWidth - 24;
-        while (el.scrollWidth > max && size > 18) {
-          size -= 2;
-          el.style.fontSize = size + 'px';
-        }
+      function gone() {
+        return !document.body.contains(qEl); // 「やめる」をおしたあと
+      }
+
+      // 式を、わくに入るいちばん大きい字にする
+      function fit() {
+        qEl.style.fontSize = '';
+        const over = qEl.scrollWidth / (qEl.parentElement.clientWidth - 24);
+        if (over > 1) qEl.style.fontSize = Math.floor(60 / over) + 'px';
       }
 
       function next() {
+        if (gone()) return;
         if (st.n >= TOTAL) {
-          st.time = api.elapsed();
+          st.time = api.elapsed() - st.extra / 1000;
           api.finish();
           return;
         }
-        st.q = makeQuestion(api.level);
+        const q = st.q = st.set[st.n];
         st.n++;
         st.lock = false;
+        st.since = Date.now();
         qnEl.textContent = st.n;
-        qEl.textContent = st.q.text;
-        fit(qEl);
+        stamps[st.n - 1].className = 'now';
+        replyEl.className = 'k10-reply';
+        replyEl.textContent = st.n === TOTAL ? 'さいごの1問！' : '';
+        qEl.innerHTML = q.text + ' = <span class="k10-slot" style="--d:' + String(q.ans).length + '">?</span>';
+        fit();
+        tipEl.innerHTML = '';
+        nextEl.style.visibility = 'hidden';
         btns.forEach(function (b, i) {
-          b.textContent = st.q.choices[i];
+          b.textContent = q.choices[i];
           b.className = '';
           b.disabled = false;
         });
@@ -119,26 +461,57 @@
       }
 
       function answer(i) {
-        if (st.lock) return;
+        // 問題が出た直後は受けつけない（「はじめる」の2度おしが、1問目の答えになってしまうのを防ぐ）
+        if (st.lock || Date.now() - st.since < (st.n === 1 ? 500 : 250)) return;
         st.lock = true;
         const q = st.q;
-        const right = q.choices[i] === q.answer;
+        const right = q.choices[i] === q.ans;
         btns.forEach(function (b) { b.disabled = true; });
-        btns[q.choices.indexOf(q.answer)].classList.add('right');
+        btns[q.choices.indexOf(q.ans)].classList.add('right');
+        const slot = qEl.querySelector('.k10-slot');
+        slot.textContent = q.ans;
+        slot.classList.add('filled');
         api.progress(st.n / TOTAL);
+
         if (right) {
           st.correct++;
+          st.run++;
+          st.best = Math.max(st.best, st.run);
           okEl.textContent = st.correct;
+          stamps[st.n - 1].className = 'good';
+          stamps[st.n - 1].textContent = '💮';
           api.sound.ok();
-          api.say('せいかい！', 'good');
-          setTimeout(next, 800);
+          const all = st.correct === TOTAL;
+          replyEl.className = 'k10-reply good';
+          replyEl.textContent = all ? '🎉 10問 ぜんぶ せいかい！'
+            : st.run >= 3 && st.run % 2 ? st.run + '問つづけて せいかい！'
+              : pick(['せいかい！', 'そのとおり！', 'おみごと！', 'さすが！']);
+          if (q.chant) tipEl.textContent = '♪ ' + q.chant;
+          if (all) stage.querySelector('.k10-stamps').classList.add('fin');
+          setTimeout(next, all ? 2000 : q.chant ? 1100 : 850);
         } else {
+          st.run = 0;
           btns[i].classList.add('wrong');
+          stamps[st.n - 1].className = 'soso';
+          stamps[st.n - 1].textContent = '△';
           api.sound.ng();
-          api.say('こたえは ' + q.answer, 'miss');
-          setTimeout(next, 1700);
+          replyEl.textContent = 'おしい！ こたえは ' + q.ans;
+          tipEl.innerHTML = q.tip || q.chant
+            ? '<div>' + (q.tip ? '<small>こう考えると かんたん</small>' + q.tip : '♪ ' + q.chant) + '</div>'
+            : '';
+          nextEl.textContent = st.n >= TOTAL ? 'けっかを見る ›' : 'つぎへ ›';
+          nextEl.style.visibility = 'visible';
+          st.since = Date.now();
         }
       }
+
+      nextEl.addEventListener('click', function () {
+        if (nextEl.style.visibility === 'hidden') return;
+        nextEl.style.visibility = 'hidden';
+        // コツを読んでいた時間は入れない（前の版で待っていた1.7秒ぶんだけ数え、記録の比べ方をそろえる）
+        st.extra += Math.max(0, Date.now() - st.since - 1700);
+        next();
+      });
 
       next();
     },
@@ -146,14 +519,17 @@
     result: function (api) {
       const st = api.state;
       const t = Math.round(st.time || api.elapsed());
+      const time = Math.floor(t / 60) + '分 ' + (t % 60) + '秒';
+      const rows = [
+        ['せいかい', st.correct + ' / ' + TOTAL + ' 問'],
+        ['かかった時間', time],
+      ];
+      if (st.best >= 3) rows.push(['つづけて せいかい', st.best + ' 問']);
       return {
         rate: st.correct / TOTAL,
         // 正解が多いほど良い。同じなら早いほう。
-        record: { score: st.correct * 100000 - t, text: st.correct + ' / ' + TOTAL + ' 問・' + Math.floor(t / 60) + '分 ' + (t % 60) + '秒' },
-        rows: [
-          ['せいかい', st.correct + ' / ' + TOTAL + ' 問'],
-          ['かかった時間', Math.floor(t / 60) + '分 ' + (t % 60) + '秒'],
-        ],
+        record: { score: st.correct * 100000 - t, text: st.correct + ' / ' + TOTAL + ' 問・' + time },
+        rows: rows,
       };
     },
   });

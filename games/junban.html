@@ -8,6 +8,133 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../css/style.css">
+<style>
+/* 順番おぼえ専用の見た目 */
+.jb-phase {
+  flex: none;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.jb-phase.go { color: var(--a-dark); }
+.jb-phase.good { color: var(--ok); }
+
+/* おした（見た）順番をならべる札。8つで1段 */
+.jb-chips {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  max-width: 356px;
+  min-height: 34px;
+  margin: 2px auto 10px;
+}
+
+.jb-chips i {
+  width: calc((100% - 35px) / 8);
+  height: 34px;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: min(16px, 4.3vw);
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+  background: #fff;
+  border: 3px dashed #d9c4a5;
+  border-radius: 10px;
+}
+
+.jb-chips i.now { border: 3px solid var(--gold); background: #fff9db; }
+.jb-chips i.p0, .jb-chips i.p1, .jb-chips i.p2, .jb-chips i.p3 { border: none; }
+.jb-chips i.pale { opacity: 0.45; }
+.jb-chips i.pale.now { opacity: 1; outline: 4px solid var(--gold); }
+.jb-chips.cheer i { animation: jb-hop 0.45s ease-out both; animation-delay: calc(var(--i) * 60ms); }
+
+.jb-pads {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.jb-pads.n3 .jb-pad:first-child { grid-column: 1 / 3; }
+
+.jb-pad {
+  position: relative;
+  min-height: 0;
+  margin-bottom: 7px;
+  padding: 0;
+  border: none;
+  border-radius: 26px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  touch-action: none;
+  transition: transform 0.08s, opacity 0.12s, filter 0.12s;
+}
+
+.jb-mark { font-size: min(68px, 17vw, 11vh); line-height: 1; }
+.jb-word { font-size: min(34px, 9vw); font-weight: 800; line-height: 1.1; }
+
+.p0 { background: var(--a) !important; }
+.p1 { background: var(--b) !important; }
+.p2 { background: #7048e8 !important; }
+.p3 { background: #c2255c !important; }
+.jb-pad.p0 { box-shadow: 0 7px 0 var(--a-dark); }
+.jb-pad.p1 { box-shadow: 0 7px 0 var(--b-dark); }
+.jb-pad.p2 { box-shadow: 0 7px 0 #4c2fb0; }
+.jb-pad.p3 { box-shadow: 0 7px 0 #8a1a41; }
+
+/* 見る番：全体をうすくして、光ったものだけをはっきり見せる */
+.jb-pads.watch .jb-pad { opacity: 0.32; filter: saturate(0.75); }
+
+.jb-pads.watch .jb-pad.lit {
+  opacity: 1;
+  filter: none;
+  transform: scale(1.05);
+  z-index: 2;
+  outline: 8px solid var(--gold);
+}
+
+.jb-pad.press {
+  transform: translateY(5px) scale(0.98);
+  filter: brightness(1.18);
+}
+
+/* いっしょにおす番：おすボタンがゆっくり光る */
+.jb-pads.guide .jb-pad { opacity: 0.45; }
+.jb-pads.guide .jb-pad.next { opacity: 1; animation: jb-next 1s ease-in-out infinite; }
+.jb-pad.shake { animation: jb-shake 0.35s; }
+
+@keyframes jb-next {
+  0%, 100% { outline: 6px solid rgba(245, 159, 0, 0.35); }
+  50% { outline: 10px solid rgba(245, 159, 0, 1); }
+}
+
+@keyframes jb-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  75% { transform: translateX(8px); }
+}
+
+@keyframes jb-hop {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-9px); }
+}
+</style>
 </head>
 <body class="game">
 <div id="app"></div>
@@ -15,58 +142,89 @@
 <script src="../js/game.js"></script>
 <script src="../js/pwa.js"></script>
 <script>
-/* 順番おぼえ：光った順番をおぼえて、同じ順番でおす。うまくいくと1つずつ長くなる。 */
+/*
+ * 順番おぼえ：光った順番をおぼえて、同じ順番でおす。
+ * - ボタンには たいこの口ずさみ（ドン・カッ・ポン・チキ）を書く。声に出すと、ことばとしておぼえられる。
+ * - ぜんぶで8回。うまくいくと1つ長くなる。まちがえた回数で終わりにはしない。
+ *   まちがえたら、もういちどゆっくり見せる → それでもちがったら、お手本どおりに いっしょにおす → すこし短くして続ける。
+ * - やさしい・ふつうは、前の順番のうしろに1つずつふえる。むずかしいは、毎回あたらしい順番。
+ * - 8回ともまちがいなしなら「おまけ」。まちがえるまで、どこまでも続く。
+ */
 (function () {
   'use strict';
 
-  // 色だけでなく、形と音もちがう
+  // 色だけでなく、形・ことば・音もちがう
   const PADS = [
-    { cls: 'p0', mark: '●', name: 'まる', sound: 'don' },
-    { cls: 'p1', mark: '■', name: 'しかく', sound: 'ka' },
-    { cls: 'p2', mark: '▲', name: 'さんかく', sound: 'pop' },
-    { cls: 'p3', mark: '★', name: 'ほし', sound: 'tick' },
+    { mark: '●', word: 'ドン', play: function (s) { s.don(); } },
+    { mark: '■', word: 'カッ', play: function (s) { s.ka(); } },
+    { mark: '▲', word: 'ポン', play: function (s) { s.pop(); } },
+    { mark: '★', word: 'チキ', play: function (s) { s.tick(0, true, 1.4); } },
   ];
   const LEVEL = {
-    easy: { pads: 3, start: 2, goal: 6, show: 750 },
-    normal: { pads: 4, start: 3, goal: 8, show: 650 },
-    hard: { pads: 4, start: 3, goal: 10, show: 480 },
+    // step: 1つ光ってから次が光るまで（ミリ秒）／grow: 前の続きに足していく／star: 星2つ・3つになる長さ
+    easy: { pads: 3, start: 2, step: 850, grow: true, star: [4, 6] },
+    normal: { pads: 4, start: 3, step: 720, grow: true, star: [5, 7] },
+    hard: { pads: 4, start: 3, step: 560, grow: false, star: [5, 7] },
   };
-  const CHANCES = 3; // まちがえてよい回数
+  const TURNS = 8;
+  const LONGEST = 16;     // おまけでも、ここまで（札が2段に入る長さ）
+  const SAME_PAD_MS = 200; // 同じボタンを続けてさわったとき、これより短ければ2度おしとみなす
+
+  function rnd(n) {
+    return Math.floor(Math.random() * n);
+  }
+
+  /** 次の1つ。同じボタンが3回つづかないように。 */
+  function nextOf(seq, pads) {
+    const L = seq.length;
+    let n = rnd(pads);
+    while (L >= 2 && seq[L - 1] === n && seq[L - 2] === n) n = rnd(pads);
+    if (L === 1) while (n === seq[0]) n = rnd(pads); // 出だしが同じ2つだと、つまらないので
+    return n;
+  }
+
+  function newSeq(len, pads) {
+    const seq = [];
+    while (seq.length < len) seq.push(nextOf(seq, pads));
+    return seq;
+  }
 
   Game.simple({
     id: 'junban',
     emoji: '💡',
     title: '順番おぼえ',
-    lead: '光った順番をおぼえて、同じ順番でおします。',
+    lead: '光った順番をおぼえて、おなじ順番でおします。',
     rules: [
-      'まず、ボタンが順番に光る。よく見ておぼえる。',
-      '「どうぞ」と出たら、同じ順番でおす。',
-      'うまくいくと、1つずつ長くなる。まちがえても、同じ長さでやりなおせます。',
+      '光る順番を、よく見る。',
+      '「どうぞ」と出たら、おなじ順番でおす。',
+      '「ドン・カッ・ポン」と声に出すと、おぼえやすい。',
     ],
 
     build: function (stage, api) {
       const st = api.state;
       const lv = LEVEL[api.level] || LEVEL.easy;
       st.lv = lv;
-      st.len = lv.start;
-      st.best = 0;
+      st.turn = 0;     // 何回目か
+      st.good = 0;     // うまくいった回数
       st.miss = 0;
-      st.seq = [];
+      st.best = 0;     // いちばん長くおぼえた数
+      st.tries = 0;    // いまの順番を、何回まちがえたか
+      st.seq = newSeq(lv.start, lv.pads);
       st.pos = 0;
-      st.input = false;
+      st.mode = 'wait'; // wait / watch / input / guide
       st.timers = [];
       st.alive = true;
 
       stage.innerHTML =
-        '<div class="hud">いま <b id="ln">' + lv.start + '</b> こ　のこり <b id="ch">' + '♥'.repeat(CHANCES) + '</b></div>' +
-        '<div class="phase" id="ph">よく見てね</div>' +
-        '<div class="seq-dots" id="dots"></div>' +
-        '<div class="seq-pads n' + lv.pads + '"></div>';
-      const lnEl = stage.querySelector('#ln');
-      const chEl = stage.querySelector('#ch');
+        '<div class="hud"><span id="tn"></span>　いちばん長く <b id="bs">0</b> こ</div>' +
+        '<div class="jb-phase" id="ph" aria-live="polite"></div>' +
+        '<div class="jb-chips" id="chips"></div>' +
+        '<div class="jb-pads n' + lv.pads + '"></div>';
+      const tnEl = stage.querySelector('#tn');
+      const bsEl = stage.querySelector('#bs');
       const phEl = stage.querySelector('#ph');
-      const dotsEl = stage.querySelector('#dots');
-      const box = stage.querySelector('.seq-pads');
+      const chipsEl = stage.querySelector('#chips');
+      const box = stage.querySelector('.jb-pads');
 
       // やめたあとにタイマーが動かないように
       new MutationObserver(function () {
@@ -77,118 +235,192 @@
         st.timers.push(setTimeout(function () { if (st.alive) fn(); }, ms));
       }
 
-      function play(i) {
-        const s = PADS[i].sound;
-        if (s === 'tick') api.sound.tick(0, true, 1.4); else api.sound[s]();
+      function phase(text, kind) {
+        phEl.innerHTML = '<span>' + text + '</span>';
+        phEl.className = 'jb-phase ' + (kind || '');
+        // 長いひとことは、1行に入るまで字を小さくする
+        phEl.style.fontSize = '';
+        const over = phEl.firstChild.offsetWidth / phEl.clientWidth;
+        if (over > 1) phEl.style.fontSize = Math.floor(28 / over) + 'px';
       }
 
-      function light(i, ms) {
-        const el = st.padEls[i];
-        el.classList.add('lit');
-        play(i);
-        later(function () { el.classList.remove('lit'); }, ms);
+      function mode(m) {
+        st.mode = m;
+        box.classList.toggle('watch', m === 'watch' || m === 'wait');
+        box.classList.toggle('guide', m === 'guide');
       }
 
-      function dots() {
-        let h = '';
-        for (let k = 0; k < st.seq.length; k++) h += '<i class="' + (k < st.pos ? 'on' : '') + '"></i>';
-        dotsEl.innerHTML = h;
+      /** 札をかく。filled 個目までは ことば入り、now は金の枠。all なら、ぜんぶうすく見せる（お手本）。 */
+      function chips(filled, now, all) {
+        chipsEl.className = 'jb-chips';
+        chipsEl.innerHTML = st.seq.map(function (n, k) {
+          const on = k < filled || all;
+          return '<i style="--i:' + k + '" class="' + (on ? 'p' + n : '') + (all && k >= filled ? ' pale' : '') + (k === now ? ' now' : '') + '">' +
+            (on ? PADS[n].word : '') + '</i>';
+        }).join('');
       }
 
-      st.padEls = PADS.slice(0, lv.pads).map(function (p, i) {
+      const padEls = PADS.slice(0, lv.pads).map(function (p, i) {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'seq-pad ' + p.cls;
-        b.setAttribute('aria-label', p.name);
-        b.innerHTML = '<span>' + p.mark + '</span>';
-        b.addEventListener('pointerdown', function (e) {
-          e.preventDefault();
-          if (!st.input) return;
-          light(i, 180);
-          if (i === st.seq[st.pos]) {
-            st.pos++;
-            dots();
-            if (st.pos === st.seq.length) success();
-          } else {
-            fail();
-          }
-        });
+        b.className = 'jb-pad p' + i;
+        b.innerHTML = '<span class="jb-mark" aria-hidden="true">' + p.mark + '</span><span class="jb-word">' + p.word + '</span>';
+        b.addEventListener('pointerdown', function (e) { e.preventDefault(); press(i); });
+        b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
         box.appendChild(b);
         return b;
       });
 
-      function newRound(sameLength) {
-        if (!sameLength || !st.seq.length) {
-          // 毎回あたらしい順番にする（前の続きではなく、長さだけふえる）。同じボタンが3回つづかないように。
-          st.seq = [];
-          while (st.seq.length < st.len) {
-            const n = Math.floor(Math.random() * lv.pads);
-            const L = st.seq.length;
-            if (L >= 2 && st.seq[L - 1] === n && st.seq[L - 2] === n) continue;
-            st.seq.push(n);
+      function press(i) {
+        if (st.mode === 'watch') { phase('👀 まだ見る番ですよ'); return; }
+        if (st.mode !== 'input' && st.mode !== 'guide') return;
+        const now = Date.now();
+        if (st.lastPad === i && now - st.lastAt < SAME_PAD_MS) return;
+        st.lastPad = i;
+        st.lastAt = now;
+        padEls[i].classList.add('press');
+        setTimeout(function () { padEls[i].classList.remove('press'); }, 130);
+        PADS[i].play(api.sound);
+
+        if (i === st.seq[st.pos]) {
+          st.pos++;
+          if (st.mode === 'guide') guideStep(); else chips(st.pos, st.pos);
+          if (st.pos === st.seq.length) {
+            if (st.mode === 'guide') guideDone(); else success();
           }
+        } else {
+          padEls[i].classList.add('shake');
+          setTimeout(function () { padEls[i].classList.remove('shake'); }, 360);
+          if (st.mode === 'input') fail();
         }
+      }
+
+      /* ---- 1回分の流れ ---- */
+
+      function newTurn() {
+        st.turn++;
         st.pos = 0;
-        st.input = false;
-        lnEl.textContent = st.len;
-        phEl.textContent = '👀 よく見てね';
-        phEl.classList.remove('echo');
-        box.classList.add('watching');
-        dots();
+        tnEl.innerHTML = st.turn > TURNS ? '<b>🎉 おまけ</b>' : '<b>' + st.turn + '</b> / ' + TURNS + ' 回目';
+        mode('watch');
+        chips(0, -1);
+        phase('👀 よく見てね（' + st.seq.length + 'こ）');
+        const step = lv.step * (st.tries ? 1.25 : 1); // もういちど見せるときは、ゆっくり
+        const lead = 900;
         st.seq.forEach(function (n, k) {
-          later(function () { light(n, lv.show * 0.6); }, 700 + k * lv.show);
+          later(function () {
+            padEls[n].classList.add('lit');
+            PADS[n].play(api.sound);
+            chips(0, k);
+            later(function () { padEls[n].classList.remove('lit'); }, step * 0.64);
+          }, lead + k * step);
         });
         later(function () {
-          st.input = true;
-          phEl.textContent = '👉 どうぞ';
-          phEl.classList.add('echo');
-          box.classList.remove('watching');
-        }, 700 + st.seq.length * lv.show + 150);
+          mode('input');
+          st.lastPad = -1;
+          chips(0, 0);
+          phase('👉 どうぞ', 'go');
+        }, lead + st.seq.length * step);
       }
 
       function success() {
-        st.input = false;
-        st.best = Math.max(st.best, st.len);
-        api.progress((st.best - lv.start + 1) / (lv.goal - lv.start + 1));
-        phEl.textContent = '⭕ そのとおり';
+        mode('wait');
+        st.good++;
+        st.tries = 0;
+        const longer = st.seq.length > st.best;
+        st.best = Math.max(st.best, st.seq.length);
+        bsEl.textContent = st.best;
+        api.progress(Math.min(1, st.turn / TURNS));
         api.sound.ok();
-        api.say('せいかい！', 'good');
-        if (st.len >= lv.goal) { later(api.finish, 1100); return; }
-        st.len++;
-        later(function () { newRound(false); }, 1300);
+        chipsEl.classList.add('cheer');
+        // 8回まちがいなしなら、おまけに進む
+        const bonus = st.turn >= TURNS && st.miss === 0 && st.seq.length < LONGEST;
+        if (st.turn >= TURNS && !bonus) { end('⭕ さいごも せいかい！'); return; }
+        phase(bonus && st.turn === TURNS ? '🎉 ぜんぶ せいかい！' : longer && st.seq.length >= lv.star[0] ? '⭕ すごい！ ' + st.seq.length + 'こ！' : '⭕ せいかい！', 'good');
+        later(function () {
+          if (bonus && st.turn === TURNS) phase('おまけ！ どこまで いける？', 'go');
+          else phase(lv.grow ? 'つぎは、うしろに 1つふえるよ' : 'つぎは ' + (st.seq.length + 1) + 'こ');
+        }, 1150);
+        later(function () {
+          if (lv.grow) st.seq.push(nextOf(st.seq, lv.pads));
+          else st.seq = newSeq(st.seq.length + 1, lv.pads);
+          newTurn();
+        }, 2350);
       }
 
       function fail() {
-        st.input = false;
+        mode('wait');
+        if (st.turn > TURNS) { end('おまけは、ここまで！'); return; } // おまけの まちがいは、数えない
         st.miss++;
-        chEl.textContent = '♥'.repeat(CHANCES - st.miss) + '♡'.repeat(st.miss);
+        st.tries++;
+        api.progress(st.turn / TURNS);
         api.sound.ng();
-        if (st.miss >= CHANCES) {
-          api.say('ここまで！', 'miss');
-          later(api.finish, 1200);
-          return;
+        if (st.turn >= TURNS) { end('おしい！ おつかれさま'); return; }
+        if (st.tries === 1) {
+          phase('おしい！ もういちど見せるね');
+          later(newTurn, 1700);
+        } else {
+          phase('だいじょうぶ。いっしょに！');
+          later(startGuide, 1700);
         }
-        phEl.textContent = '👀 もういちど見てね';
-        phEl.classList.remove('echo');
-        api.say('おしい！ もういちど', 'miss');
-        later(function () { newRound(true); }, 1500); // 同じ順番をもういちど見せる
       }
 
-      later(function () { newRound(false); }, 400);
+      /* ---- お手本どおりに、いっしょにおす（まちがいにならない） ---- */
+
+      function startGuide() {
+        st.pos = 0;
+        st.lastPad = -1;
+        mode('guide');
+        phase('👉 光っている所をおしてね', 'go');
+        guideStep();
+      }
+
+      function guideStep() {
+        chips(st.pos, st.pos, true);
+        padEls.forEach(function (el, i) { el.classList.toggle('next', i === st.seq[st.pos]); });
+      }
+
+      function guideDone() {
+        mode('wait');
+        padEls.forEach(function (el) { el.classList.remove('next'); });
+        api.sound.ok();
+        chipsEl.classList.add('cheer');
+        phase('⭕ そうそう！ その調子', 'good');
+        st.tries = 0;
+        later(function () { phase('つぎは、あたらしい順番です'); }, 1150);
+        later(function () {
+          st.seq = newSeq(Math.max(2, st.seq.length - 1), lv.pads);
+          newTurn();
+        }, 2350);
+      }
+
+      function end(text) {
+        mode('wait');
+        phase(text, 'good');
+        api.progress(1);
+        later(api.finish, 1700);
+      }
+
+      mode('wait');
+      chips(0, -1);
+      phase('じゅんびは いい？');
+      later(newTurn, 1100);
     },
 
     result: function (api) {
       const st = api.state;
       const lv = st.lv;
+      const turns = Math.min(st.turn, TURNS);
+      const good = Math.min(st.good, TURNS);
       return {
-        rate: st.best ? (st.best - lv.start + 1) / (lv.goal - lv.start + 1) * 0.9 + (st.miss === 0 ? 0.1 : 0) : 0,
+        // 長さで決める：もくひょうの長さなら星3つ、その手前なら2つ
+        rate: st.best >= lv.star[1] ? 0.9 + (st.miss ? 0 : 0.1) : st.best >= lv.star[0] ? 0.65 : st.best * 0.1,
         // 長くおぼえられたほど良い。同じ長さなら、まちがいが少ないほう。
-        record: st.best ? { score: st.best * 100 - st.miss, text: st.best + ' こ' + (st.miss ? '（まちがい ' + st.miss + ' 回）' : '（まちがいなし）') } : null,
-        rows: [
-          ['おぼえられた長さ', st.best + ' こ'],
-          ['もくひょう', lv.goal + ' こ'],
-          ['まちがえた回数', st.miss + ' 回'],
-        ],
+        record: st.best
+          ? { score: st.best * 100 - st.miss, text: st.best + ' こ・' + (st.miss ? 'せいかい ' + good + ' / ' + turns + ' 回' : 'まちがいなし') }
+          : null,
+        rows: st.best
+          ? [['いちばん長く おぼえた', st.best + ' こ'], ['せいかい', good + ' / ' + turns + ' 回']]
+          : [['あそんだ回数', turns + ' 回'], ['つぎは', '声に出してみてね']],
       };
     },
   });

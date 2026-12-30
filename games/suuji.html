@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#e8590c">
+<title>数字おぼえ｜トントン脳トレ</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+/* 数字おぼえ専用の見た目 */
+
+/* --h … 見えている高さの1%。iPhone の Safari はバーが出ると 1vh より小さくなるので dvh を使う */
+.suuji-card,
+.suuji-bottom { --h: 1vh; }
+
+@supports (height: 1dvh) {
+  .suuji-card,
+  .suuji-bottom { --h: 1dvh; }
+}
+
+.suuji-phase {
+  flex: none;
+  text-align: center;
+  font-size: min(29px, 7.5vw);
+  font-weight: 800;
+  line-height: 1.4;
+  padding: 4px 0 6px;
+}
+
+.suuji-phase.echo { color: var(--a-dark); }
+
+.suuji-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 22px;
+  padding: 8px 12px;
+}
+
+.suuji-label {
+  font-size: min(23px, 6vw);
+  font-weight: 800;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--muted);
+}
+
+.suuji-label:empty { min-height: 1.5em; }
+.suuji-label.goro { color: var(--a-dark); }
+
+/* 数字のわく。けた数（--n）と、くぎりの数（--g）から大きさを決める */
+.suuji-slots {
+  --w: min(78px, calc((min(100vw, 560px) - 56px - (var(--n) - 1) * 5px - var(--g) * 12px) / var(--n)));
+  display: flex;
+  justify-content: center;
+  gap: 17px;
+}
+
+.suuji-slots[hidden] { display: none; }
+.suuji-slots span { display: flex; gap: 5px; }
+
+.suuji-slots i {
+  position: relative;
+  width: var(--w);
+  height: min(calc(var(--w) * 1.75), 104px, calc(var(--h) * 15));
+  font-size: min(calc(var(--w) * 1.22), 76px, calc(var(--h) * 12));
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  border: 3px solid var(--line);
+  border-radius: 14px;
+}
+
+.suuji-slots i.show { background: #fff; border-color: var(--b); animation: suuji-pop 0.22s ease-out; }
+.suuji-slots i.in { background: #fff; border-color: var(--ink); animation: suuji-pop 0.14s ease-out; }
+.suuji-slots i.next { border-color: var(--a); background: var(--a-soft); }
+.suuji-slots i.next::after {
+  content: '';
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 12%;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--a);
+  animation: suuji-blink 1s steps(2, jump-none) infinite;
+}
+
+.suuji-slots i.right { background: #d3f2d9; border-color: var(--ok); }
+/* ちがっていた所：色だけでなく、点線のわくと「×」でも分かるように */
+.suuji-slots i.look { background: #fff3bf; border: 4px dashed var(--a); }
+.suuji-slots i.bad { color: var(--ng); background: #ffe3e3; border-color: var(--ng); }
+.suuji-slots i.bad::before { content: '×'; position: absolute; top: -0.62em; font-size: 24px; line-height: 1; padding: 0 3px; background: #fff; border-radius: 50%; }
+/* 9けたからは2だん */
+.suuji-slots.two { flex-wrap: wrap; gap: 6px 17px; }
+.suuji-slots.two i { height: min(calc(var(--w) * 1.5), 72px, calc(var(--h) * 9.6)); font-size: min(calc(var(--w) * 1.15), 54px, calc(var(--h) * 7.8)); }
+.suuji-slots.mine.two i { height: min(calc(var(--w) * 1.2), 48px, calc(var(--h) * 7)); font-size: min(calc(var(--w) * 0.95), 36px, calc(var(--h) * 5.6)); }
+.suuji-slots.mine i { height: min(calc(var(--w) * 1.35), 64px, calc(var(--h) * 10)); font-size: min(var(--w), 44px, calc(var(--h) * 7.4)); }
+
+.suuji-card .q-timer { flex: none; margin-top: 4px; }
+
+/* 電話のようにならんだボタン */
+.suuji-bottom {
+  flex: none;
+  position: relative;
+  margin-top: 10px;
+}
+
+.suuji-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(6px, calc(var(--h) * 1.2), 10px);
+  transition: opacity 0.15s;
+}
+
+.suuji-keys button {
+  height: clamp(56px, calc(var(--h) * 9.2), 78px);
+  padding: 0;
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  background: #fff;
+  border: 3px solid var(--line);
+  border-bottom-width: 6px;
+  border-radius: 18px;
+  touch-action: none;
+}
+
+.suuji-keys button.down { background: var(--a-soft); border-color: var(--a); transform: translateY(2px); }
+.suuji-keys .suuji-del { font-size: 23px; background: #f4ead9; }
+.suuji-keys .suuji-ok { font-size: 24px; background: #f4ead9; color: var(--muted); }
+.suuji-keys .suuji-ok.ready { background: var(--a); border-color: var(--a-dark); color: #fff; animation: suuji-pop 0.25s ease-out; }
+
+.suuji-go { display: none; }
+
+/* 背の低い画面（バーが出ている Safari など）では、ことばの行をつめて数字を大きく保つ */
+@media (max-height: 620px) {
+  .suuji-phase { font-size: 23px; padding: 0 0 2px; }
+  .suuji-card { padding: 4px 10px; gap: 3px; }
+  .suuji-label { font-size: 18px; line-height: 1.3; }
+  .suuji-label:empty { display: none; }
+  .suuji-bottom { margin-top: 7px; }
+}
+
+/* おぼえている間：ボタンはうすくして、「おぼえた！」だけ出す */
+.suuji-bottom.look .suuji-keys { opacity: 0.25; pointer-events: none; }
+.suuji-bottom.look .suuji-go { display: block; position: absolute; left: 6%; right: 6%; top: 50%; width: auto; margin-top: -40px; }
+.suuji-bottom.wait .suuji-keys { opacity: 0.25; pointer-events: none; }
+.suuji-bottom.done .suuji-keys { display: none; }
+.suuji-bottom.done .suuji-go,
+.suuji-bottom.goal .suuji-go { display: block; margin-bottom: 8px; }
+.suuji-bottom.goal .suuji-keys { display: none; }
+.suuji-end { display: none; }
+.suuji-bottom.goal .suuji-end { display: block; margin: 14px 0 8px; }
+
+@keyframes suuji-pop {
+  0% { transform: scale(0.7); }
+  70% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+@keyframes suuji-blink {
+  0% { opacity: 1; }
+  100% { opacity: 0.15; }
+}
+</style>
+</head>
+<body class="game">
+<div id="app"></div>
+<script src="../js/sound.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/quiz.js"></script>
+<script src="../js/pwa.js"></script>
+<script>
+/*
+ * 数字おぼえ：出てきた数字をおぼえて、消えたあとに電話のボタンのように入れる。
+ * うまくいくと1けたずつ長くなる。「むずかしい」は、うしろから逆に入れる。
+ * ときどき「ごろあわせ」になる数字がまざっていて、答えたあとに種明かしをする。
+ */
+(function () {
+  'use strict';
+  const U = Util;
+
+  const LV = {
+    easy: { start: 3, goal: 7, per: 1200, back: false },
+    normal: { start: 4, goal: 8, per: 800, back: false },
+    hard: { start: 4, goal: 7, per: 650, back: true },
+  };
+  const CHANCES = 3; // まちがえてよい回数
+  const MAX = 12;    // もくひょうのあとも、ここまでは のばせる
+
+  // 見やすいように、長い数字は くぎって見せる（9けたからは2だん）
+  const CUT = {
+    3: [3], 4: [4], 5: [2, 3], 6: [3, 3], 7: [3, 4], 8: [4, 4],
+    9: [3, 3, 3], 10: [2, 4, 4], 11: [3, 4, 4], 12: [4, 4, 4],
+  };
+
+  // ごろあわせ・おなじみの数字（けた数は数字の長さで決まる）
+  const GORO = [
+    ['831', 'やさい'], ['889', 'はやく'], ['873', 'はなみ'], ['753', '七五三'], ['315', 'さいこう'],
+    ['298', 'にくや'], ['087', 'おはな'], ['794', 'なくよ うぐいす'], ['710', 'なんと 大きな'],
+    ['108', '除夜のかね'], ['365', '1年の日にち'], ['634', 'スカイツリー'],
+    ['4649', 'よろしく'], ['0840', 'おはよう'], ['5963', 'ごくろうさん'], ['2525', 'にこにこ'],
+    ['1187', 'いい花'], ['4126', 'よいふろ'], ['1192', 'いい国つくろう'], ['3776', '富士山の高さ'],
+    ['8783', 'はなやさん'], ['8341', 'やさしい'], ['1129', 'いい肉'], ['8181', 'バイバイ'], ['1970', '大阪万博の年'],
+    ['14106', 'あいしてる'], ['11014', 'あいたいよ'], ['88951', 'はやく来い'], ['31415', '円周率'],
+    ['22360', '富士山ろく…'],
+    ['314159', '円周率'], ['724106', 'なにしてる'], ['500731', 'ごめんなさい'], ['141421', 'ひとよ ひとよに'],
+    ['223606', '富士山ろく…'], ['173205', 'ひとなみに おごれや'],
+    ['3141592', '円周率'], ['1414213', 'ひとよ ひとよに'], ['2236067', '富士山ろく おうむなく'], ['1732050', 'ひとなみに おごれや'],
+    ['31415926', '円周率'], ['14142135', 'ひとよ ひとよに 人見ごろ'], ['22360679', '富士山ろく おうむ鳴く'], ['17320508', '人なみに おごれや'],
+  ];
+
+  function goroOf(digits) {
+    const s = digits.join('');
+    const hit = GORO.filter(function (g) { return g[0] === s; })[0];
+    return hit ? hit[1] : '';
+  }
+
+  /** おぼえる数字を作る。かんたんすぎる ならび（11・123 など）や、縁起のわるい読みは さける。 */
+  function makeNumber(len) {
+    for (;;) {
+      const a = [];
+      while (a.length < len) {
+        const d = U.rnd(0, 9);
+        const same = a.filter(function (x) { return x === d; }).length;
+        if (d !== a[a.length - 1] && same < 2) a.push(d);
+      }
+      const stairs = a.some(function (d, i) {
+        const step = a[i + 1] - d;
+        return Math.abs(step) === 1 && a[i + 2] - a[i + 1] === step;
+      });
+      if (a[0] !== 0 && !stairs && !/42|49|564|893/.test(a.join(''))) return a;
+    }
+  }
+
+  function makeGoro(len) {
+    return U.pick(GORO.filter(function (g) { return g[0].length === len; }))[0].split('').map(Number);
+  }
+
+  Game.simple({
+    id: 'suuji',
+    emoji: '📞',
+    title: '数字おぼえ',
+    lead: '出てきた数字をおぼえて、おなじ数字をボタンで入れます。',
+    rules: [
+      '数字が出ます。おぼえたら「おぼえた！」をおす。（しばらくすると 自然に消えます）',
+      '消えたら、おなじ数字を入れて「できた」。「むずかしい」は、うしろから逆に入れます。',
+      'うまくいくと1けたふえます。まちがえても、おなじ長さで やりなおせます（♥が なくなるまで）。',
+    ],
+
+    build: function (stage, api) {
+      const st = api.state;
+      const lv = LV[api.level] || LV.easy;
+      st.lv = lv;
+      st.len = lv.start;
+      st.best = 0;
+      st.miss = 0;
+      st.mode = '';
+      st.typed = [];
+      st.again = 0; // いまの長さで まちがえた回数
+      // 1回のあそびのうち2つの長さで、ごろあわせの数字を出す
+      const lens = [];
+      for (let n = lv.start; n <= lv.goal; n++) lens.push(n);
+      st.goro = U.shuffle(lens).slice(0, 2);
+
+      stage.innerHTML =
+        '<div class="hud">いま <b id="ln">' + lv.start + '</b> けた　のこり <b id="ch">' + '♥'.repeat(CHANCES) + '</b></div>' +
+        '<div class="suuji-phase" id="ph"></div>' +
+        '<div class="suuji-card">' +
+        '<div class="suuji-label" id="lab"></div>' +
+        '<div class="suuji-slots" id="slots"></div>' +
+        '<div class="suuji-label" id="lab2" hidden></div>' +
+        '<div class="suuji-slots mine" id="mine" hidden></div>' +
+        '<div class="q-timer"><i id="tm"></i></div>' +
+        '</div>' +
+        '<div class="suuji-bottom wait">' +
+        '<div class="suuji-keys">' +
+        [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (d) { return '<button type="button" data-d="' + d + '">' + d + '</button>'; }).join('') +
+        '<button type="button" class="suuji-del">けす</button>' +
+        '<button type="button" data-d="0">0</button>' +
+        '<button type="button" class="suuji-ok">できた</button>' +
+        '</div>' +
+        '<button type="button" class="primary suuji-go" id="sgo"></button>' +
+        '<button type="button" class="secondary suuji-end" id="send">ここで おわる</button>' +
+        '</div>';
+      const $ = function (s) { return stage.querySelector(s); };
+      const card = $('.suuji-card');
+      const phEl = $('#ph');
+      const lab = $('#lab');
+      const slots = $('#slots');
+      const lab2 = $('#lab2');
+      const mine = $('#mine');
+      const tm = $('#tm');
+      const bottom = $('.suuji-bottom');
+      const okBtn = $('.suuji-ok');
+      const goBtn = $('#sgo');
+
+      // やめる・結果へ進むと画面が入れかわる。そのとき、のこっているタイマーを止める
+      let alive = true;
+      const timers = [];
+      const watcher = new MutationObserver(function () {
+        if (document.body.contains(card)) return;
+        alive = false;
+        timers.forEach(clearTimeout);
+        clearInterval(st.tick);
+        document.removeEventListener('visibilitychange', onHide);
+        document.removeEventListener('keydown', onKey);
+        watcher.disconnect();
+      });
+      watcher.observe(document.getElementById('app'), { childList: true });
+      function later(fn, ms) {
+        const id = setTimeout(function () { if (alive) fn(); }, ms);
+        timers.push(id);
+        return id;
+      }
+
+      function phase(text, echo) {
+        phEl.textContent = text;
+        phEl.classList.toggle('echo', !!echo);
+      }
+
+      function label(text, goro) {
+        lab.textContent = text || '';
+        lab.classList.toggle('goro', !!goro);
+      }
+
+      /** わくを描く。cell(i) が { t: 文字, c: クラス } を返す。 */
+      function draw(el, cell) {
+        const cut = CUT[st.len];
+        const two = cut.length > 2; // 2だんのときは、上のだん（2つぶん）の けた数で大きさを決める
+        let i = 0;
+        el.classList.toggle('two', two);
+        el.style.setProperty('--n', two ? cut[0] + cut[1] : st.len);
+        el.style.setProperty('--g', two ? 1 : cut.length - 1);
+        el.innerHTML = cut.map(function (n) {
+          let h = '<span>';
+          for (let k = 0; k < n; k++, i++) {
+            const c = cell(i);
+            h += '<i class="' + (c.c || '') + '">' + (c.t == null ? '' : c.t) + '</i>';
+          }
+          return h + '</span>';
+        }).join('');
+      }
+
+      /* ---- つぎの長さを知らせる → 見せる → 消す → 入れてもらう ---- */
+
+      function ready(text) {
+        st.mode = 'ready';
+        st.typed = [];
+        $('#ln').textContent = st.len;
+        phase(text);
+        label('');
+        lab2.hidden = true;
+        mine.hidden = true;
+        tm.style.width = '0';
+        bottom.className = 'suuji-bottom wait';
+        okBtn.classList.remove('ready');
+        draw(slots, function () { return {}; });
+        later(function () {
+          const at = st.goro.indexOf(st.len);
+          st.num = at >= 0 ? makeGoro(st.len) : makeNumber(st.len);
+          if (at >= 0) st.goro.splice(at, 1);
+          look();
+        }, 1100);
+      }
+
+      function look() {
+        st.mode = 'look';
+        phase('👀 おぼえてね');
+        draw(slots, function (i) { return { t: st.num[i], c: 'show' }; });
+        goBtn.textContent = 'おぼえた！';
+        bottom.className = 'suuji-bottom look';
+        api.sound.pop();
+        // おなじ長さで まちがえたあとは、すこし長めに見せる
+        const ms = (1500 + lv.per * st.len) * (1 + 0.4 * st.again);
+        const start = Date.now();
+        clearInterval(st.tick);
+        st.tick = setInterval(function () {
+          tm.style.width = Math.max(0, 1 - (Date.now() - start) / ms) * 100 + '%';
+        }, 60);
+        st.hideTimer = later(hide, ms);
+      }
+
+      function hide() {
+        clearTimeout(st.hideTimer);
+        clearInterval(st.tick);
+        st.mode = 'wait';
+        tm.style.width = '0';
+        phase('…');
+        draw(slots, function () { return {}; });
+        bottom.className = 'suuji-bottom wait';
+        later(ask, 600);
+      }
+
+      function ask() {
+        st.mode = 'ask';
+        phase(lv.back ? '👈 うしろから どうぞ' : '👉 どうぞ', true);
+        label(lv.back ? 'さいごの数字から 入れてね' : '');
+        bottom.className = 'suuji-bottom';
+        input();
+      }
+
+      /** つぎに入れる場所。逆に入れるときは、右はしから うまっていく。 */
+      function place(k) {
+        return lv.back ? st.len - 1 - k : k;
+      }
+
+      function input() {
+        const vals = [];
+        st.typed.forEach(function (d, k) { vals[place(k)] = d; });
+        const nextAt = place(st.typed.length);
+        const last = place(st.typed.length - 1);
+        draw(slots, function (i) {
+          return { t: vals[i], c: i === nextAt ? 'next' : vals[i] == null ? '' : i === last ? 'in' : 'show' };
+        });
+        okBtn.classList.toggle('ready', st.typed.length === st.len);
+      }
+
+      function press(d) {
+        if (st.mode !== 'ask' || st.typed.length >= st.len) return;
+        st.typed.push(d);
+        api.sound.tick();
+        input();
+      }
+
+      function erase() {
+        if (st.mode !== 'ask' || !st.typed.length) return;
+        st.typed.pop();
+        input();
+      }
+
+      function check() {
+        if (st.mode !== 'ask' || st.typed.length < st.len) return;
+        st.mode = 'done';
+        const vals = [];
+        st.typed.forEach(function (d, k) { vals[place(k)] = d; });
+        const right = vals.every(function (d, i) { return d === st.num[i]; });
+        const goro = goroOf(st.num);
+        if (goro) label('💡 ' + st.num.join('') + ' … ' + goro + '！', true);
+        if (right) {
+          st.best = Math.max(st.best, st.len);
+          api.progress((st.best - lv.start + 1) / (lv.goal - lv.start + 1));
+          phase('⭕ ぴったり！');
+          draw(slots, function (i) { return { t: st.num[i], c: 'right' }; });
+          bottom.className = 'suuji-bottom wait';
+          api.sound.ok();
+          if (!goro) label(st.len + ' けた おぼえました');
+          later(function () {
+            if (st.len === lv.goal) reach();
+            else if (st.len >= MAX) api.finish();
+            else longer();
+          }, goro ? 2800 : 1500);
+          return;
+        }
+        st.miss++;
+        st.again++;
+        $('#ch').textContent = '♥'.repeat(CHANCES - st.miss) + '♡'.repeat(st.miss);
+        api.sound.ng();
+        phase(st.miss >= CHANCES ? 'よく おぼえました！' : 'おしい！');
+        if (!goro) label('こたえ');
+        draw(slots, function (i) { return { t: st.num[i], c: vals[i] === st.num[i] ? 'right' : 'look' }; });
+        lab2.hidden = false;
+        lab2.textContent = 'あなたが 入れた数字';
+        mine.hidden = false;
+        draw(mine, function (i) { return { t: vals[i], c: vals[i] === st.num[i] ? '' : 'bad' }; });
+        goBtn.textContent = st.miss >= CHANCES ? 'けっかを 見る' : '▶ もういちど ' + st.len + ' けた';
+        bottom.className = 'suuji-bottom done';
+      }
+
+      function longer() {
+        st.len++;
+        st.again = 0;
+        ready('つぎは ' + st.len + ' けた！');
+      }
+
+      /** もくひょうの長さまで来たら、ここで終わるか もっと長くするかを えらんでもらう。 */
+      function reach() {
+        st.mode = 'goal';
+        phase('🎉 もくひょう たっせい！');
+        label(st.len + ' けた おぼえられました');
+        goBtn.textContent = '▶ もっと 長く（' + (st.len + 1) + ' けた）';
+        bottom.className = 'suuji-bottom goal';
+      }
+
+      function go() {
+        if (st.mode === 'look') hide();
+        else if (st.mode === 'goal') longer();
+        else if (st.mode === 'done') {
+          if (st.miss >= CHANCES) api.finish();
+          else ready('もういちど ' + st.len + ' けた');
+        }
+      }
+
+      /* ---- 入力 ---- */
+
+      stage.querySelectorAll('.suuji-keys button').forEach(function (b) {
+        b.addEventListener('pointerdown', function (e) {
+          e.preventDefault();
+          b.classList.add('down');
+          setTimeout(function () { b.classList.remove('down'); }, 110);
+          if (b.dataset.d != null) press(Number(b.dataset.d));
+          else if (b === okBtn) check();
+          else erase();
+        });
+      });
+      goBtn.addEventListener('click', go);
+      $('#send').addEventListener('click', function () { if (st.mode === 'goal') api.finish(); });
+      function onKey(e) {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (/^[0-9]$/.test(e.key)) press(Number(e.key));
+        else if (e.key === 'Backspace') erase();
+        else if (e.key === 'Enter' && st.mode === 'ask') { e.preventDefault(); check(); }
+      }
+      document.addEventListener('keydown', onKey);
+
+      // おぼえている途中でほかのアプリへ行ったら、もどってきたときに はじめから見せなおす
+      function onHide() {
+        if (st.mode !== 'look') return;
+        clearTimeout(st.hideTimer);
+        clearInterval(st.tick);
+        if (!document.hidden) look();
+      }
+      document.addEventListener('visibilitychange', onHide);
+
+      ready('まずは ' + st.len + ' けた');
+    },
+
+    result: function (api) {
+      const st = api.state;
+      const lv = st.lv;
+      const miss = st.miss ? '（まちがい ' + st.miss + ' 回）' : '（まちがいなし）';
+      // もくひょうまで行けたら星3つ、あと2けたまで来ていたら星2つ
+      const rate = !st.best ? 0 : st.best >= lv.goal ? 1 : Math.max(0.4, 0.8 - (lv.goal - 1 - st.best) * 0.2);
+      return {
+        rate: rate,
+        // 長くおぼえられたほど良い。同じ長さなら、まちがいが少ないほう。
+        record: st.best ? { score: st.best * 100 - st.miss, text: st.best + ' けた' + miss } : null,
+        rows: [
+          ['おぼえられた数字', st.best ? st.best + ' けた' : 'つぎは きっと'],
+          ['もくひょう', lv.goal + ' けた'],
+          ['まちがえた回数', st.miss + ' 回'],
+        ],
+      };
+    },
+  });
+})();
+</script>
+</body>
+</html>

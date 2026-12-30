@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#e8590c">
+<title>時計のけいさん｜トントン脳トレ</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+.speed .seg button { white-space: nowrap; font-size: min(19px, 5vw); }
+.tokei-card {
+  position: relative;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 7px;
+  overflow: hidden;
+  background: linear-gradient(var(--sky1, #fff), var(--sky2, #fff));
+}
+/* 地面と、太陽・月。1問ごとに空の色と太陽の場所がかわっていく */
+.tokei-card::after {
+  content: '';
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -46px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--land, #8fd07a);
+}
+.tokei-sun {
+  position: absolute;
+  z-index: 0;
+  left: var(--x);
+  top: var(--y);
+  font-size: 40px;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  transition: left 0.9s ease-in-out, top 0.9s ease-in-out;
+}
+.tokei-star { position: absolute; color: #fff3bf; font-size: 17px; line-height: 1; }
+.tokei-ask {
+  flex: none;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 3.2em;
+  padding: 2px 4px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.93);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  font-size: min(22px, 5.9vw);
+  font-weight: 700;
+  line-height: 1.5;
+}
+.tokei-ask b { font-size: 1.25em; font-weight: 800; line-height: 1.2; color: var(--a-dark); }
+.tokei-ask .h { color: var(--ink); border-bottom: 5px solid var(--ink); }
+.tokei-ask .m { color: var(--b-dark); border-bottom: 3px solid var(--b); }
+.tokei-ask.told { font-size: min(20px, 5.3vw); line-height: 1.6; }
+.tokei-ask div.wait { visibility: hidden; }
+.tokei-faces { flex: 1; min-height: 0; width: 100%; position: relative; z-index: 1; display: flex; align-items: stretch; justify-content: center; }
+.tokei-faces figure { flex: 1; min-width: 0; min-height: 0; margin: 0; display: flex; flex-direction: column; align-items: center; }
+.tokei-faces svg { flex: 1; min-height: 0; width: 100%; display: block; }
+.tokei-faces figcaption { flex: none; margin-top: 3px; padding: 0 16px; border-radius: 999px; background: #fff; font-size: 19px; font-weight: 800; line-height: 1.5; }
+.tokei-faces .to { flex: none; align-self: center; font-size: 26px; font-weight: 800; padding-bottom: 30px; }
+.tokei-clock text { font-size: 24px; font-weight: 800; fill: var(--ink); text-anchor: middle; }
+.tokei-choices button { font-size: min(24px, 6.3vw); }
+.tokei-choices button b { font-size: 1.5em; font-weight: 800; }
+.tokei-choices button i { font-style: normal; font-size: 0.86em; }
+.tokei-choices .wide { grid-column: 1 / 3; }
+.tokei-choices .primary:disabled { opacity: 0.7; }
+.tokei-choices .primary { color: #fff; background: var(--a); border: none; box-shadow: 0 6px 0 var(--a-dark); font-size: 26px; padding: 0; }
+.tokei-page .say { top: 76px; }
+@media (max-height: 640px) {
+  .tokei-ask { font-size: min(20px, 5.6vw); }
+  .tokei-faces figcaption { font-size: 18px; line-height: 1.35; }
+  .tokei-sun { font-size: 32px; }
+}
+</style>
+</head>
+<body class="game tokei-page">
+<div id="app"></div>
+<script src="../js/sound.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/quiz.js"></script>
+<script src="../js/pwa.js"></script>
+<script>
+/*
+ * 時計のけいさん：針の時計を見て、時刻や「なん分後」を4つの中からえらぶ。
+ * 時刻はすべて「0時からの分」であつかう（0〜719。12時間で ひとまわり）。
+ * 答えたあと、針がぐるっと回って答えの時刻になる。まちがえたときは、考え方を2だんかいで見せる。
+ */
+(function () {
+  'use strict';
+  const U = Util;
+  const TOTAL = 10;
+  const HALF = 720;
+
+  /* ---------- 時刻のことば ---------- */
+
+  function wrap(t) { return ((t % HALF) + HALF) % HALF; }
+  function hourOf(t) { return Math.floor(wrap(t) / 60) || 12; }
+  function minOf(t) { return wrap(t) % 60; }
+
+  /** 「4時10分」。ちょうどのときは「4時ちょうど」 */
+  function clockText(t) {
+    return '<b>' + hourOf(t) + '</b>時' + (minOf(t) ? '<b>' + minOf(t) + '</b>分' : '<i>ちょうど</i>');
+  }
+  /** 「1時間50分」 */
+  function spanText(d) {
+    const h = Math.floor(d / 60);
+    return (h ? '<b>' + h + '</b>時間' : '') + (d % 60 ? '<b>' + (d % 60) + '</b>分' : '');
+  }
+  function plain(html) { return html.replace(/<[^>]+>/g, ''); }
+
+  /* ---------- 時計の絵 ---------- */
+
+  function hourAngle(t) { return wrap(t) * 0.5; }  // 短い針：1分で0.5度。分に合わせて少しずつ進む
+  function minAngle(t) { return (t % 60) * 6; }    // 長い針：1分で6度
+
+  function clock(t) {
+    let marks = '';
+    for (let i = 0; i < 60; i++) {
+      const big = i % 5 === 0;
+      marks += '<line y1="-102" y2="' + (big ? -96 : -99) + '" stroke="' + (big ? '#2a1f14' : '#b9a68c') + '" stroke-width="' + (big ? 4 : 2) +
+        '" transform="rotate(' + i * 6 + ')"/>';
+    }
+    let nums = '';
+    for (let n = 1; n <= 12; n++) {
+      const a = n * 30 * Math.PI / 180;
+      nums += '<text x="' + (Math.sin(a) * 77).toFixed(1) + '" y="' + (-Math.cos(a) * 77 + 8.5).toFixed(1) + '">' + n + '</text>';
+    }
+    return '<svg class="tokei-clock" viewBox="-114 -114 228 228" role="img" aria-label="時計">' +
+      '<circle r="112" fill="#b8440a"/><circle r="110" fill="#e8590c"/><circle r="104" fill="#fffdf8"/>' + marks + nums +
+      '<g class="hand-h" transform="rotate(' + hourAngle(t) + ')"><line y1="12" y2="-40" stroke="#2a1f14" stroke-width="12" stroke-linecap="round"/></g>' +
+      '<g class="hand-m" transform="rotate(' + minAngle(t) + ')"><line y1="16" y2="-61" stroke="#0b7285" stroke-width="7" stroke-linecap="round"/></g>' +
+      '<circle r="8" fill="#2a1f14"/><circle r="3" fill="#f59f00"/></svg>';
+  }
+
+  /** 針を t の時刻に動かす。t は小数でもよい（とちゅうの動きに使う） */
+  function setHands(svg, t) {
+    svg.querySelector('.hand-h').setAttribute('transform', 'rotate(' + t * 0.5 + ')');
+    svg.querySelector('.hand-m').setAttribute('transform', 'rotate(' + t * 6 + ')');
+  }
+
+  /* ---------- 問題を作る ---------- */
+
+  // 朝おきてから夜ねるまで、10問で1日がすすむ。[この時こくから, この時こくまで, 話題...]（24時間）
+  const DAY = {
+    easy: [
+      [6, 7.4, '☀️ おはよう。おきたのは', '🐓 目が さめたのは'],
+      [7.5, 8.9, '🍚 朝ごはんを たべたのは', '📰 しんぶんを よんだのは'],
+      [9, 10.4, '🧺 せんたくものを ほしたのは', '🧹 そうじを したのは'],
+      [10.5, 11.9, '🛒 買いものに 出たのは', '🌷 花に 水を やったのは'],
+      [12, 13.4, '🍜 お昼ごはんを たべたのは', '🍙 おにぎりを たべたのは'],
+      [13.5, 14.9, '😴 おひるねを したのは', '📖 本を よんだのは'],
+      [15, 16.4, '🍡 おやつを たべたのは', '🍵 お茶に したのは'],
+      [16.5, 17.9, '🚶 さんぽに 出たのは', '🐕 犬に あったのは'],
+      [18, 19.4, '🍛 ばんごはんを たべたのは', '📺 ドラマを 見たのは'],
+      [20.5, 22.9, '🌙 おやすみなさい。ねたのは', '🛁 おふろに 入ったのは'],
+    ],
+    // ふつう：話題のうしろの数は「なん分」の候補
+    normal: [
+      [6, 7.4, ['☀️ 朝ごはんが できるのは', 15, 20, 25], ['🥚 たまごが ゆであがるのは', 10, 15]],
+      [7.5, 8.9, ['📺 朝ドラが はじまるのは', 10, 15, 20, 25], ['🚌 バスが くるのは', 10, 15, 20]],
+      [9, 10.4, ['🧺 せんたくが おわるのは', 30, 35, 40, 45], ['🥐 パンが やけるのは', 20, 25, 30]],
+      [10.5, 11.9, ['🛒 お店に つくのは', 15, 20, 25, 35], ['💇 びようしつが おわるのは', 40, 45, 50]],
+      [12, 13.4, ['🍚 ごはんが たけるのは', 35, 40, 45, 50], ['🍜 おそばが できるのは', 15, 20, 25]],
+      [13.5, 14.9, ['🍰 ケーキが やけるのは', 30, 35, 40, 45], ['🚃 えきに つくのは', 15, 25, 35, 40]],
+      [15, 16.4, ['📦 にもつが とどいたのは', 10, 20, 25, 35], ['🍡 おやつを たべたのは', 15, 25, 30, 40]],
+      [16.5, 17.9, ['☔ 雨が ふりだしたのは', 15, 20, 25, 40, 50], ['🚶 さんぽに 出たのは', 30, 35, 40, 45]],
+      [18, 19.4, ['📞 でんわが きたのは', 10, 15, 20, 25, 35], ['🍛 ばんごはんを たべたのは', 30, 40, 45, 50]],
+      [20, 22.4, ['🛁 おふろに 入ったのは', 20, 30, 35, 45], ['🎆 花火が はじまったのは', 25, 40, 50]],
+    ],
+    hard: [
+      [6, 7.9, '🚄 しんかんせんが つくのは', '⛰️ 山の上に つくのは', '🎣 つりから かえるのは'],
+      [8, 9.4, '🚗 おんせんに つくのは', '💇 びようしつが おわるのは'],
+      [9, 10.9, ['🛒 買いものは', '出た', 'かえった'], ['🧹 おおそうじは', 'はじめ', 'おわり']],
+      [11, 12.9, '🥬 はたけしごとを はじめたのは', '🧺 せんたくを はじめたのは'],
+      [12, 13.9, ['🎬 えいがは', 'はじまり', 'おわり'], ['🍱 おはなみは', 'はじまり', 'おわり']],
+      [13.5, 14.9, '🍲 にものが できるのは', '⚾ しあいが おわるのは'],
+      [14, 15.9, ['🚶 さんぽは', '出た', 'かえった'], ['😴 おひるねは', 'ねた', 'おきた']],
+      [16.5, 18.4, '📖 本を よみはじめたのは', '🧶 あみものを はじめたのは'],
+      [17, 18.9, ['🍳 りょうりは', 'はじめた', 'できた'], ['🎤 カラオケは', 'はじまり', 'おわり']],
+      [19, 20.4, '🎻 コンサートが おわるのは', '🎆 花火が おわるのは'],
+    ],
+  };
+
+  // 空：上の色、下の色、地面、太陽か月、その場所（左から%、上から%）
+  const SKY = [
+    ['#ffb98a', '#fff0d2', '#a9d489', '☀️', 9, 87], ['#bfe6ff', '#fff6dd', '#9ed67f', '☀️', 8, 78], ['#a5dcff', '#edf9ff', '#8fd07a', '☀️', 7, 33], ['#8ed4ff', '#e6f7ff', '#8fd07a', '☀️', 9, 25], ['#7accff', '#dff4ff', '#8fd07a', '☀️', 91, 25],
+    ['#8ed4ff', '#e9f7ff', '#8fd07a', '☀️', 93, 33], ['#a8dcf5', '#fff3d6', '#9ccb74', '☀️', 92, 78], ['#ff9d6b', '#ffdca8', '#a8b562', '☀️', 91, 87], ['#3b4b94', '#8d7fb8', '#4e6f5a', '🌙', 8, 27], ['#182353', '#3a4b8f', '#34506b', '🌙', 92, 27],
+  ];
+
+  function pickTime(from, to, test) {
+    let t, k = 0;
+    do { t = five(from * 60, to * 60); k++; } while (!test(t) && k < 500);
+    return t;
+  }
+
+  function five(a, b) { return U.rnd(a / 5, b / 5) * 5; } // 5分きざみ
+
+  /** まちがいの候補（上にあるものほど優先）から3つえらんで、4つの選択肢にする */
+  function options(ans, groups, ban) {
+    const used = [ans].concat(ban || []);
+    const wrong = [];
+    function take(list) {
+      const ok = U.shuffle(list.filter(function (v) { return used.indexOf(v) < 0; }));
+      if (!ok.length || wrong.length >= 3) return;
+      used.push(ok[0]);
+      wrong.push(ok[0]);
+    }
+    groups.forEach(take);
+    while (wrong.length < 3) take(groups[groups.length - 1].concat(groups[0], groups[1]));
+    return U.shuffle([ans].concat(wrong));
+  }
+
+  /** やさしい：時計を読む。n は何問めか（だんだん むずかしく） */
+  function makeRead(n) {
+    const slot = DAY.easy[n - 1];
+    const want = n <= 2 ? U.pick([0, 30]) : n <= 5 ? U.pick([5, 10, 15, 20, 25]) : U.pick([35, 40, 45, 50, 55, 35, 40, 50, 10, 20]);
+    const t = wrap(pickTime(slot[0], slot[1], function (v) { return v % 60 === want; }));
+    const m = minOf(t);
+    const sameHour = function (d) { return t - m + (m + d + 60) % 60; };
+    const swap = wrap((m / 5) * 60 + (hourOf(t) % 12) * 5); // 短い針と長い針を とりちがえた読み方
+    const list = options(t, [
+      m >= 30 ? [wrap(t + 60)] : [wrap(t + 60), wrap(t - 60)],
+      [sameHour(5), sameHour(-5), sameHour(10), sameHour(-10)],
+      m === 0 || m === 30 ? [sameHour(30), wrap(sameHour(30) + 60)] : [swap, wrap(sameHour(5) + 60), wrap(sameHour(-10) + 60)],
+      [wrap(t + 120), wrap(t - 120), sameHour(15), sameHour(20)],
+    ]);
+    const h = hourOf(t);
+    const next = h % 12 + 1;
+    return {
+      kind: 'read',
+      ask: [U.pick(slot.slice(2)), 'なん時なん分？'],
+      clocks: [{ t: t, cap: '' }],
+      ans: t,
+      list: list,
+      text: clockText,
+      steps: [
+        { text: '<span class="h">短い針</span>は ' + (m ? h + ' と ' + next + ' の間' : 'ちょうど ' + h) + ' → <b>' + h + '時</b>' },
+        { text: '<span class="m">長い針</span>は ' + (m / 5 || 12) + ' → <b>' + (m ? m + '分' : 'ちょうど') + '</b>' },
+      ],
+    };
+  }
+
+  /** ふつう：「○分後」「○分前」 */
+  function makeShift(n) {
+    const back = n >= 7;                 // 7問めから「前」
+    const cross = n > 3 && n !== 7;      // 4問めから、なん時の数がかわる
+    const slot = DAY.normal[n - 1];
+    const topic = U.pick(slot.slice(2));
+    const d = U.pick(topic.slice(1));
+    const s = wrap(pickTime(slot[0], slot[1], function (v) {
+      return v % 60 && cross === (back ? v % 60 < d : v % 60 + d >= 60);
+    }));
+    const sign = back ? -1 : 1;
+    const ans = wrap(s + sign * d);
+    const list = options(ans, [
+      cross ? [wrap(ans - sign * 60)] : [wrap(ans + 60), wrap(ans - 60)], // 「時」をかえわすれた答え
+      [wrap(ans + 10), wrap(ans - 10), wrap(ans + 5), wrap(ans - 5)],
+      [wrap(s - sign * d), wrap(ans + sign * 60), wrap(ans - sign * 50)],
+      [wrap(ans + 15), wrap(ans - 15), wrap(ans + 20), wrap(ans - 20)],
+    ], [s]);
+    return {
+      kind: 'shift',
+      ask: [topic[0], '<b>' + d + '分' + (back ? '前' : '後') + '</b>。なん時なん分？'],
+      clocks: [{ t: s, cap: 'いま', to: d + '分' + (back ? '前' : '後') }],
+      ans: ans,
+      end: s + sign * d,
+      list: list,
+      text: clockText,
+      steps: shiftSteps(s, d, sign),
+    };
+  }
+
+  /** 「4時まで20分。のこり10分で4時10分」のような考え方 */
+  function shiftSteps(s, d, sign) {
+    const m = minOf(s);
+    const end = s + sign * d;
+    const last = clockText(end);
+    if (sign > 0) {
+      const toHour = 60 - m;
+      if (m === 0) return [{ text: clockText(s) + ' から' }, { t: end, text: d + '分 すすむと ' + last }];
+      if (d < toHour) return [{ text: m + '分 ＋ ' + d + '分 ＝ ' + (m + d) + '分' }, { t: end, text: 'だから ' + last }];
+      if (d === toHour) return [{ text: 'あと ' + d + '分 すすむと' }, { t: end, text: last }];
+      return [{ t: s + toHour, text: hourOf(end) + '時まで あと ' + toHour + '分' }, { t: end, text: 'のこり ' + (d - toHour) + '分で ' + last }];
+    }
+    if (m === 0) return [{ text: clockText(s) + ' から' }, { t: end, text: d + '分 もどると ' + last }];
+    if (d < m) return [{ text: m + '分 － ' + d + '分 ＝ ' + (m - d) + '分' }, { t: end, text: 'だから ' + last }];
+    if (d === m) return [{ text: d + '分 もどると' }, { t: end, text: last }];
+    return [{ t: s - m, text: m + '分 もどると ' + hourOf(s) + '時' }, { t: end, text: 'あと ' + (d - m) + '分 もどって ' + last }];
+  }
+
+  /** むずかしい：「○時間○分後・前」 */
+  function makeLong(n) {
+    const back = n === 4 || n === 8;
+    const slot = DAY.hard[n - 1];
+    const d = U.rnd(1, 2) * 60 + five(10, 55);
+    const s = wrap(pickTime(slot[0], slot[1], function (v) { // なん時の数が、もう1つ かわる問題にする
+      return v % 60 && (back ? v % 60 < d % 60 : v % 60 + d % 60 >= 60);
+    }));
+    const sign = back ? -1 : 1;
+    const h = Math.floor(d / 60);
+    const ans = wrap(s + sign * d);
+    const list = options(ans, [
+      [wrap(ans - sign * 60)],                                       // くり上がりを わすれた答え
+      [wrap(ans + 10), wrap(ans - 10), wrap(ans + 20), wrap(ans - 20)],
+      [wrap(ans + sign * 60), wrap(ans - sign * 50), wrap(ans - sign * 70)],
+      [wrap(ans + 5), wrap(ans - 5)],
+    ], [s]);
+    const mid = s + sign * h * 60;
+    const word = back ? '前' : '後';
+    return {
+      kind: 'shift',
+      ask: [U.pick(slot.slice(2)), '<b>' + plain(spanText(d)) + word + '</b>。なん時なん分？'],
+      clocks: [{ t: s, cap: 'いま', to: plain(spanText(d)) + word }],
+      ans: ans,
+      end: s + sign * d,
+      list: list,
+      text: clockText,
+      steps: [{ t: mid, text: h + '時間' + word + 'は ' + plain(clockText(mid)) }, { t: s + sign * d, text: 'その ' + (d % 60) + '分' + word + 'で ' + clockText(ans) }],
+    };
+  }
+
+  /** むずかしい：2つの時計の あいだの時間 */
+  function makeSpan(n) {
+    const slot = DAY.hard[n - 1];
+    const carry = n > 3; // 1回めは そのまま引ける問題、あとは くり下がりのある問題
+    const d = U.rnd(1, 3) * 60 + five(10, carry ? 55 : 40);
+    const s = wrap(pickTime(slot[0], slot[1], function (v) { return v % 60 && carry === (v % 60 + d % 60 >= 60); }));
+    const e = s + d;
+    const h = Math.floor(d / 60);
+    const roughly = (Math.floor(e / 60) - Math.floor(s / 60)) * 60 + Math.abs(minOf(e) - minOf(s)); // 時どうし・分どうしを べつべつに引いた答え
+    const topic = U.pick(slot.slice(2));
+    const list = options(d, [
+      [roughly, d + 60],
+      [d + 10, d - 10, d + 20, d - 20].filter(function (v) { return v % 60; }),
+      [d - 60, d + 60].filter(function (v) { return v >= 60; }),
+      [d + 5, d - 5, d + 15, d - 15, d + 25].filter(function (v) { return v % 60; }),
+    ]);
+    const mid = s + h * 60;
+    return {
+      kind: 'span',
+      ask: [topic[0], 'なん時間なん分？'],
+      clocks: [{ t: s, cap: topic[1] }, { t: e, cap: topic[2] }],
+      ans: d,
+      end: e,
+      list: list,
+      text: spanText,
+      steps: [{ t: mid, text: plain(clockText(s)) + ' の ' + h + '時間後が ' + plain(clockText(mid)) }, { t: e, text: 'のこり ' + (d % 60) + '分で ' + spanText(d) }],
+    };
+  }
+
+  function make(level, n) {
+    if (level === 'easy') return makeRead(n);
+    if (level === 'normal') return makeShift(n);
+    return [3, 5, 7, 9].indexOf(n) >= 0 ? makeSpan(n) : makeLong(n);
+  }
+
+  /* ---------- 画面 ---------- */
+
+  Game.simple({
+    id: 'tokei',
+    emoji: '⏰',
+    title: '時計のけいさん',
+    lead: '朝おきてから 夜ねるまで。時計を見て、時刻を答えます。',
+    rules: [
+      '答えを4つからえらぶ。10問で1日がおわります。',
+      '<b>やさしい</b>：時計をよむ<br><b>ふつう</b>：「20分後は？」<br><b>むずかしい</b>：「1時間半後は？」',
+      'まちがえても大丈夫。針がうごいて教えてくれます。',
+    ],
+
+    build: function (stage, api) {
+      const st = api.state;
+      let timers = [];
+      let raf = 0;
+      let asked = [];
+      st.n = 0;
+      st.correct = 0;
+      st.time = 0;
+
+      stage.innerHTML =
+        '<div class="hud"><b id="qn">1</b> / ' + TOTAL + ' もんめ　せいかい <b id="ok">0</b></div>' +
+        '<div class="q-card tokei-card"><span class="tokei-sun" aria-hidden="true"></span><div class="tokei-ask" id="ask"></div><div class="tokei-faces" id="faces"></div></div>' +
+        '<div class="choices4 tokei-choices"></div>';
+      const askEl = stage.querySelector('#ask');
+      const faces = stage.querySelector('#faces');
+      const box = stage.querySelector('.choices4');
+      const card = stage.querySelector('.tokei-card');
+
+      // とちゅうでやめたら、予約した動きをぜんぶとりけす
+      new MutationObserver(function (m, mo) {
+        if (!askEl.isConnected) { timers.forEach(clearTimeout); cancelAnimationFrame(raf); mo.disconnect(); }
+      }).observe(document.getElementById('app'), { childList: true });
+      function later(fn, ms) { timers.push(setTimeout(function () { if (askEl.isConnected) fn(); }, ms)); }
+
+      function button(html, cls, fn) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = cls;
+        b.innerHTML = html;
+        if (fn) b.addEventListener('click', fn); else b.disabled = true;
+        box.appendChild(b);
+        return b;
+      }
+
+      function ask(lines, cls) {
+        askEl.className = 'tokei-ask ' + (cls || '');
+        askEl.innerHTML = lines.map(function (l) { return '<div>' + l + '</div>'; }).join('');
+      }
+
+      /** i 問めの空にする */
+      function sky(i) {
+        const k = SKY[i];
+        const sun = card.querySelector('.tokei-sun');
+        [['--sky1', k[0]], ['--sky2', k[1]], ['--land', k[2]], ['--x', k[4] + '%'], ['--y', k[5] + '%']].forEach(function (p) { card.style.setProperty(p[0], p[1]); });
+        if (k[3] === '🌙' && sun.textContent !== '🌙') { // 夜になった：月を、すべらせずに出す
+          sun.style.transition = 'none';
+          later(function () { sun.style.transition = ''; }, 100);
+          [[14, 60], [88, 52], [6, 76], [94, 72], [22, 88], [80, 90]].forEach(function (p) {
+            const s = document.createElement('span');
+            s.className = 'tokei-star';
+            s.textContent = '✦';
+            s.style.left = p[0] + '%';
+            s.style.top = p[1] + '%';
+            card.insertBefore(s, sun);
+          });
+        }
+        sun.textContent = k[3];
+      }
+
+      function next() {
+        timers.forEach(clearTimeout);
+        timers = [];
+        if (st.n >= TOTAL) { api.finish(); return; }
+        st.n++;
+        let q, k = 0;
+        do { q = make(api.level, st.n); k++; } while (asked.indexOf(q.ask[0] + q.ans) >= 0 && k < 30); // おなじ問題を2度出さない
+        asked.push(q.ask[0] + q.ans);
+        st.q = q;
+        st.lock = false;
+        stage.querySelector('#qn').textContent = st.n;
+        ask(q.ask);
+        sky(st.n - 1);
+        faces.innerHTML = q.clocks.map(function (c, i) {
+          return (i ? '<span class="to">→</span>' : '') + '<figure>' + clock(c.t) + (c.cap ? '<figcaption>' + c.cap + '</figcaption>' : '') + '</figure>';
+        }).join('');
+        box.innerHTML = '';
+        st.btns = q.list.map(function (v, i) { return button(q.text(v), '', function () { answer(i); }); });
+        api.sound.pop();
+        st.from = Date.now();
+      }
+
+      /** 針を from から to まで、ms かけて回す */
+      function sweep(from, to, ms, ticks) {
+        const svg = faces.querySelector('svg');
+        const t0 = Date.now();
+        cancelAnimationFrame(raf);
+        const step = function () {
+          const p = Math.min(1, (Date.now() - t0) / ms);
+          const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+          setHands(svg, from + (to - from) * e);
+          if (p < 1 && svg.isConnected) raf = requestAnimationFrame(step);
+        };
+        step();
+        later(function () { if (svg.isConnected) setHands(svg, to); }, ms + 60);
+        if (ticks) for (let i = 0; i < ms / 220; i++) api.sound.tick(api.sound.now() + i * 0.22, false, 0.35); // 時計の「カチカチ」
+      }
+
+      function caption(q) {
+        const c = faces.querySelector('figcaption');
+        if (c && q.clocks[0].to) c.textContent = q.clocks[0].to;
+      }
+
+      function answer(i) {
+        if (st.lock) return;
+        st.lock = true;
+        st.time += (Date.now() - st.from) / 1000;
+        const q = st.q;
+        const good = q.list.indexOf(q.ans);
+        st.btns.forEach(function (b) { b.disabled = true; });
+        st.btns[good].classList.add('right');
+        api.progress(st.n / TOTAL);
+        if (i === good) {
+          st.correct++;
+          stage.querySelector('#ok').textContent = st.correct;
+          api.sound.ok();
+          api.say('せいかい！', 'good');
+          if (q.kind === 'read') { later(next, 900); return; }
+          sweep(q.clocks[0].t, q.end, 800);
+          caption(q);
+          later(next, 1500);
+        } else {
+          st.btns[i].classList.add('wrong');
+          api.sound.ng();
+          api.say('おしい！', 'miss');
+          later(explain, 700);
+        }
+      }
+
+      /** まちがえたとき：考え方を2だんかいで見せて、「つぎへ」を待つ */
+      function explain() {
+        const q = st.q;
+        ask([q.steps[0].text, q.steps[1].text], 'told');
+        const second = askEl.lastChild;
+        second.classList.add('wait');
+        box.innerHTML = '';
+        button('こたえは ' + q.text(q.ans), 'right wide');
+        button('つぎへ ›', 'primary wide', function () {
+          this.disabled = true;
+          later(next, 300); // 2回つづけておしても、つぎの問題の答えを おしてしまわないように
+        });
+        const from = q.clocks[0].t;
+        const mid = q.steps[0].t == null ? from : q.steps[0].t;
+        if (mid !== from) sweep(from, mid, 900, true);
+        later(function () {
+          second.classList.remove('wait');
+          if (q.end != null) { sweep(mid, q.end, 900, true); caption(q); } else api.sound.tick();
+        }, mid !== from ? 1700 : 1100);
+      }
+
+      next();
+    },
+
+    result: function (api) {
+      const st = api.state;
+      const t = Math.round(st.time);
+      return {
+        rate: st.correct / TOTAL,
+        // 正解が多いほど良い。同じなら早いほう（説明を読んでいる時間は入れない）。
+        record: { score: st.correct * 100000 - t, text: st.correct + ' / ' + TOTAL + ' 問・' + U.time(t) },
+        rows: [
+          ['せいかい', st.correct + ' / ' + TOTAL + ' 問'],
+          ['かんがえた時間', U.time(t)],
+        ],
+      };
+    },
+  });
+})();
+</script>
+</body>
+</html>

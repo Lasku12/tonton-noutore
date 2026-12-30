@@ -8,6 +8,24 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../css/style.css">
+<style>
+  /* おなじ絵さがし 専用の見た目 */
+  .sample { flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; height: 112px; background: #fff9db; border: 2px solid #ffe066; border-radius: 18px; padding: 4px 12px; font-size: 21px; font-weight: 700; line-height: 1.4; }
+  .sample svg { width: 104px; height: 104px; flex: none; }
+  .sample b { font-size: 1.35em; color: var(--a-dark); }
+  .sample.pair { background: #e4f5f8; border-color: #9fd8e2; }
+  .tile { padding: 3px; }
+  .tile svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+  .tile.pick { border-color: var(--gold); border-width: 6px; background: #fff3bf; padding: 0; }
+  .tile.right { border-width: 6px; padding: 0; animation: found 0.45s ease-out; }
+  .tile.out { opacity: 0.2; border-style: dashed; transition: opacity 0.6s; }
+  @keyframes found { 0% { transform: scale(1); } 45% { transform: scale(1.14); } 100% { transform: scale(1); } }
+  @media (max-height: 700px) {
+    .sample { height: 88px; font-size: 19px; }
+    .sample svg { width: 82px; height: 82px; }
+    .tile-grid { gap: 6px; }
+  }
+</style>
 </head>
 <body class="game">
 <div id="app"></div>
@@ -16,23 +34,186 @@
 <script src="../js/quiz.js"></script>
 <script src="../js/pwa.js"></script>
 <script>
-/* おなじ絵さがし：見本とおなじ絵を、たくさんの絵の中から1つさがす。 */
+/*
+ * おなじ絵さがし：見本とおなじ絵を1つさがす。ときどき「見本なしで、おなじ絵を2つさがす」回がある。
+ *
+ * 絵は絵文字ではなく、その場で描いた図（SVG）。目・もよう・形などの「部品」の組み合わせでできているので、
+ * どの機種でも同じ見え方になり、「どこが何か所ちがうか」をむずかしさに合わせて決められる。
+ * 色だけがちがう絵は、おなじ画面に出さない（色の見え方に たよらないように）。
+ */
 (function () {
   'use strict';
   const U = Util;
-
-  const MIX = ['🍎', '🚗', '🐶', '🌻', '☂️', '⏰', '🎈', '🐟', '🔑', '✂️', '🍌', '👓', '🧦', '🍵', '🚌', '⭐'];
-  const ANIMALS = ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵'];
-  const FOODS = ['🍎', '🍊', '🍋', '🍑', '🍒', '🍓', '🍅', '🍐', '🍏', '🥭', '🍈', '🍇'];
-  const FACES = ['😀', '😃', '😄', '😁', '😆', '😊', '🙂', '😉', '😌', '😋', '😙', '😗'];
-  const MOONS = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'];
-  const CLOCKS = ['🕐', '🕑', '🕒', '🕓', '🕔', '🕕', '🕖', '🕗', '🕘', '🕙', '🕚', '🕛'];
-  const LV = {
-    easy: { cols: 3, rows: 3, sets: [MIX], pace: 3 },                    // ばらばらの絵
-    normal: { cols: 4, rows: 4, sets: [ANIMALS, FOODS], pace: 4.5 },     // 同じなかまの絵
-    hard: { cols: 5, rows: 5, sets: [FACES, MOONS, CLOCKS], pace: 7 },   // よくにた絵
-  };
   const TOTAL = 10;
+  const INK = '#4a3728';
+
+  /* ---------- 描くための小道具 ---------- */
+  function P(d, fill, w) { return '<path d="' + d + '" fill="' + (fill || 'none') + '" stroke="' + INK + '" stroke-width="' + (w || 3) + '" stroke-linejoin="round" stroke-linecap="round"/>'; }
+  function L(d, color, w) { return '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
+  function E(x, y, rx, ry, fill) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="' + fill + '" stroke="' + INK + '" stroke-width="3"/>'; }
+  function O(x, y, r, fill) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + fill + '"/>'; }
+  function eyes(k, x1, x2, y, r) { // 目：まる／にっこり／ねむい
+    if (k === 0) return O(x1, y, r, INK) + O(x2, y, r, INK) + O(x1 + r * 0.35, y - r * 0.35, r * 0.35, '#fff') + O(x2 + r * 0.35, y - r * 0.35, r * 0.35, '#fff');
+    if (k === 1) return [x1, x2].map(function (x) { return L('M' + (x - r * 1.5) + ' ' + (y + r * 0.6) + ' Q' + x + ' ' + (y - r * 1.9) + ' ' + (x + r * 1.5) + ' ' + (y + r * 0.6), INK, 3.6); }).join('');
+    return [x1, x2].map(function (x) { return L('M' + (x - r * 1.5) + ' ' + y + ' H' + (x + r * 1.5), INK, 3.8); }).join('');
+  }
+
+  /*
+   * 絵の種類。n は部品ごとの選択肢の数で、先頭は必ず「色」。draw(f) は、えらんだ部品の番号 f から絵を描く。
+   */
+  const KIND = {
+    // ねこ：もよう／目／かざり
+    neko: {
+      n: [3, 3, 3, 3],
+      draw: function (f) {
+        const c = [['#f8b765', '#c8742a'], ['#c3cad2', '#6f7a86'], ['#fff1d8', '#b98a5c']][f[0]];
+        return P('M17 52 L19 11 L47 29 Z', c[0]) + P('M83 52 L81 11 L53 29 Z', c[0]) +
+          '<path d="M25 36 L26 22 L37 29Z M75 36 L74 22 L63 29Z" fill="#f4a3a3"/>' +
+          E(50, 57, 38, 32, c[0]) +
+          (f[1] === 1 ? L('M50 29 V42 M38 31 V41 M62 31 V41', c[1], 5) : f[1] === 2 ? '<path d="M54 27 Q88 26 86 60 Q70 72 56 58 Z" fill="' + c[1] + '" opacity="0.75"/>' : '') +
+          eyes(f[2], 34, 66, 55, 5.6) +
+          '<path d="M45.5 64 H54.5 L50 69.5 Z" fill="#dd6f78"/>' + L('M50 70 Q46 77 40 74 M50 70 Q54 77 60 74', INK, 2.6) +
+          L('M8 60 L20 62 M8 71 L21 69 M92 60 L80 62 M92 71 L79 69', INK, 2) +
+          (f[3] === 1 ? P('M74 20 L58 10 V30 Z M74 20 L91 10 V30 Z', '#e4575f', 2.6) + O(74, 20, 5, '#b8333c')
+            : f[3] === 2 ? L('M28 87 Q50 96 72 87', '#d2434c', 7) + O(50, 92, 7, '#f6c63c') + L('M44 92 H56', INK, 2) : '');
+      },
+    },
+    // さかな：もよう／しっぽ／せびれ／向き
+    sakana: {
+      n: [3, 3, 3, 3, 2],
+      draw: function (f) {
+        const c = [['#ff9d6b', '#d3582a'], ['#7cc7e0', '#2b7f9e'], ['#f7d469', '#b98412']][f[0]];
+        const tail = ['M30 50 L5 28 L5 72 Z', 'M30 50 Q22 22 7 30 Q0 50 7 70 Q22 78 30 50 Z', 'M30 50 L3 22 L15 50 L3 78 Z'][f[2]];
+        const fin = ['M44 30 Q56 10 72 30 Z', 'M40 32 L46 9 L55 25 L62 8 L74 31 Z', 'M50 30 L78 10 L74 33 Z'][f[3]];
+        const g = P(tail, c[1]) + P(fin, c[1]) + E(58, 52, 36, 25, c[0]) +
+          (f[1] === 0 ? L('M44 32 V72 M56 29 V75 M68 32 V60', c[1], 5) : f[1] === 1 ? O(40, 46, 4.5, c[1]) + O(52, 38, 4.5, c[1]) + O(52, 58, 4.5, c[1]) + O(64, 46, 4.5, c[1]) + O(66, 65, 4.5, c[1]) + O(39, 61, 4.5, c[1])
+            : L('M42 34 Q52 42 42 50 M42 52 Q52 60 42 68 M56 32 Q66 41 56 50 M56 54 Q66 62 56 72', c[1], 3.6)) +
+          '<circle cx="79" cy="46" r="7" fill="#fff" stroke="' + INK + '" stroke-width="2.4"/>' + O(80.5, 46, 3.6, INK) + L('M92 58 Q86 63 80 60', INK, 2.8);
+        return f[4] ? '<g transform="translate(100 0) scale(-1 1)">' + g + '</g>' : g;
+      },
+    },
+    // はちうえの花：花びら／葉／はち
+    hana: {
+      n: [3, 3, 3, 3],
+      draw: function (f) {
+        const c = [['#f58fb0', '#f7d154'], ['#a58ae0', '#ffe9a0'], ['#ffd24d', '#c9722b']][f[0]];
+        let petals = '';
+        if (f[1] === 0) for (let i = 0; i < 5; i++) petals += '<ellipse cx="50" cy="17" rx="11.5" ry="13" transform="rotate(' + i * 72 + ' 50 33)" fill="' + c[0] + '" stroke="' + INK + '" stroke-width="2.6"/>';
+        if (f[1] === 1) for (let i = 0; i < 10; i++) petals += '<ellipse cx="50" cy="16" rx="5" ry="12.5" transform="rotate(' + i * 36 + ' 50 33)" fill="' + c[0] + '" stroke="' + INK + '" stroke-width="2.4"/>';
+        const head = f[1] === 2 ? P('M31 14 L41 25 L50 9 L59 25 L69 14 V34 Q69 50 50 50 Q31 50 31 34 Z', c[0]) : petals + '<circle cx="50" cy="33" r="9" fill="' + c[1] + '" stroke="' + INK + '" stroke-width="2.6"/>';
+        const left = P('M50 66 Q34 48 20 56 Q30 72 50 68 Z', '#7cc36b', 2.6), right = P('M50 66 Q66 48 80 56 Q70 72 50 68 Z', '#7cc36b', 2.6);
+        return L('M50 38 V74', '#4d8f3f', 5) + (f[2] !== 1 ? left : '') + (f[2] !== 0 ? right : '') + head +
+          P('M30 74 H70 L65 97 H35 Z', '#d98a5b') +
+          (f[3] === 1 ? L('M34 82 H66 M35.5 89.5 H64.5', '#fff3dc', 4) : f[3] === 2 ? O(41, 85, 3.6, '#fff3dc') + O(50, 85, 3.6, '#fff3dc') + O(59, 85, 3.6, '#fff3dc') : '');
+      },
+    },
+    // いえ：やね／まど／とびら・えんとつ
+    ie: {
+      n: [3, 3, 3, 3],
+      draw: function (f) {
+        const c = ['#e2705c', '#5f9fc0', '#79b06a'][f[0]];
+        const roof = ['M8 48 L50 10 L92 48 Z', 'M8 48 L26 16 H74 L92 48 Z', 'M8 48 Q12 10 50 10 Q88 10 92 48 Z'][f[1]];
+        const doorL = f[3] !== 1;
+        const wx = doorL ? 65 : 35;
+        const win = f[2] === 0 ? '<rect x="' + (wx - 10) + '" y="56" width="20" height="20" fill="#cdeaf5" stroke="' + INK + '" stroke-width="2.8"/>' + L('M' + wx + ' 56 V76 M' + (wx - 10) + ' 66 H' + (wx + 10), INK, 2.4)
+          : f[2] === 1 ? '<circle cx="' + wx + '" cy="66" r="11" fill="#cdeaf5" stroke="' + INK + '" stroke-width="2.8"/>' + L('M' + wx + ' 55 V77 M' + (wx - 11) + ' 66 H' + (wx + 11), INK, 2.4)
+          : '<rect x="' + (wx - 13) + '" y="57" width="10" height="17" fill="#cdeaf5" stroke="' + INK + '" stroke-width="2.6"/><rect x="' + (wx + 3) + '" y="57" width="10" height="17" fill="#cdeaf5" stroke="' + INK + '" stroke-width="2.6"/>';
+        const dx = doorL ? 27 : 57;
+        return (f[3] === 2 ? P('M68 30 V6 H80 V38 Z', '#b98a6a') : '') +
+          P('M17 48 H83 V94 H17 Z', '#fff0d6') + P(roof, c) + win +
+          P('M' + dx + ' 94 V67 Q' + dx + ' 57 ' + (dx + 8) + ' 57 Q' + (dx + 16) + ' 57 ' + (dx + 16) + ' 67 V94 Z', '#b9774a') + O(dx + 12, 78, 1.9, INK);
+      },
+    },
+    // こけし：かみがた／目／着物のもよう
+    kokeshi: {
+      n: [3, 3, 3, 3],
+      draw: function (f) {
+        const c = ['#e2705c', '#4f9db3', '#8d74c9'][f[0]];
+        const hair = f[1] === 1 ? P('M23 42 Q21 10 50 9 Q79 10 77 42 Q60 38 50 17 Q40 38 23 42 Z', '#3b302b', 2) : P('M23 40 Q21 10 50 9 Q79 10 77 40 L71 40 L70 28 H30 L29 40 Z', '#3b302b', 2);
+        return P('M31 96 L35 62 H65 L69 96 Z', c) +
+          (f[3] === 0 ? L('M34 74 H66 M33 86 H67', '#fff3dc', 5) : f[3] === 1 ? O(42, 74, 3.6, '#fff3dc') + O(57, 74, 3.6, '#fff3dc') + O(50, 83, 3.6, '#fff3dc') + O(41, 90, 3.2, '#fff3dc') + O(59, 90, 3.2, '#fff3dc')
+            : [0, 72, 144, 216, 288].map(function (a) { return '<ellipse cx="50" cy="73.5" rx="4" ry="6" transform="rotate(' + a + ' 50 80)" fill="#fff3dc"/>'; }).join('') + O(50, 80, 3.2, '#f7c83e')) +
+          (f[1] === 2 ? '<circle cx="50" cy="9" r="8" fill="#3b302b"/>' + L('M41 15 H59', '#e4575f', 4) : '') +
+          E(50, 39, 27, 26, '#ffe6cc') + hair +
+          eyes(f[2], 39, 61, 43, 4.2) + O(32, 51, 4.2, '#f7b1a6') + O(68, 51, 4.2, '#f7b1a6') + L('M46 54 Q50 58 54 54', '#c8464f', 3);
+      },
+    },
+  };
+  const NAMES = Object.keys(KIND);
+
+  function pic(kind, f) {
+    return '<svg viewBox="0 0 100 100" aria-hidden="true">' + KIND[kind].draw(f) + '</svg>';
+  }
+
+  /* ---------- 問題を作る（画面とは切りはなしてある） ---------- */
+
+  // one … 見本とおなじ絵を1つ／pair … 見本なしで、おなじ絵を2つ。どの回が pair かは決めてある。
+  const LV = {
+    easy: { one: [3, 3], pair: [2, 3], pairAt: [5, 10], pace: 4.5, help: 12, color: 'mix', near: 2 },
+    normal: { one: [3, 4], pair: [3, 3], pairAt: [4, 7, 10], pace: 7, help: 15, color: 'mix', near: 1 },
+    hard: { one: [4, 5], pair: [3, 4], pairAt: [3, 6, 10], pace: 11, help: 20, color: 'one', near: 1 },
+  };
+
+  /** 色のほかに ちがう部品の数 */
+  function shapeDiff(a, b) {
+    let d = 0;
+    for (let i = 1; i < a.length; i++) if (a[i] !== b[i]) d++;
+    return d;
+  }
+
+  function allOf(kind, color) {
+    let out = [[]];
+    KIND[kind].n.forEach(function (k, i) {
+      const next = [];
+      out.forEach(function (f) {
+        if (i === 0 && color != null) { next.push([color]); return; }
+        for (let v = 0; v < k; v++) next.push(f.concat(v));
+      });
+      out = next;
+    });
+    return out;
+  }
+
+  function makeRound(level, no, kind) {
+    const lv = LV[level];
+    const pair = lv.pairAt.indexOf(no) >= 0;
+    const size = pair ? lv.pair : lv.one;
+    const count = size[0] * size[1];
+    const all = U.shuffle(allOf(kind, lv.color === 'one' ? U.rnd(0, 2) : null));
+    const target = all[0];
+    // 見本とは形が near か所以上ちがう絵を、にている順に多めにとる。絵どうしも、色だけのちがいにはしない。
+    const rest = all.slice(1).filter(function (f) { return shapeDiff(f, target) >= lv.near; });
+    if (level === 'hard' || (level === 'normal' && !pair)) rest.sort(function (a, b) { return shapeDiff(a, target) - shapeDiff(b, target) + (Math.random() - 0.5) * 1.6; });
+    const tiles = [target];
+    if (pair) tiles.push(target);
+    for (let i = 0; i < rest.length && tiles.length < count; i++) {
+      const ok = tiles.every(function (t) { return shapeDiff(t, rest[i]) >= (pair && level === 'easy' ? 2 : 1); });
+      if (ok) tiles.push(rest[i]);
+    }
+    // たりないとき（組み合わせが少ない絵）は、2か所のちがいをゆるめて足す
+    for (let i = 0; i < rest.length && tiles.length < count; i++) {
+      if (tiles.every(function (t) { return shapeDiff(t, rest[i]) >= 1; })) tiles.push(rest[i]);
+    }
+    return { pair: pair, kind: kind, cols: size[0], rows: size[1], target: target, tiles: U.shuffle(tiles) };
+  }
+
+  /** 10回ぶん。5種類の絵を2回ずつ。おなじ種類は続けない。 */
+  function makeSet(level) {
+    const a = U.shuffle(NAMES.slice());
+    let b;
+    do { b = U.shuffle(NAMES.slice()); } while (b[0] === a[4]);
+    return a.concat(b).map(function (kind, i) { return makeRound(level, i + 1, kind); });
+  }
+
+  function stopwatch() {
+    let acc = 0, t0 = 0, held = false;
+    return {
+      on: function () { if (!t0) t0 = Date.now(); },
+      off: function () { if (t0) acc += Date.now() - t0; t0 = 0; },
+      hide: function (h) { if (h && t0) { this.off(); held = true; } else if (!h && held) { held = false; this.on(); } },
+      sec: function () { return (acc + (t0 ? Date.now() - t0 : 0)) / 1000; },
+    };
+  }
 
   Game.simple({
     id: 'onaji',
@@ -40,65 +221,114 @@
     title: 'おなじ絵さがし',
     lead: '上の見本とおなじ絵を、下のたくさんの絵の中からさがします。',
     rules: [
-      '上に見本の絵が1つ出ます。',
-      '下にならんだ絵の中に、おなじ絵が1つだけある。見つけたらおす。',
-      '10回あります。ぜんぶ見つけるまでの時間をはかります。',
+      '目・もよう・形を よく見くらべて、おなじ絵をおす。',
+      'ときどき<b>見本なし</b>の回があります。<b>おなじ絵を2つ</b>見つけて、両方おす。',
+      '10回あります。まよっていると、ちがう絵が 少しずつ うすくなります。',
     ],
 
     build: function (stage, api) {
       const st = api.state;
-      const lv = LV[api.level] || LV.easy;
-      const n = lv.cols * lv.rows;
+      const level = LV[api.level] ? api.level : 'easy';
+      const lv = LV[level];
+      const set = makeSet(level);
+      const clock = stopwatch();
       st.lv = lv;
-      st.round = 0;
+      st.clock = clock;
+      st.no = 0;
       st.miss = 0;
-      st.lock = false;
+      st.best = Infinity;
+      let helpTimer = 0;
+      window.__onaji.now = set; // 確かめ用
+
+      const alive = function () { return document.body.contains(stage); };
+      document.addEventListener('visibilitychange', function vis() {
+        if (!alive()) { document.removeEventListener('visibilitychange', vis); return; }
+        clock.hide(document.hidden);
+      });
 
       stage.innerHTML =
         '<div class="hud"><b id="rn">1</b> / ' + TOTAL + ' 回目</div>' +
-        '<div class="sample-box"><span>これと おなじ絵は どこ？</span><b id="sm"></b></div>' +
-        '<div class="tile-grid" style="grid-template-columns:repeat(' + lv.cols + ',1fr);grid-template-rows:repeat(' + lv.rows + ',1fr);--fs:' +
-        (lv.cols >= 5 ? 'min(38px, 10vw)' : lv.cols === 4 ? 'min(46px, 12vw)' : 'min(56px, 15vw)') + '"></div>';
-      const rnEl = stage.querySelector('#rn');
+        '<div class="sample" id="sm"></div><div class="tile-grid"></div>';
       const smEl = stage.querySelector('#sm');
       const grid = stage.querySelector('.tile-grid');
 
       function round() {
-        if (st.round >= TOTAL) { st.time = api.elapsed(); api.finish(); return; }
-        st.round++;
-        st.lock = false;
-        rnEl.textContent = st.round;
-        const set = U.pick(lv.sets);
-        const target = U.pick(set);
-        const others = U.shuffle(set.filter(function (p) { return p !== target; }));
-        const pics = [target];
-        for (let i = 0; pics.length < n; i++) pics.push(others[i % others.length]); // ほかの絵は、まんべんなく
-        U.shuffle(pics);
-        smEl.textContent = target;
+        if (!alive()) return;
+        if (st.no >= TOTAL) { st.done = true; api.finish(); return; }
+        const r = set[st.no];
+        st.no++;
+        stage.querySelector('#rn').textContent = st.no;
+        smEl.className = 'sample' + (r.pair ? ' pair' : '');
+        smEl.innerHTML = r.pair ? '<span>おなじ絵が <b>2つ</b> あります。<br>どれと どれ？</span>' : '<span>これと<br>おなじ絵は どこ？</span>' + pic(r.kind, r.target);
+        grid.style.gridTemplateColumns = 'repeat(' + r.cols + ',1fr)';
+        grid.style.gridTemplateRows = 'repeat(' + r.rows + ',1fr)';
         grid.innerHTML = '';
-        pics.forEach(function (p) {
+        const before = clock.sec();
+        const openAt = Date.now() + (st.no === 1 ? 450 : 200);
+        let open = true;
+        let picked = null;
+
+        const btns = r.tiles.map(function (f) {
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'tile';
-          b.textContent = p;
-          b.addEventListener('click', function () {
-            if (st.lock) return;
-            if (p === target) {
-              st.lock = true;
-              b.classList.add('right');
-              api.progress(st.round / TOTAL);
-              api.sound.ok();
-              setTimeout(round, 600);
-            } else {
-              st.miss++;
-              b.classList.remove('shake');
-              void b.offsetWidth;
-              b.classList.add('shake', 'wrong');
-              api.sound.tick();
-            }
-          });
+          b.innerHTML = pic(r.kind, f);
+          b.dataset.t = f === r.target ? 1 : 0;
+          b.addEventListener('click', function () { if (open && Date.now() > openAt && !b.classList.contains('out')) press(b, f === r.target); });
           grid.appendChild(b);
+          return b;
         });
+
+        function shake(b) {
+          b.classList.remove('shake', 'pick');
+          void b.offsetWidth;
+          b.classList.add('shake');
+        }
+
+        function press(b, hit) {
+          if (r.pair) {
+            if (b === picked) { b.classList.remove('pick'); picked = null; api.sound.tick(); return; }
+            if (!picked) { picked = b; b.classList.add('pick'); api.sound.tick(); return; }
+            if (hit && picked.dataset.t === '1') { win([picked, b]); return; }
+            st.miss++;
+            shake(picked);
+            shake(b);
+            picked = null;
+            api.sound.ng();
+            api.say('どこかが ちがいます', 'info');
+            return;
+          }
+          if (hit) { win([b]); return; }
+          st.miss++;
+          shake(b);
+          b.classList.add('out'); // ちがうと分かった絵は、うすくする（同じ所を2度おしても、まちがいは増えない）
+          api.sound.tick();
+        }
+
+        function win(list) {
+          open = false;
+          clock.off();
+          clearTimeout(helpTimer);
+          st.best = Math.min(st.best, clock.sec() - before);
+          list.forEach(function (b) { b.classList.remove('pick', 'shake'); b.classList.add('right'); });
+          api.progress(st.no / TOTAL);
+          api.sound.ok();
+          setTimeout(round, r.pair ? 950 : 750);
+        }
+
+        // しばらく見つからないときは、ちがう絵を1つずつ うすくしていく（かならず見つけて終われるように）
+        function help() {
+          if (!open || !alive()) return;
+          const rest = btns.filter(function (b) { return b.dataset.t === '0' && !b.classList.contains('out') && b !== picked; });
+          if (rest.length > 2) {
+            U.pick(rest).classList.add('out');
+            helpTimer = setTimeout(help, 2200);
+          }
+        }
+        clearTimeout(helpTimer);
+        helpTimer = setTimeout(help, lv.help * 1000);
+
+        clock.on();
         api.sound.pop();
       }
 
@@ -107,19 +337,22 @@
 
     result: function (api) {
       const st = api.state;
-      const t = st.time || api.elapsed();
-      const done = st.round >= TOTAL && st.time;
+      const t = st.clock.sec();
       return {
-        rate: done ? Math.min(1, TOTAL * st.lv.pace * 1.2 / Math.max(t, 0.1)) : 0,
-        // 早いほど良い。まちがい1回につき3秒ぶん不利にして比べる。
-        record: done ? { score: Math.round(t * 10) + st.miss * 30, text: t.toFixed(1) + '秒' + (st.miss ? '（まちがい ' + st.miss + ' 回）' : ''), low: true } : null,
+        // さいごまでできたら、★2つより下にはしない
+        rate: st.done ? Math.max(0.56, Math.min(1, TOTAL * st.lv.pace * 0.85 / Math.max(t + st.miss * 3, 0.1))) : 0,
+        // 早いほど良い。まちがい1回につき3秒ぶん不利にして比べる。（100万を引いてあるのは、絵文字だったころの記録と入れかわるようにするため）
+        record: st.done ? { score: Math.round(t * 10) + st.miss * 30 - 1e6, text: t.toFixed(1) + '秒' + (st.miss ? '（まちがい ' + st.miss + ' 回）' : ''), low: true } : null,
         rows: [
           ['かかった時間', t.toFixed(1) + ' 秒'],
-          ['まちがえた回数', st.miss + ' 回'],
+          ['いちばん早かった回', st.best < Infinity ? st.best.toFixed(1) + ' 秒' : '－'],
         ],
       };
     },
   });
+
+  // 確かめ用（出題の検査・絵の一覧に使う）
+  window.__onaji = { makeSet: makeSet, KIND: KIND, NAMES: NAMES, pic: pic, shapeDiff: shapeDiff, allOf: allOf, LV: LV };
 })();
 </script>
 </body>

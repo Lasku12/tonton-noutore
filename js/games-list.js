@@ -4,6 +4,9 @@ window.GAME_CATS = [
   { key: 'memory', title: '🧠 きおく', note: 'おぼえる' },
   { key: 'calc', title: '🔢 けいさん', note: '数をあつかう' },
   { key: 'look', title: '👀 見る・さがす', note: 'すばやく見つける' },
+  { key: 'switch', title: '✋ きりかえ・がまん', note: 'つられずに動く' },
+  { key: 'puzzle', title: '🧩 パズル', note: 'じっくり考える' },
+  { key: 'word', title: '📖 ことば', note: 'ことばと知識' },
 ];
 
 window.GAMES = [
@@ -114,5 +117,105 @@ window.GAMES = [
     desc: '見本とおなじ絵を、たくさんの中から1つさがす。',
     tag: '見くらべる',
     href: 'games/onaji.html',
+  },
+  {
+    id: 'pittari',
+    cat: 'calc',
+    emoji: '🔟',
+    title: 'ぴったり10',
+    desc: '足してぴったりの数になるタイルを消す。下から絵が出てくる。',
+    tag: 'たし算・組みあわせ',
+    href: 'games/pittari.html',
+    wip: true, // 作りかけ（作業者が磨いている最中）
+  },
+  {
+    id: 'tokei',
+    cat: 'calc',
+    emoji: '⏰',
+    title: '時計のけいさん',
+    desc: '朝おきてから夜ねるまで。針の時計を見て時刻を答える。',
+    tag: '時計・時間',
+    href: 'games/tokei.html',
+    wip: true, // 作りかけ（作業者が磨いている最中）
+  },
+  {
+    id: 'okane',
+    cat: 'calc',
+    emoji: '💰',
+    title: 'お金かぞえ',
+    desc: 'ポケットやひきだしから出てきたお金。ぜんぶでいくら？',
+    tag: 'お金・数える',
+    href: 'games/okane.html',
+    wip: true, // 作りかけ（作業者が磨いている最中）
+  },
+  {
+    id: 'suuji',
+    cat: 'memory',
+    emoji: '📞',
+    title: '数字おぼえ',
+    desc: '出てきた数字をおぼえて、同じようにおす。',
+    tag: '数字をおぼえる',
+    href: 'games/suuji.html',
+    wip: true, // 作りかけ（作業者が磨いている最中）
+  },
+  {
+    id: 'kaimono',
+    cat: 'memory',
+    emoji: '🛒',
+    title: '買いものメモ',
+    desc: 'メモをおぼえて、たなから買うものをえらぶ。',
+    tag: 'ことばをおぼえる',
+    href: 'games/kaimono.html',
+    wip: true, // 作りかけ（作業者が磨いている最中）
+  },
+  {
+    id: 'machigai',
+    cat: 'look',
+    emoji: '🖼️',
+    title: 'まちがいさがし',
+    desc: '2まいの絵をくらべて、ちがう所を見つけて丸をつける。',
+    tag: '見くらべる',
+    href: 'games/machigai.html',
+    wip: true, // 作りかけ（作業者が磨いている最中）
+  },
+  {
+    id: 'janken',
+    cat: 'switch',
+    emoji: '✌️',
+    title: 'あとだしじゃんけん',
+    desc: '「かってね」「まけてね」。言われたとおりの手を出す。',
+    tag: 'つられない',
+    href: 'games/janken.html',
+    wip: true, // 作りかけ（作業者が磨いている最中）
+  },
+  {
+    id: 'hata',
+    cat: 'switch',
+    emoji: '🚩',
+    title: 'たぬきの旗あげ',
+    desc: '「赤あげて、白あげないで」。言うとおりに旗を動かす。ひっかけに ご用心。',
+    tag: 'ことばどおりに・がまん',
+    href: 'games/hata.html',
+    wip: true, // 作りかけ（作業者が磨いている最中）
+  },
+  {
+    id: 'suudoku',
+    cat: 'puzzle',
+    emoji: '🧩',
+    title: '数字パズル',
+    desc: 'たて・よこ・わくの中に、同じ数字が入らないようにうめる。',
+    tag: 'すじみちを立てる',
+    href: 'games/suudoku.html',
+    wip: true, // 作りかけ（作業者が磨いている最中）
+  },
+  {
+    id: 'kanji',
+    cat: 'word',
+    emoji: '📖',
+    title: '漢字の読み',
+    desc: '漢字の読み方を、4つの中からえらぶ。意味のヒントつき。',
+    tag: 'ことば・漢字',
+    href: 'games/kanji.html',
+    wip: true,
   },
 ];

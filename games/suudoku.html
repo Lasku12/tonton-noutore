@@ -1,0 +1,1033 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#e8590c">
+<title>数字パズル｜トントン脳トレ</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+/* 数字パズルだけの見た目 */
+
+/* ことばの切れ目でだけ行を分ける */
+.suudoku-ph { display: inline-block; }
+
+/* ---- 説明画面の見本 ---- */
+.suudoku-ex { display: flex; align-items: center; gap: 4px; margin: 6px 0 2px; font-weight: 800; }
+.suudoku-ex i {
+  font-style: normal; width: 38px; height: 38px; display: grid; place-items: center; font-size: 22px;
+  background: #ffe27a; border: 2px solid #6b4a2b; border-radius: 6px;
+}
+.suudoku-ex i.q { background: #fff; color: var(--a-dark); border: 3px solid var(--a); }
+.suudoku-ex span { margin-left: 8px; font-size: 17px; }
+.suudoku-ex b { font-size: 24px; color: var(--b); }
+
+/* ---- ばんめん ---- */
+.suudoku-rule {
+  flex: none; margin: 0 0 6px; text-align: center; white-space: nowrap;
+  font-size: min(17px, 4.5vw); font-weight: 700; line-height: 1.6;
+}
+.suudoku-rule mark { background: #ffe27a; color: inherit; border-radius: 6px; padding: 1px 4px; }
+
+.suudoku-space { flex: 1; min-height: 0; display: grid; place-items: center; position: relative; }
+.suudoku-board { position: relative; }
+.suudoku-frame { position: absolute; background: #6b4a2b; border-radius: 12px; }
+.suudoku-box { position: absolute; background: #d8c2a0; border-radius: 5px; }
+
+.suudoku-cell {
+  position: absolute; padding: 0; border: none; border-radius: 4px;
+  background: #fff; color: var(--b); font-weight: 800; line-height: 1;
+  display: grid; place-items: center; touch-action: manipulation;
+}
+.suudoku-cell span { display: block; pointer-events: none; }
+.suudoku-cell.given { background: #f5ead8; color: var(--ink); }
+
+/* 黄色＝えらんだマスの たて・よこ・太わく */
+.suudoku-cell.band { background: #fff3b8; }
+.suudoku-cell.band.given { background: #ffe27a; }
+.suudoku-cell.ring { box-shadow: inset 0 0 0 4px var(--b); }
+.suudoku-cell.sel { background: #fff; box-shadow: inset 0 0 0 5px var(--a); z-index: 2; }
+.suudoku-cell.sel.blank span { color: var(--a); font-size: 0.8em; }
+.suudoku-cell.cross span { color: #a8977f; font-size: 0.6em; }
+
+/* ぶつかっている所：色だけでなく、しま模様と点線でも分かるように */
+.suudoku-cell.clash,
+.suudoku-cell.band.given.clash {
+  background: repeating-linear-gradient(45deg, #ffd8bf 0 7px, #ffeadc 7px 14px); color: var(--a-dark);
+  outline: 3px dashed var(--a); outline-offset: -4px;
+}
+.suudoku-cell.dead { outline: 3px dashed #a8977f; outline-offset: -5px; }
+.suudoku-cell.dead span { color: #a8977f; font-size: 0.7em; }
+
+.suudoku-mark {
+  position: absolute; width: 20px; height: 20px; display: grid; place-items: center; font-size: 16px; line-height: 1;
+}
+.suudoku-mark::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.suudoku-mark.on::before { content: "🌸"; width: auto; height: auto; background: none; }
+
+.suudoku-maru { position: absolute; pointer-events: none; z-index: 4; overflow: visible; }
+.suudoku-maru path {
+  fill: none; stroke: #e03131; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: 0.88;
+  stroke-dasharray: 1; stroke-dashoffset: 1; animation: suudoku-draw 1.25s cubic-bezier(0.45, 0.1, 0.5, 1) forwards;
+}
+@keyframes suudoku-draw { to { stroke-dashoffset: 0; } }
+
+.suudoku-petal { position: absolute; top: -30px; pointer-events: none; z-index: 5; }
+
+/* ---- ふくろう先生のひとこと ---- */
+.suudoku-talk {
+  flex: none; height: 66px; margin: 8px 0; padding: 0 12px 0 8px; display: flex; align-items: center; gap: 8px;
+  background: #fff; border: 2px solid var(--line); border-radius: 18px;
+}
+.suudoku-talk.suudoku-tip { background: #fff9db; border-color: #ffd43b; }
+.suudoku-talk.suudoku-yay { background: #ebf8ee; border-color: #9fd8ac; }
+.suudoku-talk.suudoku-care { background: #fff1e8; border-color: #ffc09f; }
+.suudoku-owl { flex: none; font-size: 36px; line-height: 1; }
+.suudoku-talk p { flex: 1; margin: 0; font-size: 19px; font-weight: 700; line-height: 1.35; }
+
+/* ---- 入れるボタン ---- */
+.suudoku-keys { flex: none; display: grid; gap: 8px; }
+.suudoku-keys button {
+  height: clamp(60px, 10vh, 88px); padding: 0; font-size: 36px; font-weight: 800; line-height: 1; color: var(--b-dark);
+  background: #fff; border: 3px solid var(--b); border-radius: 18px; box-shadow: 0 5px 0 var(--b); margin-bottom: 5px;
+  touch-action: manipulation;
+}
+.suudoku-keys button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--b); }
+.suudoku-keys button.full { opacity: 0.35; }
+
+.suudoku-tools { flex: none; display: grid; grid-template-columns: 1fr 1.3fr 1.3fr; gap: 8px; margin-top: 8px; }
+.suudoku-tools button {
+  height: 56px; padding: 0 4px; font-size: 18px; font-weight: 700; white-space: nowrap;
+  background: #fff; border: 2px solid var(--line); border-radius: 16px;
+}
+.suudoku-tools button:disabled { opacity: 0.4; }
+.suudoku-tools .suudoku-help { background: #fff3bf; border-color: var(--gold); }
+.suudoku-tools .suudoku-help.call { animation: suudoku-call 1.6s ease-in-out infinite; }
+@keyframes suudoku-call {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 159, 0, 0.6); }
+  50% { box-shadow: 0 0 0 7px rgba(245, 159, 0, 0.15); }
+}
+
+/* ---- 画面の高さが足りないとき：ばんめんを大きく保つために、まわりを詰める ---- */
+@media (max-height: 700px) {
+  .suudoku-six .hud { display: none; } /* のこりは、上の進みぐあいの棒で分かる */
+  .suudoku-rule { margin-bottom: 3px; }
+  .suudoku-talk { height: 58px; margin: 4px 0 6px; border-radius: 16px; }
+  .suudoku-talk p { font-size: 18px; line-height: 1.3; }
+  .suudoku-owl { font-size: 32px; }
+  .suudoku-keys button { height: 58px; font-size: 32px; }
+  .suudoku-tools { margin-top: 6px; }
+}
+@media (max-height: 590px) {
+  .suudoku-rule { margin-bottom: 1px; line-height: 1.4; }
+  .suudoku-talk { height: 50px; margin: 2px 0 5px; }
+  .suudoku-talk p { font-size: 17px; line-height: 1.25; }
+  .suudoku-owl { font-size: 28px; }
+  .suudoku-keys button { height: 50px; font-size: 28px; border-radius: 14px; box-shadow: 0 4px 0 var(--b); margin-bottom: 4px; }
+  .suudoku-tools { margin-top: 4px; }
+  .suudoku-tools button { height: 48px; font-size: 17px; }
+}
+
+/* 「むずかしい」が、幅のせまい画面で2行に折れないように */
+.screen.intro .seg button { padding: 6px 0; white-space: nowrap; }
+
+/* ---- つづきから ---- */
+.suudoku-resume { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; text-align: center; }
+.suudoku-resume .suudoku-owl { font-size: 72px; }
+.suudoku-resume p { margin: 0; }
+.suudoku-resume .big { font-size: 24px; font-weight: 800; }
+</style>
+</head>
+<body class="game">
+<div id="app"></div>
+<script src="../js/sound.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/quiz.js"></script>
+<script src="../js/pwa.js"></script>
+<script>
+/*
+ * 数字パズル：小さなナンプレ。たて・よこ・太わくに、おなじ数字（絵）が1つずつになるように、空いたマスをうめる。
+ * 知らない人でも遊べるように、「えらんだマスの たて・よこ・太わくが黄色になる → 黄色の中にない数字を入れる」という形にしてある。
+ */
+(function () {
+  'use strict';
+  const U = Util;
+
+  /* ==== 盤面づくり（ここから） ====
+   * 「りくつ」だけで最後まで決まる盤面しか出さない。使う考え方は3つだけ。
+   *   last … れつ や 太わくの空きが、あと1つ
+   *   only … そのマスの たて・よこ・太わくに もうある数字をのぞくと、残りが1つ
+   *   here … れつ や 太わくの中で、その数字が入るマスが ここしかない
+   * どれも「かならずそうなる」考え方なので、これで解ききれた盤面の答えは1つしかない。
+   * 念のため、答えの数を総あたりでも数えて、1つだけと確かめてから出す。
+   */
+  const Board = (function () {
+    const cache = {};
+
+    /** n×n の盤。太わくは たて2 × よこ n/2 マス。 */
+    function geo(n) {
+      if (cache[n]) return cache[n];
+      const br = 2;
+      const bc = n / 2;
+      const G = { n: n, br: br, bc: bc, size: n * n, all: (1 << n) - 1, units: [], of: [], peers: [] };
+      for (let i = 0; i < G.size; i++) G.of.push([]);
+      const add = function (type, cells) {
+        const u = { type: type, cells: cells };
+        G.units.push(u);
+        cells.forEach(function (i) { G.of[i].push(u); });
+      };
+      for (let r = 0; r < n; r++) add('row', range(n).map(function (c) { return r * n + c; }));
+      for (let c = 0; c < n; c++) add('col', range(n).map(function (r) { return r * n + c; }));
+      for (let b = 0; b < n; b++) {
+        const top = Math.floor(b / (n / bc)) * br;
+        const left = (b % (n / bc)) * bc;
+        add('box', range(n).map(function (k) { return (top + Math.floor(k / bc)) * n + left + (k % bc); }));
+      }
+      for (let i = 0; i < G.size; i++) {
+        G.peers.push(range(G.size).filter(function (j) {
+          return j !== i && G.of[i].some(function (u) { return u.cells.indexOf(j) >= 0; });
+        }));
+      }
+      return (cache[n] = G);
+    }
+
+    function range(n) {
+      const a = [];
+      for (let i = 0; i < n; i++) a.push(i);
+      return a;
+    }
+
+    function bits(m) {
+      let c = 0;
+      while (m) { m &= m - 1; c++; }
+      return c;
+    }
+
+    /** そのマスに入れられる数字（ビットで表す。1が最下位）。 */
+    function cand(G, g, i) {
+      let m = G.all;
+      const p = G.peers[i];
+      for (let k = 0; k < p.length; k++) if (g[p[k]]) m &= ~(1 << (g[p[k]] - 1));
+      return m;
+    }
+
+    function value(m) {
+      let v = 1;
+      while (!(m & 1)) { m >>= 1; v++; }
+      return v;
+    }
+
+    /** いちばん候補の少ない空きマス。無ければ null。 */
+    function tightest(G, g) {
+      let best = null;
+      for (let i = 0; i < G.size; i++) {
+        if (g[i]) continue;
+        const m = cand(G, g, i);
+        const c = bits(m);
+        if (!best || c < best.c) best = { i: i, m: m, c: c };
+        if (c <= 1) break;
+      }
+      return best;
+    }
+
+    /** ぜんぶうまった盤を、でたらめに1つ作る。 */
+    function fill(G) {
+      const g = range(G.size).map(function () { return 0; });
+      const go = function () {
+        const t = tightest(G, g);
+        if (!t) return true;
+        const vs = U.shuffle(range(G.n).map(function (k) { return k + 1; }).filter(function (v) { return t.m & (1 << (v - 1)); }));
+        for (let k = 0; k < vs.length; k++) {
+          g[t.i] = vs[k];
+          if (go()) return true;
+        }
+        g[t.i] = 0;
+        return false;
+      };
+      go();
+      return g;
+    }
+
+    /** 答えの数を総あたりで数える（limit 個で打ち切り）。 */
+    function count(G, src, limit) {
+      const g = src.slice();
+      let n = 0;
+      const go = function () {
+        const t = tightest(G, g);
+        if (!t) { n++; return; }
+        for (let v = 1; v <= G.n && n < limit; v++) {
+          if (t.m & (1 << (v - 1))) { g[t.i] = v; go(); }
+        }
+        g[t.i] = 0;
+      };
+      go();
+      return n;
+    }
+
+    /** いま りくつで決まるマスを、やさしい順にならべて返す。deep なら here も使う。 */
+    function moves(G, g, deep) {
+      const cs = g.map(function (v, i) { return v ? 0 : cand(G, g, i); });
+      const out = [];
+      for (let i = 0; i < G.size; i++) {
+        if (g[i]) continue;
+        const of = G.of[i]; // [よこ, たて, 太わく]
+        if (bits(cs[i]) === 1) {
+          const last = [of[0], of[2], of[1]].filter(function (u) {
+            return u.cells.every(function (j) { return j === i || g[j]; });
+          })[0];
+          out.push({ i: i, v: value(cs[i]), kind: last ? 'last' : 'only', unit: last || null, rank: last ? 0 : 1 });
+          continue;
+        }
+        if (!deep) continue;
+        const us = [of[2], of[0], of[1]];
+        for (let k = 0; k < 3; k++) {
+          const m = us[k].cells.reduce(function (a, j) { return j === i ? a : a & ~cs[j]; }, cs[i]);
+          if (bits(m) === 1) {
+            out.push({ i: i, v: value(m), kind: 'here', unit: us[k], rank: k ? 3 : 2 });
+            break;
+          }
+        }
+      }
+      return out.sort(function (a, b) { return a.rank - b.rank; });
+    }
+
+    /** りくつだけで最後まで解いてみる。解けなければ null。 */
+    function study(G, src, deep) {
+      const g = src.slice();
+      let left = g.filter(function (v) { return !v; }).length;
+      const info = { start: 0, twist: 0 }; // はじめから決まるマスの数／here が無いと進めない場面の数
+      for (let first = true; left; first = false) {
+        const ms = moves(G, g, deep);
+        if (!ms.length) return null;
+        if (first) info.start = ms.filter(function (m) { return m.rank < 2; }).length;
+        if (ms[0].rank >= 2) info.twist++;
+        g[ms[0].i] = ms[0].v;
+        left--;
+      }
+      return info;
+    }
+
+    /**
+     * 問題を1つ作る。
+     * spec: { n, blanks 空きマスの数, start はじめから決まるマスの最低数,
+     *         deep: here も使う, twist: here が無いと進めない場面の数 [最少, 最多], wide: 掘り方のえり好み }
+     * 空きマスは点対称にならべる（見た目がきれいになる）。
+     */
+    function make(spec) {
+      const G = geo(spec.n);
+      const need = spec.twist || [0, 0];
+      const t0 = Date.now();
+      let best = null;
+      // 古い端末でも待たせないよう、0.15秒さがしても見つからなければ、それまでで一番よいものにする
+      while (!best || (best.off && Date.now() - t0 < 150)) {
+        const sol = fill(G);
+        const giv = dig(G, sol, spec);
+        if (!giv || count(G, giv, 2) !== 1) continue;
+        const info = study(G, giv, spec.deep);
+        const lines = G.units.every(function (u) { // どの れつにも、うめる所がある
+          return u.type === 'box' || u.cells.some(function (i) { return !giv[i]; });
+        });
+        const all = range(G.n).every(function (k) { return giv.indexOf(k + 1) >= 0; }); // どの数字も、1つは見えている
+        const off = Math.max(0, (spec.start || 0) - info.start) + 2 * Math.max(0, need[0] - info.twist) +
+          Math.max(0, info.twist - need[1]) + (lines ? 0 : 3) + (all ? 0 : 3);
+        if (!best || off < best.off) best = { giv: giv, sol: sol, off: off };
+      }
+      return best;
+    }
+
+    /** うまった盤から、りくつで解ける形をたもったまま、空きマスを掘る。 */
+    function dig(G, sol, spec) {
+      const giv = sol.slice();
+      const pool = U.shuffle(range(G.size / 2));
+      let n = 0;
+      while (n < spec.blanks) {
+        let pick = null;
+        const kept = [];
+        while (pool.length && kept.length < (spec.wide || 1)) {
+          const i = pool.pop();
+          const j = G.size - 1 - i;
+          giv[i] = giv[j] = 0;
+          const info = study(G, giv, spec.deep);
+          giv[i] = sol[i];
+          giv[j] = sol[j];
+          if (!info) continue; // ここを空けると、りくつだけでは解けなくなる
+          const score = info.start - info.twist * 3;
+          if (!pick || score < pick.score) pick = { i: i, score: score };
+          kept.push(i);
+        }
+        if (!pick) return null;
+        kept.forEach(function (i) { if (i !== pick.i) pool.unshift(i); });
+        giv[pick.i] = giv[G.size - 1 - pick.i] = 0;
+        n += 2;
+      }
+      return giv;
+    }
+
+    return { geo: geo, make: make, moves: moves, cand: cand, bits: bits, count: count, study: study, range: range };
+  })();
+  /* ==== 盤面づくり（ここまで） ==== */
+
+  // やさしい：4×4 を3まい（空きがだんだん増える）／ふつう：6×6 を1まい／むずかしい：6×6 で空きが多い
+  const LV = {
+    easy: [{ n: 4, blanks: 4, start: 4 }, { n: 4, blanks: 6, start: 5 }, { n: 4, blanks: 8, start: 4 }],
+    normal: [{ n: 6, blanks: 16, start: 7 }],
+    hard: [{ n: 6, blanks: 22, start: 2, deep: true, twist: [1, 3], wide: 2 }],
+  };
+
+  // 絵で遊ぶときの絵。色も形もちがうものを選んである（4×4 では前の4つだけ使う）。
+  // 🚢 や 🌈 は、絵そのものが途中で切れていて「見切れ」に見えるので使わない。
+  const THEMES = [
+    { name: 'くだもの', pics: ['🍓', '🍌', '🍇', '🍊', '🍉', '🥝'] },
+    { name: 'やさい', pics: ['🥕', '🍆', '🍅', '🥦', '🌽', '🍄'] },
+    { name: 'どうぶつ', pics: ['🐶', '🐸', '🐰', '🐥', '🐷', '🐼'] },
+    { name: 'おやつ', pics: ['🍙', '🍵', '🍡', '🍰', '🍩', '🍦'] },
+    { name: 'のりもの', pics: ['🚗', '🚲', '🚀', '⛵', '🚌', '✈️'] },
+    { name: 'おてんき', pics: ['☀️', '☂️', '⛄', '🌙', '⭐', '⚡'] },
+    { name: 'うみ', pics: ['🐟', '🐙', '🐢', '🐚', '🐬', '🦀'] },
+  ];
+
+  /** | のところでだけ行が分かれるようにする（単語の途中で折れると読みにくいため）。 */
+  function phrases(text) {
+    return text.split('|').map(function (s) { return '<span class="suudoku-ph">' + s + '</span>'; }).join('');
+  }
+
+  const NAME = { row: 'よこの れつ', col: 'たての れつ', box: '太わく' };
+  const PRAISE = ['ぜんぶ そろった！|おみごと！', 'きれいに うまった！|さすがです！', 'はなまる！|よく できました！'];
+
+  /** はなまる（うずまき＋花びら）を、ひとふで書きの線で作る。 */
+  function hanamaru() {
+    const at = function (a, r) { return (100 + r * Math.cos(a)).toFixed(1) + ' ' + (100 + r * Math.sin(a)).toFixed(1); };
+    const turn = Math.PI * 2;
+    let d = 'M' + at(0, 4);
+    for (let i = 1; i <= 64; i++) d += 'L' + at(turn * 2.4 * i / 64, 4 + 46 * i / 64);
+    const a0 = turn * 2.4;
+    for (let k = 0; k < 8; k++) {
+      const a = a0 + turn * k / 8;
+      const b = a0 + turn * (k + 1) / 8;
+      d += 'C' + at(a - 0.06, 112) + ' ' + at(b + 0.06, 112) + ' ' + at(b, 60);
+    }
+    return d;
+  }
+
+  Game.simple({
+    id: 'suudoku',
+    emoji: '🧩',
+    title: '数字パズル',
+    lead: phrases('空いたマスを|うめるパズルです。'),
+    rules: [
+      phrases('たて・よこ・太わくに、|おなじ数字や絵は|1つだけ。') +
+        '<div class="suudoku-ex"><i>3</i><i>1</i><i class="q">？</i><i>2</i><span>ここは <b>4</b></span></div>',
+      phrases('空いたマスを おして、|下から えらんで|おす。'),
+      phrases('なんどでも|入れなおせる。|まよったら|「💡ヒント」。'),
+    ],
+
+    build: function (stage, api) {
+      const st = api.state;
+      const S = api.sound;
+      const level = LV[api.level] ? api.level : 'easy';
+      const specs = LV[level];
+      const mem = Game.store.get('suudoku', {}); // { look: { easy: 'pic' }, save: { easy: {…} } }
+      mem.look = mem.look || {};
+      mem.save = mem.save || {};
+      const newcomer = !Game.store.get('plays', {}).suudoku;
+
+      st.hints = 0;
+      st.total = specs.reduce(function (a, s) { return a + s.blanks; }, 0);
+
+      let B = null;        // いまの盤 { k, G, giv, sol, cur, theme }
+      let sel = -1;        // えらんでいるマス
+      let focus = null;    // 光らせ方 { band, ring, cross }
+      let tip = null;      // 出しているヒント { i, v }
+      let tipped = {};     // もうヒントを出したマス（同じマスは数えなおさない）
+      let rest = true;     // お祝い中などは入力を受けない
+      let clashRow = 0;    // つづけてぶつかった回数
+      let themes = U.shuffle(Board.range(THEMES.length));
+      if (newcomer) themes = [0].concat(themes.filter(function (t) { return t; }));
+
+      /* ---- 後しまつ：やめたら、時計・予約・見はりを全部止める ---- */
+
+      let alive = true;
+      let timers = [];
+      const watch = new MutationObserver(function () { if (!document.body.contains(stage)) close(); });
+      watch.observe(document.getElementById('app'), { childList: true });
+      function later(fn, ms) {
+        const id = setTimeout(function () { if (alive) fn(); }, ms);
+        timers.push(id);
+        return id;
+      }
+      function close() {
+        if (!alive) return;
+        save();
+        alive = false;
+        watch.disconnect();
+        timers.forEach(clearTimeout);
+        window.removeEventListener('resize', layout);
+        if (sizer) sizer.disconnect();
+        document.removeEventListener('visibilitychange', onHide);
+      }
+
+      /* ---- 時計：画面を見ていない間と、お祝いの間は数えない ---- */
+
+      let spent = 0;
+      let from = 0;
+      function clockOn() { if (!from) from = Date.now(); }
+      function clockOff() { if (from) { spent += Date.now() - from; from = 0; } }
+      function clock() { return spent + (from ? Date.now() - from : 0); }
+      function onHide() {
+        if (document.hidden) { clockOff(); save(); } else if (B && !rest) clockOn();
+      }
+      document.addEventListener('visibilitychange', onHide);
+
+      /* ---- とちゅうでやめても、つづきから遊べるように ---- */
+
+      function save() {
+        if (!B || st.over) return;
+        if (B.k === 0 && !B.touched) return;
+        const d = { k: B.k, hints: st.hints, ms: clock(), themes: themes };
+        if (B.done) d.k++; // できあがった盤はのこさない。つぎの1まいから始められるように
+        else { d.giv = B.giv.join(''); d.sol = B.sol.join(''); d.cur = B.cur.join(''); }
+        mem.save[level] = d;
+        Game.store.set('suudoku', mem);
+      }
+      function forget() {
+        delete mem.save[level];
+        Game.store.set('suudoku', mem);
+      }
+      function digits(s, n) {
+        return typeof s === 'string' && s.length === n * n ? s.split('').map(Number) : null;
+      }
+
+      /* ---- 小道具 ---- */
+
+      function pic() { return (mem.look[level] || (level === 'easy' ? 'pic' : 'num')) === 'pic'; }
+      function face(v) { return pic() ? THEMES[B.theme].pics[v - 1] : String(v); }
+      function word() { return pic() ? '絵' : '数字'; }
+      function left() { return B.cur.filter(function (v) { return !v; }).length; }
+      function anim(el, frames, opt) { if (el && el.animate) el.animate(frames, opt); }
+
+      /** 指がふれた瞬間に反応させる（キーボードや読み上げの「クリック」でも動く）。 */
+      function press(el, fn) {
+        let touched = false;
+        el.addEventListener('pointerdown', function (e) {
+          if (e.button > 0) return;
+          touched = true;
+          fn();
+        });
+        el.addEventListener('click', function () {
+          if (touched) { touched = false; return; }
+          fn();
+        });
+      }
+
+      /* ---- 画面を作る ---- */
+
+      let ui = null;
+      let sizer = null;
+
+      function setup() {
+        stage.innerHTML =
+          '<div class="hud" id="hd"></div>' +
+          '<p class="suudoku-rule"></p>' +
+          '<div class="suudoku-space"><div class="suudoku-board"></div></div>' +
+          '<div class="suudoku-talk" aria-live="polite"><span class="suudoku-owl" aria-hidden="true">🦉</span><p></p></div>' +
+          '<div class="suudoku-keys"></div>' +
+          '<div class="suudoku-tools">' +
+          '<button type="button" id="er">けす</button>' +
+          '<button type="button" id="lk"></button>' +
+          '<button type="button" id="hp" class="suudoku-help">💡 ヒント</button>' +
+          '</div>';
+        const $ = function (q) { return stage.querySelector(q); };
+        ui = {
+          hud: $('#hd'), rule: $('.suudoku-rule'), space: $('.suudoku-space'), board: $('.suudoku-board'),
+          talk: $('.suudoku-talk'), owl: $('.suudoku-owl'), line: $('.suudoku-talk p'), keys: $('.suudoku-keys'),
+          erase: $('#er'), look: $('#lk'), help: $('#hp'), cells: [], boxes: [], marks: [], pads: [],
+        };
+        ui.erase.addEventListener('click', erase);
+        ui.look.addEventListener('click', swap);
+        ui.help.addEventListener('click', help);
+        window.addEventListener('resize', layout);
+        if (window.ResizeObserver) {
+          sizer = new ResizeObserver(function () { layout(); });
+          sizer.observe(ui.space);
+        }
+      }
+
+      function draw() {
+        const G = B.G;
+        ui.board.innerHTML = '<div class="suudoku-frame"></div>';
+        ui.boxes = G.units.filter(function (u) { return u.type === 'box'; }).map(function () {
+          const d = document.createElement('div');
+          d.className = 'suudoku-box';
+          ui.board.appendChild(d);
+          return d;
+        });
+        ui.cells = Board.range(G.size).map(function (i) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.innerHTML = '<span></span>';
+          press(b, function () { choose(i); });
+          ui.board.appendChild(b);
+          return b;
+        });
+        // よこ・たてが1れつそろうと、はしに花がさく
+        ui.marks = G.units.filter(function (u) { return u.type !== 'box'; }).map(function (u) {
+          const m = document.createElement('i');
+          m.className = 'suudoku-mark';
+          ui.board.appendChild(m);
+          return { el: m, unit: u };
+        });
+        ui.keys.innerHTML = '';
+        ui.keys.style.gridTemplateColumns = 'repeat(' + G.n + ', 1fr)';
+        ui.pads = Board.range(G.n).map(function (k) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          press(b, function () { put(k + 1); });
+          ui.keys.appendChild(b);
+          return b;
+        });
+        stage.classList.toggle('suudoku-six', G.n === 6);
+      }
+
+      /** 画面の大きさに合わせて、マスの大きさと位置を決める。 */
+      function layout() {
+        if (!B || !ui || !ui.cells.length) return;
+        const G = B.G;
+        const THICK = 4;
+        const THIN = 2;
+        const MARK = 18;
+        const w = ui.space.clientWidth - MARK;
+        const h = ui.space.clientHeight - MARK;
+        const linesW = THICK * (G.n / G.bc + 1) + THIN * (G.n - G.n / G.bc);
+        const linesH = THICK * (G.n / G.br + 1) + THIN * (G.n - G.n / G.br);
+        const c = Math.max(24, Math.floor(Math.min((w - linesW) / G.n, (h - linesH) / G.n, 96)));
+        const X = function (k) { return THICK + k * (c + THIN) + Math.floor(k / G.bc) * (THICK - THIN); };
+        const Y = function (k) { return THICK + k * (c + THIN) + Math.floor(k / G.br) * (THICK - THIN); };
+        const put4 = function (el, x, y, ww, hh) {
+          el.style.left = x + 'px';
+          el.style.top = y + 'px';
+          el.style.width = ww + 'px';
+          el.style.height = hh + 'px';
+        };
+        const W = G.n * c + linesW;
+        const H = G.n * c + linesH;
+        ui.board.style.width = W + MARK + 'px';
+        ui.board.style.height = H + MARK + 'px';
+        put4(ui.board.firstChild, 0, 0, W, H);
+        ui.size = { w: W, h: H };
+        ui.boxes.forEach(function (el, b) {
+          const per = G.n / G.bc;
+          put4(el, X((b % per) * G.bc), Y(Math.floor(b / per) * G.br), G.bc * c + (G.bc - 1) * THIN, G.br * c + (G.br - 1) * THIN);
+        });
+        ui.cells.forEach(function (el, i) {
+          put4(el, X(i % G.n), Y(Math.floor(i / G.n)), c, c);
+          el.style.fontSize = Math.round(c * 0.62) + 'px';
+        });
+        ui.marks.forEach(function (m) {
+          const i = m.unit.cells[0];
+          if (m.unit.type === 'row') { m.el.style.left = W - 1 + 'px'; m.el.style.top = Y(Math.floor(i / G.n)) + c / 2 - 10 + 'px'; }
+          else { m.el.style.left = X(i % G.n) + c / 2 - 10 + 'px'; m.el.style.top = H - 1 + 'px'; }
+        });
+      }
+
+      /** いまの状態を画面にうつす。 */
+      function paint() {
+        const G = B.G;
+        const bad = clashes();
+        const f = focus || {};
+        const has = function (a, i) { return a && a.indexOf(i) >= 0; };
+        ui.cells.forEach(function (el, i) {
+          const v = B.cur[i];
+          const dead = !v && !rest && !Board.cand(G, B.cur, i);
+          const cross = !v && has(f.cross, i);
+          el.className = 'suudoku-cell ' + (B.giv[i] ? 'given' : v ? 'mine' : 'blank') +
+            (has(f.band, i) ? ' band' : '') + (has(f.ring, i) ? ' ring' : '') + (i === sel ? ' sel' : '') +
+            (bad[i] ? ' clash' : '') + (dead ? ' dead' : '') + (cross ? ' cross' : '');
+          el.firstChild.textContent = v ? face(v) : i === sel || dead ? '？' : cross ? '✕' : '';
+          el.setAttribute('aria-label', (Math.floor(i / G.n) + 1) + 'だんめの ' + (i % G.n + 1) + 'ばんめ、' + (v ? face(v) : '空き'));
+        });
+        ui.marks.forEach(function (m) { m.el.classList.toggle('on', solved(m.unit)); });
+        ui.pads.forEach(function (b, k) {
+          const at = B.cur.reduce(function (a, v, i) { return v === k + 1 && !bad[i] ? a + 1 : a; }, 0);
+          b.textContent = face(k + 1);
+          b.classList.toggle('full', at >= G.n);
+        });
+        ui.hud.innerHTML = (specs.length > 1 ? '<b>' + (B.k + 1) + '</b> / ' + specs.length + ' まいめ　' : '') +
+          'のこり <b>' + left() + '</b> マス';
+        ui.rule.innerHTML = '<mark>たて・よこ・太わく</mark>に おなじ' + word() + 'は1つずつ';
+        ui.look.textContent = pic() ? '🔢 数字にする' : '🍓 絵にする';
+        ui.erase.disabled = !(sel >= 0 && !B.giv[sel] && B.cur[sel]);
+        ui.help.textContent = tip && B.cur[tip.i] !== tip.v ? '💡 こたえ' : '💡 ヒント';
+        const before = specs.slice(0, B.k).reduce(function (a, s) { return a + s.blanks; }, 0);
+        api.progress((before + specs[B.k].blanks - left()) / st.total);
+      }
+
+      /** ふくろう先生のひとこと。| は、そこで行を分けてよい目印。 */
+      function tell(text, mood) {
+        ui.talk.className = 'suudoku-talk' + (mood ? ' suudoku-' + mood : '');
+        ui.line.innerHTML = phrases(text);
+        ui.line.style.fontSize = '';
+        for (let f = 18; f >= 14 && ui.line.scrollHeight > ui.talk.clientHeight - 4; f--) ui.line.style.fontSize = f + 'px';
+        anim(ui.owl, [{ transform: 'none' }, { transform: 'translateY(-6px) rotate(-8deg)' }, { transform: 'none' }], { duration: 260 });
+      }
+
+      /* ---- 盤のようす ---- */
+
+      function clashes() {
+        const bad = {};
+        B.G.units.forEach(function (u) {
+          u.cells.forEach(function (i) {
+            u.cells.forEach(function (j) { if (i !== j && B.cur[i] && B.cur[i] === B.cur[j]) bad[i] = true; });
+          });
+        });
+        return bad;
+      }
+      function solved(u) {
+        return u.cells.every(function (i) { return B.cur[i] === B.sol[i]; });
+      }
+      function look(i) {
+        focus = { band: B.G.peers[i].concat(i), ring: [], cross: [] };
+      }
+
+      /* ---- あそぶ人の動き ---- */
+
+      function choose(i) {
+        if (rest) return;
+        tip = null;
+        sel = i;
+        S.tick(0, false, 0.35);
+        ui.help.classList.remove('call');
+        if (B.giv[i]) {
+          const v = B.giv[i];
+          const same = Board.range(B.G.size).filter(function (j) { return B.cur[j] === v; });
+          focus = { band: [], ring: same, cross: [] };
+          const n = B.G.n - same.length;
+          tell(face(v) + ' を ぜんぶ 光らせたよ。|' + (n > 0 ? 'あと ' + n + 'つ、どこかに 入るよ。' : 'もう ぜんぶ 入っているね。'));
+        } else {
+          look(i);
+          const c = Board.bits(Board.cand(B.G, B.cur, i));
+          if (B.cur[i]) tell('ここは ' + face(B.cur[i]) + ' に したマス。|かえるときは 下から えらんでね。');
+          else if (!c) tell('ここに 入る' + word() + 'が ないね。|どこかが ちがうのかも。', 'care');
+          else if (c > 1 && level === 'easy') tell('黄色に ない' + word() + 'が ' + c + 'つ あるね。|ほかのマスから やってみよう。');
+          else tell('黄色の中に ない' + word() + 'は|どれ？');
+          if (!c) ui.help.classList.add('call');
+        }
+        paint();
+        anim(ui.cells[i], [{ transform: 'scale(0.9)' }, { transform: 'scale(1.06)' }, { transform: 'none' }], { duration: 180 });
+      }
+
+      function put(v) {
+        if (rest) return;
+        if (sel < 0 || B.giv[sel]) {
+          tell('さきに、空いたマスを|おして えらんでね。');
+          ui.cells.forEach(function (el, i) {
+            if (!B.cur[i]) anim(el, [{ background: '#fff' }, { background: '#ffd8a8' }, { background: '#fff' }], { duration: 700 });
+          });
+          return;
+        }
+        const i = sel;
+        if (B.cur[i] === v) return;
+        const was = B.G.of[i].map(solved);
+        const helped = tip && tip.i === i;
+        B.cur[i] = v;
+        B.touched = true;
+        if (navigator.vibrate) navigator.vibrate(8);
+        if (!helped || v === tip.v) { tip = null; look(i); }
+
+        const same = B.G.peers[i].filter(function (j) { return B.cur[j] === v; });
+        const now = B.G.of[i].filter(function (u, k) { return !was[k] && solved(u); });
+        anim(ui.cells[i].firstChild, [{ transform: 'scale(1.7)', opacity: 0.3 }, { transform: 'scale(0.92)' }, { transform: 'none', opacity: 1 }], { duration: 220 });
+
+        if (same.length) {
+          clashRow++;
+          S.tick();
+          bump(i, same);
+        } else {
+          clashRow = 0;
+          S.pop();
+          if (now.length) bloom(i, now);
+          else if (B.first) tell('そう！ そのちょうし。|ほかの 空いたマスも おしてみよう。', 'yay');
+          else tell('のこり ' + left() + 'マス。|つぎは どこかな？');
+          B.first = false;
+        }
+        paint();
+        save();
+
+        if (!left()) {
+          if (B.cur.every(function (x, k) { return x === B.sol[k]; })) done();
+          else later(function () { if (!rest && !left()) { tell('あと少し！ しまもようの 所を|見なおしてみよう。', 'care'); ui.help.classList.add('call'); } }, same.length ? 2500 : 0);
+          return;
+        }
+        // 入る数字がひとつも無いマスができた＝どこかがちがう。早めに、やさしく知らせる
+        const stuck = B.cur.some(function (x, k) { return !x && !Board.cand(B.G, B.cur, k); });
+        if (stuck && !same.length) {
+          tell('あれ？ 点線のマスに 入る' + word() + 'が|なくなったよ。どこか ちがうかも。', 'care');
+        }
+        ui.help.classList.toggle('call', stuck || clashRow >= 3);
+      }
+
+      /** おなじ数字とぶつかった。どこにあるかを見せる。 */
+      function bump(i, same) {
+        const G = B.G;
+        const j = same.filter(function (k) { return B.giv[k]; })[0];
+        const at = j == null ? same[0] : j;
+        const type = G.of[i].filter(function (u) { return u.cells.indexOf(at) >= 0; })[0].type;
+        const where = { row: 'よこ', col: 'たて', box: '太わくの中' }[type];
+        if (j == null) tell(face(B.cur[i]) + ' が ' + where + 'に 2つ あるよ。|どちらかを かえてみよう。', 'care');
+        else tell(face(B.cur[i]) + ' は ' + where + 'に もう あるよ。|ほかの' + word() + 'かな？', 'care');
+        same.concat(i).forEach(function (k) {
+          anim(ui.cells[k], [{ transform: 'none' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], { duration: 340 });
+        });
+      }
+
+      /** れつ や 太わくが そろった。光の波を走らせる。 */
+      function bloom(i, units) {
+        S.ok();
+        const names = units.map(function (u) { return { row: 'よこ', col: 'たて', box: '太わく' }[u.type]; });
+        tell(names.join('と ') + 'が ' + (units.length > 1 ? 'いっぺんに|' : '') + 'そろった！ 🌸', 'yay');
+        units.forEach(function (u) {
+          u.cells.forEach(function (k, n) { glow(ui.cells[k], n * 55); });
+          ui.marks.forEach(function (m) {
+            if (m.unit === u) anim(m.el, [{ transform: 'scale(0) rotate(-120deg)' }, { transform: 'scale(1.9)' }, { transform: 'none' }], { duration: 600, delay: 200, fill: 'backwards' });
+          });
+        });
+      }
+
+      function glow(el, delay) {
+        anim(el, [
+          { transform: 'none', filter: 'none' },
+          { transform: 'scale(1.14)', filter: 'brightness(1.12) saturate(1.5)', offset: 0.35 },
+          { transform: 'none', filter: 'none' },
+        ], { duration: 460, delay: delay, easing: 'ease-out' });
+      }
+
+      function erase() {
+        if (rest || sel < 0 || B.giv[sel] || !B.cur[sel]) return;
+        B.cur[sel] = 0;
+        S.tick();
+        look(sel);
+        tell('けしたよ。|黄色の中に ない' + word() + 'は どれ？');
+        paint();
+        save();
+      }
+
+      function swap() {
+        if (rest) return;
+        mem.look[level] = pic() ? 'num' : 'pic';
+        Game.store.set('suudoku', mem);
+        S.pop();
+        tip = null;
+        paint();
+        tell(pic() ? THEMES[B.theme].name + 'の 絵に したよ。' : '数字に したよ。');
+        ui.cells.concat(ui.pads).forEach(function (el) {
+          anim(el, [{ transform: 'scaleX(0.2)' }, { transform: 'none' }], { duration: 200 });
+        });
+      }
+
+      /* ---- ヒント：1回目は考えかたを、もう1回おすと答えを教える ---- */
+
+      function help() {
+        if (rest) return;
+        ui.help.classList.remove('call');
+        clashRow = 0;
+
+        if (tip && sel === tip.i && B.cur[tip.i] !== tip.v) { // もう1回おした → 答え
+          if (tip.free) st.hints++;
+          put(tip.v);
+          return;
+        }
+
+        const wrong = Board.range(B.G.size).filter(function (i) { return !B.giv[i] && B.cur[i] && B.cur[i] !== B.sol[i]; });
+        if (wrong.length) { // ちがう数字が入っていたら、まずそれを消して、考えられる盤にもどす
+          st.hints++;
+          S.pop();
+          const v = B.cur[wrong[0]];
+          wrong.forEach(function (i) { B.cur[i] = 0; });
+          sel = -1;
+          tip = null;
+          focus = { band: wrong, ring: [], cross: [] };
+          tell(wrong.length > 1
+            ? 'ちがう所が ' + wrong.length + 'つ あったので、|けしておいたよ。'
+            : 'ここの ' + face(v) + ' が ちがうみたい。|けしておいたよ。', 'tip');
+          paint();
+          save();
+          return;
+        }
+
+        const ms = Board.moves(B.G, B.cur, true);
+        if (!ms.length) return;
+        const mine = ms.filter(function (m) { return m.i === sel; })[0];
+        const away = !mine && sel >= 0 && !B.cur[sel]; // えらんでいたマスは、まだ決められない
+        const m = mine || ms[0];
+        if (!tipped[m.i]) st.hints++;
+        tipped[m.i] = true;
+        S.pop();
+        point(m, away ? 'こっちが 先に わかるよ。|' : '');
+        save();
+      }
+
+      /** 考えかたを、光らせて見せる。 */
+      function point(m, head) {
+        const G = B.G;
+        const w = word();
+        sel = m.i;
+        tip = { i: m.i, v: m.v };
+        if (m.kind === 'last') {
+          focus = { band: m.unit.cells, ring: [], cross: [] };
+          tell(head + 'この ' + NAME[m.unit.type] + 'は、あと1つ。|ない' + w + 'は どれ？', 'tip');
+        } else if (m.kind === 'only') {
+          look(m.i);
+          const seen = [];
+          focus.ring = G.peers[m.i].filter(function (j) {
+            if (!B.cur[j] || seen.indexOf(B.cur[j]) >= 0) return false;
+            seen.push(B.cur[j]);
+            return true;
+          });
+          seen.sort();
+          tell(head + '黄色に ' + seen.map(face).join(pic() ? '' : '・') + ' が あるね。|ない' + w + 'は どれ？', 'tip');
+        } else {
+          const free = m.unit.cells.filter(function (j) { return j !== m.i && !B.cur[j]; });
+          const why = Board.range(G.size).filter(function (j) {
+            return B.cur[j] === m.v && free.some(function (k) { return G.peers[k].indexOf(j) >= 0; });
+          });
+          focus = { band: m.unit.cells, ring: why, cross: free };
+          tell(head + 'この ' + NAME[m.unit.type] + 'で ' + face(m.v) + ' が|入るのは、ここだけ！', 'tip');
+        }
+        paint();
+        anim(ui.cells[m.i], [{ transform: 'scale(1)' }, { transform: 'scale(1.2)' }, { transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 700 });
+      }
+
+      /* ---- 1まい できた ---- */
+
+      function done() {
+        rest = true;
+        clockOff();
+        const lastOne = B.k + 1 >= specs.length;
+        B.done = true;
+        if (lastOne) { st.time = clock(); st.over = true; forget(); } else save();
+        later(function () {
+          sel = -1;
+          focus = null;
+          tip = null;
+          paint();
+          tell(U.pick(PRAISE), 'yay');
+          S.ok();
+          const G = B.G;
+          ui.cells.forEach(function (el, i) { glow(el, (Math.floor(i / G.n) + i % G.n) * 70); });
+          const svg = '<svg class="suudoku-maru" viewBox="0 0 200 200" style="left:' + ui.size.w * 0.04 + 'px;top:' + ui.size.h * 0.04 +
+            'px;width:' + ui.size.w * 0.92 + 'px;height:' + ui.size.h * 0.92 + 'px"><path pathLength="1" d="' + hanamaru() + '"/></svg>';
+          ui.board.insertAdjacentHTML('beforeend', svg);
+          petals();
+        }, 500);
+        later(function () { if (lastOne) api.finish(); else deal(B.k + 1); }, 3300);
+      }
+
+      function petals() {
+        for (let k = 0; k < 14; k++) {
+          const p = document.createElement('span');
+          p.className = 'suudoku-petal';
+          p.textContent = '🌸';
+          p.style.left = U.rnd(0, 94) + '%';
+          p.style.fontSize = U.rnd(16, 28) + 'px';
+          ui.space.appendChild(p);
+          const h = ui.space.clientHeight + 60;
+          anim(p, [
+            { transform: 'translate(0, 0) rotate(0deg)', opacity: 0 },
+            { opacity: 1, offset: 0.12 },
+            { opacity: 1, offset: 0.8 },
+            { transform: 'translate(' + U.rnd(-40, 40) + 'px, ' + h + 'px) rotate(' + U.rnd(-260, 260) + 'deg)', opacity: 0 },
+          ], { duration: U.rnd(1700, 2600), delay: U.rnd(0, 500), easing: 'linear', fill: 'both' });
+          later(function () { p.remove(); }, 3200);
+        }
+      }
+
+      /* ---- くばる ---- */
+
+      function deal(k, old) {
+        const spec = specs[k];
+        const p = old || Board.make(spec);
+        B = { k: k, G: Board.geo(spec.n), giv: p.giv, sol: p.sol, cur: p.cur || p.giv.slice(), theme: themes[k % themes.length], touched: !!old };
+        sel = -1;
+        focus = null;
+        tip = null;
+        tipped = {};
+        clashRow = 0;
+        rest = false;
+        draw();
+        paint();
+        layout();
+        ui.cells.forEach(function (el, i) {
+          anim(el, [{ transform: 'scale(0.4)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+            { duration: 240, delay: (Math.floor(i / B.G.n) + i % B.G.n) * 35, fill: 'backwards', easing: 'ease-out' });
+        });
+        S.pop();
+        clockOn();
+        save();
+        if (old) tell('おかえりなさい。|つづきから どうぞ。');
+        else if (k === 0 && newcomer) guide();
+        else if (k === 0) tell('空いたマスを|おしてみよう。');
+        else tell((k + 1) + 'まいめ' + (pic() ? 'は、' + THEMES[B.theme].name + '。' : '。') + '|空きマスが すこし ふえたよ。');
+      }
+
+      /** はじめての人には、最初の1マスを いっしょに考える（ヒントの数には入れない）。 */
+      function guide() {
+        const m = Board.moves(B.G, B.cur, false)[0];
+        B.first = true;
+        point(m, '');
+        tip.free = true;
+        tell('はじめは いっしょに。|黄色の ' + (m.unit ? NAME[m.unit.type] + 'に' : 'ところに') + '|ない' + word() + 'は どれ？', 'tip');
+      }
+
+      /* ---- はじまり ---- */
+
+      const kept = mem.save[level];
+      const spec = kept && specs[kept.k];
+      const old = spec && kept.giv ? { giv: digits(kept.giv, spec.n), sol: digits(kept.sol, spec.n), cur: digits(kept.cur, spec.n) } : null;
+      if (spec && (!old || (old.giv && old.sol && old.cur))) {
+        const rem = old ? old.cur.filter(function (v) { return !v; }).length : spec.blanks;
+        stage.innerHTML =
+          '<div class="suudoku-resume"><div class="suudoku-owl" aria-hidden="true">🦉</div>' +
+          '<p class="big">まえの つづきが あります</p>' +
+          '<p>' + (specs.length > 1 ? (kept.k + 1) + 'まいめ・' : '') + (rem ? 'のこり ' + rem + 'マス' : 'あと少し') + '</p>' +
+          '<button type="button" class="primary" id="ct">▶ つづきから</button>' +
+          '<button type="button" class="secondary" id="nw">あたらしい もんだい</button></div>';
+        stage.querySelector('#ct').addEventListener('click', function () {
+          st.hints = kept.hints || 0;
+          spent = kept.ms || 0;
+          if (Array.isArray(kept.themes)) themes = kept.themes;
+          setup();
+          deal(kept.k, old);
+        });
+        stage.querySelector('#nw').addEventListener('click', function () {
+          forget();
+          setup();
+          deal(0);
+        });
+      } else {
+        setup();
+        deal(0);
+      }
+    },
+
+    result: function (api) {
+      const st = api.state;
+      const t = Math.round((st.time || 0) / 1000);
+      const h = st.hints;
+      return {
+        // さいごまで できたら、それだけで立派。ヒントが少ないほど星が多い
+        rate: h === 0 ? 1 : h <= 2 ? 0.9 : h <= 5 ? 0.7 : 0.6,
+        // ヒントが少ないほど良い。同じなら早いほう。
+        record: st.over ? { score: h * 100000 + t, text: U.time(t) + '・' + (h ? 'ヒント ' + h + ' 回' : 'ヒントなし'), low: true } : null,
+        rows: [
+          ['うめたマス', st.total + ' マス'],
+          ['かかった時間', U.time(t)],
+          ['つかったヒント', h ? h + ' 回' : 'なし ✨'],
+        ],
+      };
+    },
+  });
+})();
+</script>
+</body>
+</html>

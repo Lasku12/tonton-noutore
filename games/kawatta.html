@@ -8,6 +8,164 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../css/style.css">
+<style>
+/* どこがかわった？専用の見た目 */
+.kw-phase {
+  flex: none;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.kw-phase.go { color: var(--a-dark); }
+.kw-phase.good { color: var(--ok); }
+
+/* お店：日よけ＋かんばん＋たな */
+.kw-shop {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  background: #b98a55;
+  box-shadow: 0 5px 0 #8f6637;
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+
+.kw-shop.in { animation: kw-in 0.35s ease-out; }
+
+.kw-awning {
+  flex: none;
+  position: relative;
+  height: 44px;
+  background: repeating-linear-gradient(90deg, var(--s1) 0 28px, #fff 28px 56px);
+  display: grid;
+  place-items: center;
+}
+
+.kw-sign {
+  padding: 1px 18px 2px;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.5;
+  background: #fffdf6;
+  border: 3px solid #8f6637;
+  border-radius: 10px;
+}
+
+.kw-shelf {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+}
+
+.kw-item {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--fs, 48px);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink);
+  background: #fff8ea;
+  border: 4px solid transparent;
+  border-radius: 12px;
+  touch-action: manipulation;
+}
+
+.kw-item.right { border-color: var(--ok); background: #d3f2d9; }
+.kw-item.wrong { border-color: #a08c74; background: #efe3d2; }
+
+/* 答え合わせ：「前 → いま」 */
+.kw-was {
+  display: flex;
+  align-items: center;
+  font-size: calc(var(--fs) * 0.43);
+}
+
+.kw-was b { font-size: 0.62em; color: var(--ok); }
+
+/* シャッター */
+.kw-shutter {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  background: repeating-linear-gradient(#cdd3d9 0 12px, #b4bcc5 12px 15px);
+  border-bottom: 10px solid #8d97a2;
+  transform: translateY(-103%);
+  transition: transform 0.3s ease-in;
+  pointer-events: none;
+}
+
+.kw-shutter.down { transform: none; }
+
+.kw-shutter span {
+  padding: 6px 20px;
+  font-size: 26px;
+  font-weight: 800;
+  background: #fffdf6;
+  border: 3px solid #8d97a2;
+  border-radius: 10px;
+}
+
+.kw-cat {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  z-index: 4;
+  font-size: 76px;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 絵文字のねこは左を向いているので、右から左へ歩かせる */
+.kw-cat.walk { animation: kw-walk 0.95s linear both; }
+
+/* 下のボタン。高さは決めておき、たなが動かないようにする */
+.kw-foot {
+  flex: none;
+  height: 74px;
+  margin-top: 6px;
+}
+
+.kw-foot .primary { padding: 12px; }
+.kw-foot .primary.nudge { animation: kw-nudge 1.2s ease-in-out infinite; }
+
+@keyframes kw-in {
+  0% { opacity: 0; transform: translateX(40px); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes kw-walk {
+  0% { opacity: 1; transform: translateX(340px) translateY(0); }
+  20% { transform: translateX(250px) translateY(-9px); }
+  40% { transform: translateX(170px) translateY(0); }
+  60% { transform: translateX(90px) translateY(-9px); }
+  80% { transform: translateX(10px) translateY(0); }
+  100% { opacity: 1; transform: translateX(-90px) translateY(-6px); }
+}
+
+@keyframes kw-nudge {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+</style>
 </head>
 <body class="game">
 <div id="app"></div>
@@ -16,136 +174,273 @@
 <script src="../js/quiz.js"></script>
 <script src="../js/pwa.js"></script>
 <script>
-/* どこがかわった？：ならんだ絵をおぼえる → 1つだけ絵がかわる → かわった所をおす。 */
+/*
+ * どこがかわった？：お店の品物をおぼえる → シャッターがしまる → いたずらねこが1つだけかえる → かわった所をおす。
+ * - 8けんのお店を回る。同じお店の品物どうしで入れかわるので、「場ちがいな物をさがす」だけでは当たらない。
+ * - おぼえる時間はかぎらない。「おぼえた！」をおしたら進む。
+ * - お店はだんだん大きくなる（やさしいは 4→6→8こ）。ふつう・むずかしいは、2つの場所が入れかわることもある。
+ * - ちがったときは「前 → いま」を見せて、「つぎのお店へ」をおすまで待つ。
+ */
 (function () {
   'use strict';
   const U = Util;
 
-  const POOL = ['🍎', '🍌', '🍇', '🍊', '🍓', '🍉', '🌻', '🌸', '🐶', '🐱', '🐟', '🚗', '🚌', '✂️', '☂️', '🎈',
-    '🔑', '⏰', '👓', '🧦', '🍵', '🥕', '🍄', '⭐'];
+  // 「絵:よび名」を空白でならべる。古いスマホでも出るように、2018年までの絵文字だけを使う。1けんに16種類以上。
+  const SHOPS = [
+    { name: 'くだものやさん', color: '#e8590c',
+      items: '🍎:りんご 🍏:青りんご 🍌:バナナ 🍇:ぶどう 🍊:みかん 🍋:レモン 🍓:いちご 🍉:すいか 🍈:メロン 🍑:もも 🍒:さくらんぼ 🍍:パイナップル 🍐:なし 🥝:キウイ 🥥:ココナッツ 🥭:マンゴー' },
+    { name: 'やおやさん', color: '#2b8a3e',
+      items: '🥕:にんじん 🍆:なす 🌽:とうもろこし 🥒:きゅうり 🥔:じゃがいも 🍅:トマト 🥦:ブロッコリー 🥬:はくさい 🍄:きのこ 🌰:くり 🍠:さつまいも 🥑:アボカド 🌶️:とうがらし 🎃:かぼちゃ 🥜:ピーナッツ 🌱:かいわれ' },
+    { name: 'おかしやさん', color: '#c2255c',
+      items: '🍰:ケーキ 🎂:丸いケーキ 🍩:ドーナツ 🍪:クッキー 🍮:プリン 🍦:ソフトクリーム 🍨:アイス 🍧:かき氷 🍫:チョコレート 🍬:あめ 🍭:ぼうつきあめ 🍡:おだんご 🍘:おせんべい 🥧:パイ 🍿:ポップコーン 🥞:ホットケーキ' },
+    { name: 'しょくどう', color: '#c92a2a',
+      items: '🍙:おにぎり 🍣:おすし 🍜:ラーメン 🍛:カレー 🍤:えびフライ 🍱:おべんとう 🍝:スパゲッティ 🍲:おなべ 🍢:おでん 🍳:目玉やき 🥟:ぎょうざ 🥗:サラダ 🍕:ピザ 🍔:ハンバーガー 🍟:ポテト 🥪:サンドイッチ 🍗:とりのもも' },
+    { name: 'お花やさん', color: '#ae3ec9',
+      items: '🌸:さくら 🌹:ばら 🌻:ひまわり 🌷:チューリップ 🌺:ハイビスカス 🌼:きく 💐:花たば 🌵:サボテン 🍀:クローバー 🌿:はっぱ 🌱:ふたば 🌴:やしの木 🎋:ささ 🎍:かどまつ 🍁:もみじ 🌾:いね 🌲:すぎの木' },
+    { name: 'ぬいぐるみやさん', color: '#e67700',
+      items: '🐶:いぬ 🐱:ねこ 🐰:うさぎ 🐼:パンダ 🐵:さる 🐷:ぶた 🐸:かえる 🐘:ぞう 🦁:ライオン 🐧:ペンギン 🐢:かめ 🐮:うし 🐴:うま 🐯:とら 🐨:コアラ 🐔:にわとり 🐻:くま 🦊:きつね 🐹:ハムスター' },
+    { name: 'すいぞくかん', color: '#1971c2',
+      items: '🐟:さかな 🐠:ねったいぎょ 🐡:ふぐ 🐙:たこ 🦑:いか 🦀:かに 🦐:えび 🦞:ロブスター 🐚:貝がら 🐬:いるか 🐳:くじら 🐢:かめ 🦈:さめ 🐧:ペンギン 🐊:わに 🐸:かえる' },
+    { name: 'おもちゃやさん', color: '#0b7285',
+      items: '🚗:車 🚌:バス 🚕:タクシー 🚓:パトカー 🚑:救急車 🚒:消防車 🚲:自転車 ✈️:ひこうき 🚢:船 🚁:ヘリコプター 🚀:ロケット 🚜:トラクター 🚚:トラック 🚂:きかん車 🚄:新幹線 ⛵:ヨット 🤖:ロボット 🎈:ふうせん' },
+    { name: 'ようふくやさん', color: '#7048e8',
+      items: '👗:ワンピース 👕:Tシャツ 👖:ズボン 👘:きもの 👒:ぼうし 👟:運動ぐつ 👠:ハイヒール 👢:ブーツ 🧦:くつ下 🧣:マフラー 🧤:手ぶくろ 🧥:コート 👜:ハンドバッグ 👛:さいふ 👔:ワイシャツ 👓:めがね 🧢:野球ぼう' },
+    { name: 'ざっかやさん', color: '#5c7c12',
+      items: '⏰:目ざまし時計 🔑:かぎ ☂️:かさ ✂️:はさみ 📷:カメラ 📞:電話 💡:電球 📻:ラジオ 📺:テレビ 🔍:虫めがね 🔦:懐中電灯 ✏️:えんぴつ 📚:本 🎁:プレゼント 🔨:かなづち 🕯️:ろうそく 📎:クリップ' },
+    { name: 'スポーツ用品', color: '#1c4f8f',
+      items: '⚽:サッカーボール 🏀:バスケットボール ⚾:野球ボール 🎾:テニスボール 🏐:バレーボール 🏈:アメフトボール 🎱:ビリヤード 🏓:たっきゅう 🏸:バドミントン 🥊:グローブ ⛳:ゴルフ 🎿:スキー 🎳:ボウリング 🎣:つりざお 🥋:じゅうどう着 ⛸️:スケート' },
+    { name: 'おまつりの屋台', color: '#d9480f',
+      items: '🏮:ちょうちん 🎐:ふうりん 👺:おめん 🎯:まとあて 🐟:金魚すくい 🍎:りんごあめ 🍌:チョコバナナ 🍧:かき氷 🌽:やきとうもろこし 🍡:おだんご 🍢:おでん 🍭:わたあめ 🎈:ふうせん 🥁:たいこ 🎆:花火 👘:ゆかた 🦑:いかやき' },
+  ];
+
+  // size: 1けんずつの たなの大きさ（よこ×たて）／ swap: 「場所の入れかわり」になる回の数（後半に出る）
+  const S = { s4: [2, 2], s6: [2, 3], s8: [2, 4], s9: [3, 3], s12: [3, 4], s15: [3, 5] };
   const LV = {
-    easy: { cols: 2, rows: 3, sec: 5 },
-    normal: { cols: 3, rows: 3, sec: 6 },
-    hard: { cols: 3, rows: 4, sec: 7 },
+    easy: { size: [S.s4, S.s4, S.s6, S.s6, S.s6, S.s6, S.s8, S.s8], swap: 0 },
+    normal: { size: [S.s6, S.s6, S.s9, S.s9, S.s9, S.s9, S.s12, S.s12], swap: 2 },
+    hard: { size: [S.s9, S.s9, S.s12, S.s12, S.s12, S.s12, S.s15, S.s15], swap: 3 },
   };
   const TOTAL = 8;
+  const FOUND = ['みつかっちゃったニャ！', 'ばれちゃったニャ！', 'よく見てるニャ〜', 'おみごとニャ！', 'まいったニャ！'];
 
   Game.simple({
     id: 'kawatta',
     emoji: '🔍',
     title: 'どこがかわった？',
-    lead: 'ならんだ絵をおぼえます。そのあと、1つだけ絵がかわります。',
+    lead: 'いたずらねこが、お店の品物を1か所だけ かえてしまいます。',
     rules: [
-      'まず、ならんだ絵をよく見ておぼえる。おぼえたら「おぼえた！」をおしてもよい。',
-      'いちど かくれたあと、1つだけ ちがう絵にかわっている。',
-      'かわった所をおす。8回あります。',
+      '品物をおぼえたら「おぼえた！」をおす。',
+      'シャッターが開いたら、かわった所をおす。',
+      'お店は8けん。急ぎません。',
     ],
 
     build: function (stage, api) {
       const st = api.state;
       const lv = LV[api.level] || LV.easy;
-      const n = lv.cols * lv.rows;
       st.round = 0;
       st.correct = 0;
-      st.input = false;
+      st.mode = 'wait'; // look / wait / choose / answer
+      st.extra = 0;     // かかった時間に入れない分（ミリ秒）。答え合わせをゆっくり見ても、記録は悪くならない
       st.alive = true;
       st.timers = [];
+      st.shops = U.shuffle(SHOPS.slice()).slice(0, TOTAL);
+      // 入れかわりの回は、後半の5けんの中から
+      st.swaps = U.shuffle([4, 5, 6, 7, 8]).slice(0, lv.swap);
 
       stage.innerHTML =
-        '<div class="hud"><b id="rn">1</b> / ' + TOTAL + ' 回目　せいかい <b id="ok">0</b></div>' +
-        '<div class="phase" id="ph"></div>' +
-        '<div class="q-timer"><i id="tm"></i></div>' +
-        '<div class="tile-grid" style="grid-template-columns:repeat(' + lv.cols + ',1fr);grid-template-rows:repeat(' + lv.rows + ',1fr)"></div>' +
-        '<button type="button" class="secondary" id="skip">おぼえた！</button>';
+        '<div class="hud"><b id="rn">1</b> / ' + TOTAL + ' けん目　見つけた <b id="ok">0</b></div>' +
+        '<div class="kw-phase" id="ph" aria-live="polite"></div>' +
+        '<div class="kw-shop"><div class="kw-awning"><div class="kw-sign" id="sign"></div></div>' +
+        '<div class="kw-shelf"></div></div>' +
+        '<div class="kw-foot"><button type="button" class="primary" id="go2"></button></div>';
       const rnEl = stage.querySelector('#rn');
       const okEl = stage.querySelector('#ok');
       const phEl = stage.querySelector('#ph');
-      const tmEl = stage.querySelector('#tm');
-      const grid = stage.querySelector('.tile-grid');
-      const skip = stage.querySelector('#skip');
+      const shop = stage.querySelector('.kw-shop');
+      const sign = stage.querySelector('#sign');
+      const shelf = stage.querySelector('.kw-shelf');
+      const btn = stage.querySelector('#go2');
+      const shutter = document.createElement('div');
+      shutter.className = 'kw-shutter';
+      shutter.innerHTML = '<span>じゅんび中</span>';
+      const cat = document.createElement('div');
+      cat.className = 'kw-cat';
+      cat.textContent = '🐈';
 
       new MutationObserver(function () {
-        if (!document.body.contains(grid)) { st.alive = false; st.timers.forEach(clearTimeout); clearInterval(st.tick); }
+        if (!document.body.contains(shelf)) { st.alive = false; st.timers.forEach(clearTimeout); }
       }).observe(document.getElementById('app'), { childList: true });
+
       function later(fn, ms) {
         const id = setTimeout(function () { if (st.alive) fn(); }, ms);
         st.timers.push(id);
         return id;
       }
 
-      const cells = [];
-      for (let i = 0; i < n; i++) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'tile';
-        b.addEventListener('click', function () { choose(i); });
-        grid.appendChild(b);
-        cells.push(b);
+      function phase(html, kind) {
+        phEl.innerHTML = '<span>' + html + '</span>';
+        phEl.className = 'kw-phase ' + (kind || '');
+        // 長いひとことは、1行に入るまで字を小さくする
+        phEl.style.fontSize = '';
+        const over = phEl.firstChild.offsetWidth / phEl.clientWidth;
+        if (over > 1) phEl.style.fontSize = Math.floor(26 / over) + 'px';
       }
 
-      function draw() {
-        cells.forEach(function (c, i) { c.textContent = st.pics[i]; c.className = 'tile'; });
+      function button(text) {
+        btn.style.visibility = text ? 'visible' : 'hidden';
+        btn.classList.remove('nudge');
+        clearTimeout(st.nudge);
+        if (text) {
+          btn.textContent = text;
+          st.nudge = later(function () { btn.classList.add('nudge'); }, 7000); // 手が止まっていたら、そっと知らせる
+        }
       }
+
+      let cells = [];
+
+      function fit() {
+        if (!document.body.contains(shelf)) { window.removeEventListener('resize', fit); return; }
+        if (cells[0]) shelf.style.setProperty('--fs', Math.floor(Math.min(cells[0].clientWidth, cells[0].clientHeight) * 0.68) + 'px');
+      }
+      window.addEventListener('resize', fit);
 
       function round() {
         st.round++;
-        st.input = false;
+        const s = st.shops[st.round - 1];
+        const size = lv.size[st.round - 1];
+        const n = size[0] * size[1];
+        const all = U.shuffle(s.items.split(' ').map(function (x) {
+          const p = x.split(':');
+          return { pic: p[0], name: p[1] };
+        }));
+        st.items = all.slice(0, n);
+        st.rest = all.slice(n);
+
         rnEl.textContent = st.round;
-        st.pics = U.shuffle(POOL.slice()).slice(0, n);
+        sign.textContent = s.name;
+        shop.style.setProperty('--s1', s.color);
+        shelf.style.gridTemplateColumns = 'repeat(' + size[0] + ',1fr)';
+        shelf.style.gridTemplateRows = 'repeat(' + size[1] + ',1fr)';
+        shelf.innerHTML = '';
+        cells = st.items.map(function (it, i) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'kw-item';
+          b.addEventListener('click', function () { choose(i); });
+          shelf.appendChild(b);
+          return b;
+        });
+        shelf.appendChild(shutter);
+        shelf.appendChild(cat);
         draw();
-        phEl.textContent = '👀 おぼえてね';
-        phEl.classList.remove('echo');
-        skip.style.visibility = 'visible';
-        const start = Date.now();
-        clearInterval(st.tick);
-        st.tick = setInterval(function () {
-          tmEl.style.width = Math.max(0, 1 - (Date.now() - start) / (lv.sec * 1000)) * 100 + '%';
-        }, 80);
-        st.hideTimer = later(hide, lv.sec * 1000);
-      }
+        fit();
+        shop.classList.remove('in');
+        void shop.offsetWidth;
+        shop.classList.add('in');
 
-      function hide() {
-        clearTimeout(st.hideTimer);
-        clearInterval(st.tick);
-        tmEl.style.width = '0';
-        skip.style.visibility = 'hidden';
-        phEl.textContent = '🙈 かわるよ…';
-        cells.forEach(function (c) { c.classList.add('cover'); });
-        later(change, 1000);
-      }
-
-      function change() {
-        st.idx = U.rnd(0, n - 1);
-        st.before = st.pics[st.idx];
-        st.pics[st.idx] = U.pick(POOL.filter(function (p) { return st.pics.indexOf(p) < 0; }));
-        draw();
-        phEl.textContent = '👉 かわったのは どれ？';
-        phEl.classList.add('echo');
+        st.mode = 'look';
+        st.since = Date.now();
+        phase('👀 品物を おぼえてね');
+        button('おぼえた！');
         api.sound.pop();
-        st.input = true;
+      }
+
+      function draw() {
+        cells.forEach(function (c, i) {
+          c.textContent = st.items[i].pic;
+          c.setAttribute('aria-label', st.items[i].name);
+        });
+      }
+
+      btn.addEventListener('click', function () {
+        // 2度おしで次のお店まで進んでしまわないよう、出てすぐは受けつけない
+        if (Date.now() - st.since < 700) return;
+        if (st.mode === 'look') {
+          close();
+        } else if (st.mode === 'answer') {
+          st.extra += Math.max(0, Date.now() - st.since - 2200);
+          nextShop();
+        }
+      });
+
+      function close() {
+        st.mode = 'wait';
+        button('');
+        phase('🐾 ねこが 何かしていますよ…');
+        shutter.classList.add('down');
+        later(function () {
+          cat.classList.add('walk');
+          [0, 230, 460, 690].forEach(function (ms) { later(function () { api.sound.tick(0, false, 0.6); }, ms); });
+        }, 260);
+        later(prank, 500);
+        later(open, 1200);
+      }
+
+      /** ねこのいたずら：1つを別の品物にかえるか、2つの場所を入れかえる。 */
+      function prank() {
+        const n = st.items.length;
+        const i = U.rnd(0, n - 1);
+        st.before = st.items.slice();
+        if (st.swaps.indexOf(st.round) >= 0) {
+          let j = U.rnd(0, n - 2);
+          if (j >= i) j++;
+          st.items[i] = st.before[j];
+          st.items[j] = st.before[i];
+          st.at = [i, j];
+        } else {
+          st.items[i] = U.pick(st.rest);
+          st.at = [i];
+        }
+        draw();
+      }
+
+      function open() {
+        shutter.classList.remove('down');
+        cat.classList.remove('walk');
+        api.sound.pop();
+        phase('👉 どこが かわった？', 'go');
+        later(function () { st.mode = 'choose'; }, 260); // 開ききってから受けつける
       }
 
       function choose(i) {
-        if (!st.input) return;
-        st.input = false;
-        cells[st.idx].classList.add('right');
+        if (st.mode === 'look') { phase('👀 おぼえたら、下のボタンを'); return; }
+        if (st.mode !== 'choose') return;
+        const right = st.at.indexOf(i) >= 0;
+        const a = st.at[0];
+        st.mode = 'wait';
         api.progress(st.round / TOTAL);
-        if (i === st.idx) {
+        st.at.forEach(function (k) {
+          cells[k].classList.add('right');
+          cells[k].innerHTML = '<span class="kw-was">' + st.before[k].pic + '<b>▶</b>' + st.items[k].pic + '</span>';
+        });
+        const story = st.at.length > 1
+          ? st.before[a].name + 'と ' + st.items[a].name + 'が 入れかわり'
+          : st.before[a].name + 'が ' + st.items[a].name + 'に！';
+        if (right) {
           st.correct++;
           okEl.textContent = st.correct;
           api.sound.ok();
-          api.say('せいかい！', 'good');
+          phase('🙀 ' + U.pick(FOUND), 'good');
+          later(nextShop, 1700);
         } else {
           cells[i].classList.add('wrong');
           api.sound.ng();
-          api.say(st.before + ' が ' + st.pics[st.idx] + ' に', 'miss');
+          phase('😼 ' + story);
+          st.mode = 'answer';
+          st.since = Date.now();
+          button(st.round >= TOTAL ? 'けっかを見る ›' : 'つぎのお店へ ›');
         }
-        later(function () {
-          if (st.round >= TOTAL) { st.time = api.elapsed(); api.finish(); } else round();
-        }, i === st.idx ? 1300 : 2200);
       }
 
-      skip.addEventListener('click', function () { if (!st.input && skip.style.visibility !== 'hidden') hide(); });
+      function nextShop() {
+        if (st.round >= TOTAL) {
+          st.time = api.elapsed() - st.extra / 1000;
+          api.finish();
+        } else {
+          round();
+        }
+      }
+
       round();
     },
 
@@ -154,9 +449,10 @@
       const t = Math.round(st.time || api.elapsed());
       return {
         rate: st.correct / TOTAL,
-        record: { score: st.correct * 100000 - t, text: st.correct + ' / ' + TOTAL + ' 回・' + U.time(t) },
+        // 見つけた数が多いほど良い。同じなら早いほう。
+        record: { score: st.correct * 100000 - t, text: st.correct + ' / ' + TOTAL + ' けん・' + U.time(t) },
         rows: [
-          ['せいかい', st.correct + ' / ' + TOTAL + ' 回'],
+          ['見つけた', st.correct + ' / ' + TOTAL + ' けん'],
           ['かかった時間', U.time(t)],
         ],
       };

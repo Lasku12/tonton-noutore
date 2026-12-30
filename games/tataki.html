@@ -8,6 +8,121 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../css/style.css">
+<style>
+/* リズムたたきだけの見た目 */
+.lanes { position: relative; }
+.lane { transition: border-color 0.3s, box-shadow 0.3s; }
+.lanes.hot .lane { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(245, 159, 0, 0.35); }
+
+.target { bottom: 16px; width: 76px; height: 76px; margin-left: -38px; }
+.note {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1;
+  z-index: 2; /* 「ぴったり」の文字より手前。次の玉は、ぜったいにかくさない */
+}
+.note.r { border-radius: 16px; }
+.note.last { background: var(--gold); color: var(--ink); outline-color: #fff; }
+
+/* たたいた所のすぐ上に、ひとことを出す（落ちてくる玉をかくさない） */
+.judge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 98px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 1;
+  text-shadow: 0 0 5px #fff, 0 0 5px #fff, 0 0 8px #fff;
+}
+.judge.show { animation: judge 0.6s ease-out; }
+.judge.perfect { color: var(--a-dark); }
+.judge.good { color: var(--ok); }
+.judge.near { color: var(--muted); font-size: 18px; }
+@keyframes judge {
+  0% { opacity: 0; transform: translateY(12px) scale(0.8); }
+  20% { opacity: 1; transform: translateY(0) scale(1.12); }
+  70% { opacity: 1; transform: translateY(-2px) scale(1); }
+  100% { opacity: 0; transform: translateY(-14px); }
+}
+
+/* ぴったりのときの火花 */
+.spark {
+  position: absolute;
+  left: 50%;
+  bottom: 48px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+  box-shadow: 0 -52px #f59f00, 37px -37px #e8590c, 52px 0 #f59f00, 37px 37px #0b7285,
+    0 52px #f59f00, -37px 37px #e8590c, -52px 0 #f59f00, -37px -37px #0b7285;
+  animation: spark 0.42s ease-out forwards;
+}
+.spark.big { animation-duration: 0.8s; animation-name: spark-big; }
+@keyframes spark {
+  0% { transform: scale(0.35); opacity: 1; }
+  100% { transform: scale(1.25) rotate(20deg); opacity: 0; }
+}
+@keyframes spark-big {
+  0% { transform: scale(0.3); opacity: 1; }
+  100% { transform: scale(2.6) rotate(40deg); opacity: 0; }
+}
+
+/* 曲のくぎりごとの、つぎのリズムの名前 */
+.banner {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  z-index: 4;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: min(23px, 6vw);
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+.banner.show { animation: banner 2.6s ease-out; }
+@keyframes banner {
+  0% { opacity: 0; transform: translateX(-50%) scale(0.7); }
+  10% { opacity: 1; transform: translateX(-50%) scale(1.08); }
+  18%, 82% { opacity: 1; transform: translateX(-50%) scale(1); }
+  100% { opacity: 0; transform: translateX(-50%); }
+}
+
+.hud { height: 40px; line-height: 40px; min-height: 0; overflow: hidden; } /* 数が変わっても、下の枠が動かないように */
+.hud { font-size: 19px; }
+.pad-sub { font-size: 18px; }
+.hud.big b { font-size: 30px; color: var(--a-dark); }
+.lan { font-size: 21px; letter-spacing: -2px; margin-right: 8px; }
+.screen.play .say { top: 21px; font-size: 28px; background: #fff3bf; } /* 「10回つづいた」は上の行に出す（落ちてくる玉をかくさない） */
+/* 結果のいちばん上は、その回だけのひとこと */
+.rows div:first-child dt { flex: 1; text-align: center; font-weight: 800; color: var(--ink); line-height: 1.5; }
+.rows dd:empty { display: none; }
+
+@media (max-height: 640px) { /* 小さい画面：半拍ずつ続く玉が重ならない大きさに */
+  .hud { height: 34px; line-height: 34px; }
+  .note { width: 50px; height: 50px; font-size: 17px; }
+  .target { bottom: 23px; width: 62px; height: 62px; margin-left: -31px; }
+  .judge { bottom: 88px; }
+}
+</style>
 </head>
 <body class="game">
 <div id="app"></div>
@@ -19,106 +134,235 @@
 (function () {
   'use strict';
 
-  // 1小節ぶんの型。[拍の位置, レーン]  レーン 0=左(ドン) 1=右(カッ) 2=両方いっしょ
-  const P = {
-    easy: [
-      [[0, 0], [2, 0]],
-      [[0, 0], [1, 0], [2, 0], [3, 0]],
-      [[0, 0], [2, 1]],
+  /*
+   * 1小節ぶんの型。[拍の位置, レーン]  レーン 0=左(ドン) 1=右(カッ) 2=両方いっしょ
+   * 曲は16小節。4小節ずつのまとまりにして、同じ型を2回くり返す。
+   * 「さっきと同じだ」と気づくと先が読めて、リズムに乗れるようになる。
+   */
+  const WARM = [
+    [[0, 0], [2, 0]],
+    [[0, 0], [1, 0], [2, 0], [3, 0]],
+    [[0, 0], [2, 1]],
+    [[0, 0], [1, 1], [2, 0], [3, 1]],
+  ];
+  // くり返しの型：1小節目 a と 2小節目 b を a b a b とつなげる
+  const LOOP = {
+    slow: {
+      a: [[[0, 0], [1, 0], [2, 1]], [[0, 0], [1, 1], [2, 1]], [[0, 1], [1, 1], [2, 0]]],
+      b: [[[0, 0], [1, 1], [2, 0], [3, 1]], [[0, 0], [1, 0], [2, 1], [3, 1]], [[0, 1], [1, 0], [2, 1]]],
+    },
+    normal: {
+      a: [[[0, 0], [1, 1], [2, 0], [2.5, 0], [3, 1]], [[0, 0], [0.5, 0], [1, 1], [2, 0], [3, 1]], [[0, 0], [1, 1], [1.5, 1], [2, 0]]],
+      b: [[[0, 0], [1, 0], [2, 1], [3, 1]], [[0, 0], [1, 1], [2, 1], [3, 0]], [[0, 1], [1, 1], [2, 0], [2.5, 0], [3, 0]]],
+    },
+    fast: {
+      a: [[[0, 0], [0.5, 1], [1, 0], [2, 1], [2.5, 0], [3, 1]], [[0, 0], [0.5, 0], [1, 1], [1.5, 1], [2, 0], [3, 1]]],
+      b: [[[0, 0], [1, 1], [1.5, 1], [2, 0], [3, 2]], [[0, 0], [1, 1], [2, 0], [2.5, 0], [3, 1]], [[0, 1], [0.5, 1], [1, 0], [2, 2]]],
+    },
+  };
+  // みんなが知っている三三七びょうし（3・3・7）。ちょうど4小節になる
+  const SANSANNANA = {
+    slow: [
+      [[0, 0], [1, 0], [2, 0]],
+      [[0, 1], [1, 1], [2, 1]],
       [[0, 0], [1, 1], [2, 0], [3, 1]],
-    ],
-    mid: [
-      [[0, 0], [1, 0], [2, 1], [3, 1]],
-      [[0, 0], [1, 1], [2, 1], [3, 0]],
-      [[0, 0], [1, 1], [2, 0], [2.5, 0], [3, 1]],
-      [[0, 0], [0.5, 0], [1, 1], [2, 0], [3, 1]],
-    ],
-    both: [
-      [[0, 2], [2, 2]],
       [[0, 0], [1, 1], [2, 2]],
     ],
-    hard: [
-      [[0, 2], [1, 0], [2, 2], [3, 1]],
-      [[0, 0], [0.5, 1], [1, 0], [2, 1], [2.5, 0], [3, 1]],
-      [[0, 0], [1, 1], [1.5, 1], [2, 0], [3, 2]],
-      [[0, 2], [1, 1], [2, 0], [2.5, 1], [3, 2]],
+    fast: [
+      [[0, 0], [1, 0], [2, 2]],
+      [[0, 1], [1, 1], [2, 2]],
+      [[0, 0], [1, 1], [2, 0], [3, 1]],
+      [[0, 0], [0.5, 0], [1, 1], [1.5, 1], [2, 2]],
     ],
   };
+  // 応援の手びょうし（パン・パン・パパパン）。三三七びょうしと、1回ごとに入れかわる
+  const OUEN = {
+    slow: [
+      [[0, 0], [1, 0], [2, 1], [2.5, 1], [3, 1]],
+      [[0, 0], [1, 0], [2, 1], [2.5, 1], [3, 1]],
+      [[0, 1], [1, 1], [2, 0], [2.5, 0], [3, 0]],
+      [[0, 0], [1, 1], [2, 2]],
+    ],
+    fast: [
+      [[0, 0], [1, 1], [2, 0], [2.5, 0], [3, 1]],
+      [[0, 0], [1, 1], [2, 0], [2.5, 0], [3, 1]],
+      [[0, 1], [1, 0], [2, 1], [2.5, 1], [3, 0]],
+      [[0, 2], [1, 2], [2, 0], [2.5, 1], [3, 2]],
+    ],
+  };
+  const BOTH = {
+    slow: [[[0, 2], [2, 2]], [[0, 0], [1, 1], [2, 2]]],
+    normal: [[[0, 2], [1, 0], [2, 2], [3, 1]], [[0, 0], [1, 1], [2, 2]]],
+    fast: [[[0, 2], [1, 1], [2, 0], [2.5, 1], [3, 2]], [[0, 2], [1, 0], [2, 2], [3, 1]]],
+  };
+  // しめは一本じめ（トトトン・トトトン・トトトン・トン！）
+  const IPPON = [
+    [[0, 0], [0.5, 0], [1, 0], [2, 1], [2.5, 1], [3, 1]],
+    [[0, 0], [0.5, 0], [1, 0], [2, 2]],
+  ];
 
   function pick(a) {
     return a[Math.floor(Math.random() * a.length)];
   }
 
-  // だんだん難しくなるように、小節ごとに型をえらぶ
-  function makeChart(api) {
-    const slow = api.speed === 'slow';
-    const bars = api.total / 4;
+  function makeChart(api, opt) {
+    const k = opt.up ? { slow: 'normal', normal: 'fast', fast: 'fast' }[api.speed] : api.speed;
+    const a = pick(LOOP[k].a);
+    const b = pick(LOOP[k].b);
+    const famous = (opt.ouen ? OUEN : SANSANNANA)[k === 'slow' ? 'slow' : 'fast'];
+    const warm = opt.up ? [WARM[1], WARM[3], LOOP.slow.a[0], LOOP.slow.b[0]] : WARM;
+    const all = warm.concat([a, b, a, b], famous, BOTH[k], IPPON);
     const notes = [];
-    for (let bar = 0; bar < bars; bar++) {
-      let pat;
-      if (bar < 4) pat = P.easy[bar];
-      else if (bar < 9) pat = pick(slow ? P.easy.concat(P.mid.slice(0, 2)) : P.easy.slice(2).concat(P.mid));
-      else pat = pick(slow ? P.mid.slice(0, 2).concat(P.both) : P.mid.concat(P.both, P.hard));
+    all.slice(0, api.total / 4).forEach(function (pat, bar) {
       pat.forEach(function (x) {
         const beat = bar * 4 + x[0];
+        const last = beat === 62;
         if (x[1] === 2) {
-          notes.push({ beat: beat, lane: 0, pair: true });
-          notes.push({ beat: beat, lane: 1, pair: true });
+          notes.push({ beat: beat, lane: 0, pair: true, last: last });
+          notes.push({ beat: beat, lane: 1, pair: true, last: last });
         } else {
           notes.push({ beat: beat, lane: x[1] });
         }
       });
-    }
+    });
+    // 玉ごとの受けとめる幅（秒）。同じ列のとなりの玉と取りちがえない範囲で、できるだけ広くとる
+    [0, 1].forEach(function (lane) {
+      const ns = notes.filter(function (n) { return n.lane === lane; });
+      ns.forEach(function (n, i) {
+        const before = i ? (n.beat - ns[i - 1].beat) * api.spb / 2 : 1;
+        const after = ns[i + 1] ? (ns[i + 1].beat - n.beat) * api.spb / 2 : 1;
+        n.early = Math.max(0.2, Math.min(0.4, before));
+        n.late = Math.max(0.2, Math.min(0.45, after));
+      });
+    });
     return notes;
+  }
+
+  const BANNERS = [
+    { beat: 0.2, text: '✨ 上手なので、音をふやしたよ', up: true },
+    { beat: 13.2, text: '🔁 おなじリズムを くり返すよ' },
+    { beat: 29.2, famous: true },
+    { beat: 45.2, text: '🙌 両手で にぎやかに！' },
+    { beat: 53.2, text: '🎆 一本じめ！ よーお…' },
+  ];
+
+  /*
+   * たたき方のくせ（いつも少しおそい・少し早い）を、あそびながらおぼえる。
+   * いつも同じだけずれている人は、リズムそのものは合っている。その分を差し引いて判定する。
+   * イヤホンなどで音がおくれて聞こえる端末でも、これで遊べる。
+   */
+  function makeKuse() {
+    const base = Number(Game.store.get('offset', 0)) || 0; // 「タイミング合わせ」で差し引き済みの分
+    const start = (Number(Game.store.get('kuse', base)) || 0) - base;
+    const a = [start, start];
+    let v = start;
+    let n = 0;
+    return {
+      get: function () { return v; },
+      add: function (d) {
+        n++;
+        a.push(d);
+        if (a.length > 9) a.shift();
+        const s = a.slice().sort(function (x, y) { return x - y; });
+        v = Math.max(-0.2, Math.min(0.4, s[Math.floor(s.length / 2)]));
+      },
+      save: function () {
+        const s = a.slice().sort(function (x, y) { return x - y; });
+        const even = s[s.length - 2] - s[1] < 0.2; // たたき方がそろっているときだけおぼえる
+        if (n >= 12 && even) Game.store.set('kuse', Math.round((v + base) * 1000) / 1000);
+      },
+    };
   }
 
   Game.run({
     id: 'tataki',
     emoji: '🥁',
     title: 'リズムたたき',
-    lead: '音楽に合わせて、落ちてくる玉を左右のたいこでたたきます。',
+    lead: '落ちてくる玉を、音楽に合わせて左右のたいこでたたきます。',
     rules: [
-      '<b class="c-a">オレンジの丸</b>は左の「ドン」、<b class="c-b">あお緑の四角</b>は右の「カッ」。',
-      '玉が下の<b>わく</b>に重なったときにたたく。',
-      '2つ同時に来たら、両手でいっしょに！',
+      'スマホは机に置いて、<b>両手</b>であそぶ。',
+      '玉が下の<b>わく</b>に重なったら、<b class="c-a">ドン</b>は左、<b class="c-b">カッ</b>は右をたたく。',
+      '2つならんで来たら、両手でいっしょに！',
     ],
     beats: 64,
 
     build: function (stage, api) {
       const st = api.state;
       stage.innerHTML =
-        '<div class="hud">つづけて <b id="combo">0</b> 回</div>' +
+        '<div class="hud" id="hud">玉がわくに重なったら、たたく</div>' +
         '<div class="lanes">' +
-        '<div class="lane l"><div class="target"></div></div>' +
-        '<div class="lane r"><div class="target"></div></div>' +
+        '<div class="lane l"><div class="target"></div><div class="judge"></div></div>' +
+        '<div class="lane r"><div class="target"></div><div class="judge"></div></div>' +
+        '<div class="banner" id="bn"></div>' +
         '</div>' +
         '<div class="pads"></div>';
 
+      st.lanesEl = stage.querySelector('.lanes');
       st.lanes = Array.prototype.slice.call(stage.querySelectorAll('.lane'));
       st.targets = st.lanes.map(function (l) { return l.querySelector('.target'); });
-      st.comboEl = stage.querySelector('#combo');
-      st.notes = makeChart(api);
+      st.judges = st.lanes.map(function (l) { return l.querySelector('.judge'); });
+      st.hudEl = stage.querySelector('#hud');
+      st.bannerEl = stage.querySelector('#bn');
+      st.banner = 0;
+      // 前回の結果で少し変える：同じはやさで上手にできたら、音をふやす。名物のリズムは毎回入れかえる
+      const prev = Game.store.get('plays', {}).tataki || { count: 0 };
+      st.up = prev.speed === api.speed && prev.rate >= 0.9;
+      const ouen = prev.count % 2 === 1;
+      st.famous = ouen ? '応援の手びょうし' : '三三七びょうし';
+      st.famousIcon = ouen ? '📣' : '👏';
+      st.notes = makeChart(api, { up: st.up, ouen: ouen });
+      st.kuse = makeKuse();
+      st.half = window.innerHeight <= 640 ? 25 : 32; // 玉の半分の大きさ
       st.perfect = 0;
       st.good = 0;
-      st.miss = 0;
+      st.nearN = 0;
       st.combo = 0;
       st.maxCombo = 0;
 
+      // 10回つづくごとに、ちょうちんが1つともる。とぎれても消えない（たまっていくごほうび）
+      st.lanterns = 0;
+      st.showCombo = function () {
+        const c = st.combo;
+        st.hudEl.innerHTML =
+          (st.lanterns ? '<span class="lan">' + new Array(st.lanterns + 1).join('🏮') + '</span>' : '') +
+          (c >= 2 ? 'つづけて <b>' + c + '</b> 回' : st.lanterns ? '' : '玉がわくに重なったら、たたく');
+        st.hudEl.classList.toggle('big', c >= 10);
+        st.lanesEl.classList.toggle('hot', c >= 10);
+      };
+
+      function spark(lane, big) {
+        const s = document.createElement('i');
+        s.className = 'spark' + (big ? ' big' : '');
+        st.lanes[lane].appendChild(s);
+        setTimeout(function () { s.remove(); }, big ? 850 : 450);
+      }
+
+      function judge(lane, g, late) {
+        const j = st.judges[lane];
+        j.textContent = g === 'near' ? (late ? 'もう少し はやく' : 'もう少し あと') : api.gradeText(g);
+        j.className = 'judge ' + g;
+        void j.offsetWidth;
+        j.classList.add('show');
+      }
+
       function hit(lane, t) {
         if (lane === 0) api.sound.don(); else api.sound.ka();
+        const v = st.kuse.get();
         let best = null;
-        let bestD = Infinity;
+        let bestE = Infinity;
         for (let i = 0; i < st.notes.length; i++) {
           const n = st.notes[i];
+          if (n.beat * api.spb - t > 1) break;
           if (n.done || n.lane !== lane) continue;
-          const d = n.beat * api.spb - t;
-          if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = n; }
-          if (d > 1) break;
+          const e = t - n.beat * api.spb - v; // ＋ならおそい（くせを差し引いたずれ）
+          if (Math.abs(e) < Math.abs(bestE)) { bestE = e; best = n; }
         }
-        const g = best && api.grade(bestD);
-        if (!g) return; // 空振りは減点しない
+        if (!best || bestE > best.late || bestE < -best.early) return; // 空振りは減点しない
+        st.kuse.add(bestE + v);
+        const g = api.grade(bestE) || 'near';
         best.done = true;
         best.gone = true;
+        best.grade = g;
         if (best.el) {
           const el = best.el;
           el.classList.add('pop');
@@ -128,12 +372,22 @@
         tg.classList.remove('flash', 'perfect');
         void tg.offsetWidth;
         tg.classList.add('flash');
-        if (g === 'perfect') tg.classList.add('perfect');
-        st[g]++;
+        if (g === 'perfect') { tg.classList.add('perfect'); st.perfect++; spark(lane); }
+        else if (g === 'good') st.good++;
+        else st.nearN++;
+        judge(lane, g, bestE > 0);
+
         st.combo++;
         st.maxCombo = Math.max(st.maxCombo, st.combo);
-        st.comboEl.textContent = st.combo;
-        api.say(api.gradeText(g), g);
+        if (st.combo % 10 === 0) st.lanterns++;
+        st.showCombo();
+        if (best.last) { // さいごの「トン！」は、花火で終わる
+          spark(lane, true);
+          setTimeout(function () { spark(lane, true); }, 260);
+          api.say('おみごと！', 'perfect');
+        } else if (st.combo % 10 === 0) {
+          api.say('🏮 ' + st.combo + '回 つづいた！', 'perfect');
+        }
       }
 
       const pads = stage.querySelector('.pads');
@@ -146,6 +400,18 @@
       const h = st.lanes[0].clientHeight;
       const targetY = h - 54;        // わくの中心
       const pxPerBeat = targetY / 3; // 3拍かけて落ちてくる
+      const kuse = Math.max(0, st.kuse.get());
+
+      const bn = BANNERS[st.banner];
+      if (bn && b >= bn.beat) {
+        st.banner++;
+        if (bn.beat + 3 < api.total && (!bn.up || st.up)) {
+          st.bannerEl.textContent = bn.famous ? st.famousIcon + ' ' + st.famous + '！' : bn.text;
+          st.bannerEl.classList.remove('show');
+          void st.bannerEl.offsetWidth;
+          st.bannerEl.classList.add('show');
+        }
+      }
 
       for (let i = 0; i < st.notes.length; i++) {
         const n = st.notes[i];
@@ -153,42 +419,59 @@
         const d = n.beat - b;
         if (d > 3.3) break;
 
-        if (!n.done && d * api.spb < -api.window.good) {
+        if (!n.done && d * api.spb < -(n.late + kuse)) {
           n.done = true;
-          st.miss++;
           st.combo = 0;
-          st.comboEl.textContent = 0;
+          st.showCombo();
           if (n.el) n.el.classList.add('missed');
         }
-        if (d < -0.9) {
+        if (n.done && d < -0.9) {
           if (n.el) n.el.remove();
           n.gone = true;
           continue;
         }
         if (!n.el) {
           n.el = document.createElement('div');
-          n.el.className = 'note ' + (n.lane ? 'r' : 'l') + (n.pair ? ' pair' : '');
+          n.el.className = 'note ' + (n.lane ? 'r' : 'l') + (n.pair ? ' pair' : '') + (n.last ? ' last' : '');
+          n.el.textContent = n.lane ? 'カッ' : 'ドン';
           st.lanes[n.lane].appendChild(n.el);
         }
-        n.el.style.transform = 'translate(-50%,' + (targetY - d * pxPerBeat - 28).toFixed(1) + 'px)';
+        n.el.style.transform = 'translate(-50%,' + (targetY - d * pxPerBeat - st.half).toFixed(1) + 'px)';
       }
     },
 
     result: function (api) {
       const st = api.state;
+      st.kuse.save();
       const total = st.notes.length;
-      st.miss = total - st.perfect - st.good;
+      const hits = st.perfect + st.good + st.nearN;
+      const rate = (st.perfect + st.good * 0.7 + st.nearN * 0.4) / total;
+      const score = Math.round(rate * 100);
+
+      // まとまりごとに、どのくらいたたけたか
+      const part = function (from, to) {
+        const ns = st.notes.filter(function (n) { return n.beat >= from && n.beat < to; });
+        return ns.length ? ns.filter(function (n) { return n.grade; }).length / ns.length : 0;
+      };
+      const half = api.total / 2;
+      const word =
+        hits === total ? '🎆 ひとつも のがしませんでした！' :
+        part(32, 48) === 1 ? st.famousIcon + ' ' + st.famous + '、ばっちり！' :
+        part(56, 64) === 1 ? '🎆 一本じめが きまりました！' :
+        part(half, api.total) > part(0, half) + 0.05 ? '📈 後半、ぐんと合ってきました' :
+        '🥁 つぎは 一本じめを ねらおう';
+
       return {
-        rate: (st.perfect + st.good * 0.7) / total,
+        rate: rate,
         // 玉の数は回ごとに少しちがうので、100点満点になおして比べる
-        record: { score: Math.round((st.perfect + st.good * 0.7) / total * 100), text: Math.round((st.perfect + st.good * 0.7) / total * 100) + ' 点' },
+        record: { score: score, text: score + ' 点' },
         rows: [
-          ['てんすう', Math.round((st.perfect + st.good * 0.7) / total * 100) + ' 点'],
+          [word, ''],
+          ['てんすう', score + ' 点'],
+          ['たたけた玉', hits + ' / ' + total + ' こ'],
           ['ぴったり', st.perfect + ' 回'],
-          ['いいね', st.good + ' 回'],
-          ['のがした', st.miss + ' 回'],
           ['いちばん長く続いた', st.maxCombo + ' 回'],
-        ],
+        ].concat(st.lanterns ? [['ともした ちょうちん', '🏮 ' + st.lanterns + ' こ']] : []),
       };
     },
   });

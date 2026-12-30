@@ -1211,3 +1211,10 @@ body.game #app {
 .sample-box b { font-size: min(60px, 15vw); line-height: 1.15; }
 
 .stage > .secondary { flex: none; margin-bottom: 4px; }
+
+/* 作りかけのしるし（ホーム） */
+.tag.wip { color: #7a4b00; background: #ffe8a3; }
+
+/* 幅のせまい画面（360px）で「むずかしい」が2行に折れないように */
+.seg button { white-space: nowrap; font-size: min(19px, 5vw); }
+.seg.wide button, .fb-item .seg button { font-size: min(16px, 4.4vw); }
