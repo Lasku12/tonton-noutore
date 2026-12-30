@@ -65,7 +65,7 @@
 .machigai-dots svg { width: 26px; height: 26px; flex: none; }
 .machigai-dots b { font-size: 21px; color: #c92a2a; }
 /* 画面に余裕があるときだけ出す ひとこと */
-.machigai-cap { flex: none; margin: 2px 0 0; text-align: center; font-weight: 700; }
+.machigai-cap { flex: none; margin: 2px 0 0; text-align: center; font-weight: 700; white-space: nowrap; }
 @media (max-height: 740px) { .machigai-cap { display: none; } }
 .machigai-btn {
   flex: none;
@@ -298,7 +298,8 @@
   const blush = function (x, y, r) { return C(x, y, r || 2.6, '#f2a07f', NO); };
   const smile = function (x, y, w) { return P('M' + (x - w) + ',' + y + 'Q' + x + ',' + n1(y + w * 1.1) + ' ' + (x + w) + ',' + y); };
   const steam = function (x, y) {
-    return '<g class="machigai-steam">' + P('M' + (x - 5) + ',' + y + 'q-5,-5 0,-9t0,-9M' + (x + 5) + ',' + y + 'q-5,-5 0,-9t0,-9', '', st('#93826f', 3.8)) + '</g>';
+    const d = 'M' + (x - 5) + ',' + y + 'q-5,-5 0,-9t0,-9M' + (x + 5) + ',' + y + 'q-5,-5 0,-9t0,-9';
+    return P(d, '', st('#7d6f63', 6.4)) + P(d, '', st('#ffffff', 3)); // どんな背景でも見えるよう、白にふちどり
   };
   const cloudPath = 'M-27,9C-39,9 -40,-6 -28,-8C-29,-21 -9,-25 -3,-15C5,-27 26,-20 23,-7C36,-9 37,9 25,9Z';
 
@@ -308,8 +309,8 @@
    * z … 実際にかわる所の大きさ（範囲より小さいときに書く。りんごの数なら、りんご1つぶん）
    */
   const color = function (key, list, say, g, area, z) {
-    return { type: 'color', g: g || 1, say: say, area: area, z: z, set: function (p, r, need) { // need … 色の差がこれより大きい組だけ使う（小さい所は、さらに大きく）
-      const o = list.filter(function (c) { return gap(c, p[key]) > need + (z && z < 17 ? 8 : 0); });
+    return { type: 'color', g: g || 1, say: say, area: area, z: z, set: function (p, r, need) { // need … 色の差がこれより大きい組だけ使う
+      const o = list.filter(function (c) { return gap(c, p[key]) > need; });
       if (!o.length) return null;
       const q = {}; q[key] = r.pick(o); return q;
     } };
@@ -527,7 +528,7 @@
     draw: function (p) {
       const d = p.c === '#fffaf0' ? '#a8703f' : dark(p.c, 0.35);
       return tube(p.up ? 'M-14,-8C-24,-12 -27,-22 -21,-29' : 'M-14,-5C-21,-4 -26,-3 -29,-8', p.c, 5) +
-        P('M-19,0C-23,-18 -10,-30 3,-31L13,-27C15,-16 15,-6 15,0Z', p.c) + (p.sp ? E(-7.5, -14, 9, 8.5, d, NO) : '') + P('M5,0V-12') +
+        P('M-19,0C-23,-18 -10,-30 3,-31L13,-27C15,-16 15,-6 15,0Z', p.c) + (p.sp ? E(-7.5, -14, 9, 8.5, p.c === '#8d5d3d' ? '#f0d9b5' : d, NO) : '') + P('M5,0V-12') +
         C(8, -42, 15, p.c) + P('M-1,-55C-14,-55 -15,-38 -9,-32C-2,-33 1,-44 -1,-55Z', d) + E(20, -38, 8.5, 6.5, '#fff6e6') + E(26, -41, 3.4, 2.8, INK, NO) + eye(11, -46, 2.3) +
         P('M17,-34Q21,-31 25,-34') + P('M-4,-30C2,-25 10,-25 16,-29', '', st(INK, 7)) + P('M-4,-30C2,-25 10,-25 16,-29', '', st(p.col, 4));
     },
@@ -541,7 +542,7 @@
       return tube('M10,-5C27,-2 30,-17 23,-26', p.c, 6) + P('M-15,0C-19,-17 -10,-29 0,-29C10,-29 19,-17 15,0Z', p.c) + E(0, -9, 7.5, 9, '#fff', NO + ' opacity=".85"') + P('M-4,0V-6M4,0V-6') +
         P('M-17,-47L-15,-62L-5,-55H5L15,-62L17,-47C19,-33 9,-27 0,-27C-9,-27 -19,-33 -17,-47Z', p.c) + P('M-13,-52L-12.5,-57L-9,-54ZM13,-52L12.5,-57L9,-54Z', K.pnk, NO) +
         P('M0,-54V-49M-5,-53V-50M5,-53V-50', '', st(d, 2.6)) +
-        (p.op ? C(-7, -42, 2.5, w, NO) + C(7, -42, 2.5, w, NO) : P('M-10.5,-42Q-7,-38.5 -3.5,-42M3.5,-42Q7,-38.5 10.5,-42', '', st(w, 2.2))) +
+        (p.op ? C(-7, -42, 3.3, w, NO) + C(7, -42, 3.3, w, NO) : P('M-11,-42.5Q-7,-38 -3,-42.5M3,-42.5Q7,-38 11,-42.5', '', st(w, 2.6))) +
         P('M-2.2,-38H2.2L0,-35.6Z', '#e8788a', NO) + P('M0,-35.6Q-3,-32.5 -5.5,-34.6M0,-35.6Q3,-32.5 5.5,-34.6', '', st(w, 1.6)) + P('M-12,-38L-21,-40M-12,-35.5L-21,-34.5M12,-38L21,-40M12,-35.5L21,-34.5', '', st(w === INK ? INK : '#cfc6b8', 1.3)) +
         (p.rb ? P('M0,-26L-10,-31V-20ZL10,-31V-20Z', p.rc, 'stroke-width="1.8"') + C(0, -26, 2.8, K.yel, 'stroke-width="1.4"') : '');
     },
@@ -801,7 +802,7 @@
     draw: function (p) {
       return P('M0,0V6') + P('M8,15C16,17 22,24 20,30C17,35 11,31 8,27Z', p.c) + P('M-12,12H11V28C11,45 -12,45 -12,28Z', p.c) + R(-13, 6, 25, 8, 3, '#fff') + (p.h ? P('M-0.5,34C-9,28 -6,21 -0.5,25C5,21 8,28 -0.5,34Z', '#fff', NO) : '');
     },
-    muts: [color('c', [K.red, K.blu, K.grn, K.yel], 'なべつかみの色'), part('h', 'なべつかみの もよう', 1, [-10, 18, 9, 37], 13)],
+    muts: [color('c', [K.red, K.blu, K.grn, K.yel], 'なべつかみの色'), part('h', 'なべつかみの もよう', 1, [-10, 18, 9, 37], 11)],
   };
   PR.kettle = {
     name: 'やかん', box: [-25, -47, 32, 0], flip: 1, live: 'jig', nosize: 1,
@@ -1312,7 +1313,7 @@
     name: 'こま', box: [-19, -34, 19, 0], live: 'bob',
     make: function (r) { return { c: r.pick([K.red, K.blu, K.grn, K.pur]) }; },
     draw: function (p) { return P('M0,-22V-34', '', st(INK, 6)) + P('M0,-22V-34', '', st('#e6c084', 2.8)) + P('M-19,-18L0,0L19,-18Z', '#f3dcb4') + E(0, -18, 19, 7, p.c) + E(0, -18, 12, 4.2, '#fff', 'stroke-width="1.4"') + E(0, -18, 6, 2.1, p.c, NO); },
-    muts: [color('c', [K.red, K.blu, K.grn, K.yel], 'こまの色', 1)],
+    muts: [color('c', [K.red, K.blu, K.grn, K.yel], 'こまの色', 1, undefined, 19)],
   };
   PR.temari = {
     name: 'てまり', box: [-15, -30, 15, 0], live: 'hop',
@@ -1402,7 +1403,7 @@
     name: 'ふくろう', iru: 1, box: [-34, -39, 34, 5], live: 'none', nosize: 1,
     make: function (r) { return { c: r.pick(['#a8703f', '#8d949b', K.wht]), op: r.chance(0.7) }; },
     draw: function (p) {
-      const f = lite(p.c, 0.55), g = function (x) { return C(x, -26, 6.4, '#fffdf0', 'stroke-width="1.6"') + (p.op ? eye(x, -26, 3.2) + C(x + 1, -27, 1, '#fff', NO) : P('M' + (x - 4) + ',-26Q' + x + ',-22 ' + (x + 4) + ',-26')); };
+      const f = lite(p.c, 0.55), g = function (x) { return C(x, -26, 6.8, p.op ? '#fffdf0' : dark(p.c, 0.1), 'stroke-width="1.6"') + (p.op ? eye(x, -26, 3.2) + C(x + 1, -27, 1, '#fff', NO) : P('M' + (x - 4) + ',-26Q' + x + ',-22 ' + (x + 4) + ',-26')); };
       return tube('M-32,0C-14,3 14,-3 32,0', '#8a5a34', 5) + P('M22,-1L28,-9', '', st(INK, 5)) + P('M22,-1L28,-9', '', st('#8a5a34', 2)) + P('M-14,-14C-15,-30 -13,-34 -14,-39L-6,-34H6L14,-39C13,-34 15,-30 14,-14C13,-3 6,0 0,0C-6,0 -13,-3 -14,-14Z', p.c) + E(0, -9, 8, 8, f, NO) + P('M-4,-10l4,3l4,-3M-4,-5l4,3l4,-3', '', st(dark(p.c, 0.3), 1.6)) + g(-6.4) + g(6.4) + P('M-2.4,-22H2.4L0,-17Z', K.ora, 'stroke-width="1.6"') + P('M-6,0V4M-2,0V4M2,0V4M6,0V4', '', st(K.ora, 2.4));
     },
     muts: [part('op', 'ふくろうの目', 1, [-15, -34, 15, -18], 17), color('c', ['#8a5a34', '#8d949b', K.wht], 'ふくろうの色', 1, [-15, -39, 15, 0])],
@@ -1764,7 +1765,7 @@
     const fl = typeof d.flip === 'function' ? d.flip(it.p) : d.flip;
     if (fl) { const m = clone(it); m.f *= -1; m.a *= -1; push('flip', fl, d.name + 'の向き', join(box, place(m, boxOf(m))), function (c) { c.f *= -1; c.a *= -1; }); }
     if (it.mv) { // 場所が動く。空の物は上下にも
-      const ways = r.shuffle([[1, 0], [-1, 0]].concat(it.mv === 'air' ? [[0, 0.7], [0, -0.7]] : []));
+      const ways = r.shuffle([[1, 0], [-1, 0]].concat(it.mv === 'air' ? [[0, 1], [0, -1]] : []));
       for (let i = 0; i < ways.length; i++) {
         const dx = ways[i][0] * lv.move, dy = ways[i][1] * lv.move, m = clone(it); m.x += dx; m.y += dy;
         const b = place(m, boxOf(m));
@@ -1785,10 +1786,11 @@
       push('size', 2, d.name + 'の大きさ', join(box, place(m, boxOf(m))), function (c) { c.s *= k; });
     }
     (d.muts || []).forEach(function (m) {
-      const q = m.set(it.p, r, lv.gap);
-      if (!q) return;
       let area = m.area || boxOf(it);
       if (typeof area === 'function') area = area(it.p);
+      const wide = (m.z || Math.sqrt((area[2] - area[0]) * (area[3] - area[1]))) * it.s;
+      const q = m.set(it.p, r, lv.gap + (wide < 21 ? 12 : wide < 30 ? 5 : 0)); // 小さい所ほど、はっきりした色の差にする
+      if (!q) return;
       push(m.type, m.g, m.say, place(it, area), function (c) { Object.assign(c.p, q); }, m.z);
     });
     return out;
@@ -1913,21 +1915,19 @@
     return m <= 5 ? ['kadan'] : ['otsukimi'];
   }
 
-  /** 場面をえらぶ。ひととおり出るまで同じ場面は出さない（端末におぼえておく）。 */
-  function pickScenes(n) {
+  /** 場面をえらぶ。まだ はなまるの無い絵を先に、同じ絵が続かないように。 */
+  function pickScenes(n, level) {
     if (Q.get('scene')) return Array(n).fill(Q.get('scene'));
-    const all = Object.keys(A.SC), out = [];
-    let q = Game.store.get('machigai.next', []);
-    q = Array.isArray(q) ? q.filter(function (k) { return all.indexOf(k) >= 0; }) : [];
-    while (out.length < n) {
-      if (!q.length) {
-        const s = season();
-        q = s.concat(U.shuffle(all.filter(function (k) { return s.indexOf(k) < 0; })));
-      }
-      const k = q.shift();
-      if (out.indexOf(k) < 0) out.push(k);
-    }
-    Game.store.set('machigai.next', q);
+    const b = book(level), s = season(), last = Game.store.get('machigai.last', []);
+    const todo = U.shuffle(KINDS.filter(function (k) { return b.full || b.on.indexOf(k) < 0; }));
+    const rest = U.shuffle(KINDS.filter(function (k) { return todo.indexOf(k) < 0; }));
+    const rank = function (k) { return s.indexOf(k) >= 0 ? s.indexOf(k) : 9; };   // 季節の絵は前へ
+    const seen = function (k) { return Array.isArray(last) && last.indexOf(k) >= 0 ? 1 : 0; }; // 前回出た絵は後ろへ
+    todo.sort(function (p, q) { return (b.full ? seen(p) - seen(q) : 0) || rank(p) - rank(q); });
+    rest.sort(function (p, q) { return seen(p) - seen(q); });
+    const out = (want ? [want] : []).concat(todo, rest).filter(function (k, i, a) { return a.indexOf(k) === i; }).slice(0, n);
+    want = '';
+    Game.store.set('machigai.last', out);
     return out;
   }
 
@@ -1961,6 +1961,8 @@
   /* ---- はなまる帳：ぜんぶ見つけた場面に、はなまるがつく（むずかしさごと。この端末だけに残す） ---- */
   const KINDS = Object.keys(A.SC), NEXT = { easy: 'ふつう', normal: 'むずかしい' };
   let fresh = {}; // 今回のあそびで はなまるがついた場面
+  let begin = null; // 今回のあそびを始めたときの帳面
+  let want = '';   // はなまる帳でおした絵（つぎのあそびは、この絵から）
   function stampOn(level, kind) {
     const all = Game.store.get('machigai.hana', {}), mine = all[level] || (all[level] = {});
     mine[kind] = (mine[kind] || 0) + 1;
@@ -1976,8 +1978,11 @@
     return { no: no, on: on, full: on.length === KINDS.length };
   }
   function bookHtml(level, after) {
-    const b = book(level), left = KINDS.length - b.on.length;
-    const msg = b.full ? 'ぜんぶ そろいました！' + (NEXT[level] ? ' つぎは「' + NEXT[level] + '」で あつめてみませんか。' : ' おみごとです。')
+    let b = book(level);
+    // あそびの途中で1さつそろったときは、つぎの帳面に進んでいても、まず そろった帳面を見せる
+    if (after && begin && !begin.full && b.no > begin.no) b = { no: begin.no, on: KINDS, full: true };
+    const left = KINDS.length - b.on.length;
+    const msg = b.full ? (after ? '🎉 ' : '') + 'ぜんぶ そろいました！' + (NEXT[level] ? ' つぎは「' + NEXT[level] + '」で あつめてみませんか。' : ' おみごとです。')
       : after ? 'あと ' + left + 'まいで、ぜんぶ そろいます。' : '見たい絵をおすと、その絵から はじまります。';
     return '<h2><span>はなまる帳<small>' + Game.KEY_LABEL[level] + (b.no > 1 ? '・' + b.no + 'さつめ' : '') + '</small></span><b>' + b.on.length + ' / ' + KINDS.length + '</b></h2>' +
       '<p class="' + (after ? 'up' : '') + '">' + msg + '</p><div class="machigai-cells">' +
@@ -1999,6 +2004,7 @@
       return;
     }
     fresh = {};
+    want = '';
     const draw = function () { box.innerHTML = bookHtml(Game.store.get('level', 'easy'), false); };
     draw();
     intro.appendChild(box);
@@ -2006,8 +2012,7 @@
     box.addEventListener('click', function (e) {
       const c = e.target.closest('.machigai-cell');
       if (!c) return;
-      const q = Game.store.get('machigai.next', []);
-      Game.store.set('machigai.next', [c.dataset.k].concat((Array.isArray(q) ? q : []).filter(function (k) { return k !== c.dataset.k; })));
+      want = c.dataset.k;
       intro.querySelector('#go').click();
     });
   }).observe(app, { childList: true });
@@ -2036,8 +2041,10 @@
 
     build: function (stage, api) {
       const st = api.state, lv = A.LV[api.level] || A.LV.easy;
-      st.kinds = pickScenes(SHEETS[api.level] || 3);
+      st.kinds = pickScenes(SHEETS[api.level] || 3, api.level);
       st.total = st.kinds.length * lv.n;
+      begin = book(api.level);
+      fresh = {};
       st.no = 0;
       st.found = 0;
       st.hints = 0;
@@ -2091,7 +2098,7 @@
       function info() {
         const left = st.q.diffs.filter(function (d) { return !d.done; }).length;
         noEl.innerHTML = st.no + ' / ' + st.kinds.length + ' まいめ' + (left ? '<b>あと ' + left + 'つ</b>' : '');
-        capEl.textContent = '「' + st.q.title + '」の絵。ちがう所は どこ？';
+        capEl.textContent = '「' + st.q.title + '」 ちがう所は どこ？';
         dotsEl.innerHTML = st.q.diffs.map(function (d, i) {
           const on = i < lv.n - left;
           return '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="9.5" fill="' + (on ? '#ffe3e3' : '#fff') + '" stroke="' + (on ? '#e03131' : '#cdb693') + '" stroke-width="' + (on ? 4 : 2.5) + '"' + (on ? '' : ' stroke-dasharray="4 3"') + '/></svg>';

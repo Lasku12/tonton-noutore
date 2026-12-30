@@ -222,6 +222,7 @@
   };
   const TOTAL = 8;
   const FOUND = ['みつかっちゃったニャ！', 'ばれちゃったニャ！', 'よく見てるニャ〜', 'おみごとニャ！', 'まいったニャ！'];
+  const SNEAK = ['ねこが 何かしていますよ…', 'ごそごそ… ごそごそ…', 'そーっと、そーっと…', 'しのび足、しのび足…', 'おや？ 足音が しますよ…'];
 
   Game.simple({
     id: 'kawatta',
@@ -366,7 +367,7 @@
       function close() {
         st.mode = 'wait';
         button('');
-        phase('🐾 ねこが 何かしていますよ…');
+        phase('🐾 ' + (st.round === 1 ? SNEAK[0] : U.pick(SNEAK)));
         shutter.classList.add('down');
         later(function () {
           cat.classList.add('walk');
@@ -420,7 +421,7 @@
           st.correct++;
           okEl.textContent = st.correct;
           api.sound.ok();
-          phase('🙀 ' + U.pick(FOUND), 'good');
+          phase('🙀 ' + (st.round >= TOTAL ? 'さすが！ また来てニャ〜' : U.pick(FOUND)), 'good');
           later(nextShop, 1700);
         } else {
           cells[i].classList.add('wrong');

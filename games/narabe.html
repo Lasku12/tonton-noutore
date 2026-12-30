@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#e8590c">
+<title>ことばならべ｜トントン脳トレ</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+/* ことばならべ だけの見た目 */
+.narabe-card {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: #fff; border: 2px solid var(--line); border-radius: 22px; padding: 8px 14px; margin-top: 4px; text-align: center;
+}
+.narabe-card.done { border-color: var(--ok); }
+.narabe-icon { font-size: min(84px, 21vw, 11vh); line-height: 1.12; }
+.narabe-hint { font-size: min(23px, 6vw); font-weight: 700; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+.narabe-kanji { font-size: min(38px, 9.6vw); font-weight: 800; line-height: 1.3; color: var(--ok); }
+.narabe-card .pop { animation: narabe-pop 0.35s ease-out; }
+
+.narabe-slots { flex: none; display: flex; justify-content: center; gap: 6px; margin: 12px 0 14px; }
+.narabe-slot {
+  flex: 1; min-width: 0; max-width: 74px; height: 70px; padding: 0;
+  display: grid; place-items: center; line-height: 1; font-weight: 800; font-size: var(--sf, 38px);
+  background: rgba(255, 255, 255, 0.6); color: var(--ink); border: 3px dashed #cdb693; border-radius: 16px;
+}
+.narabe-slot.on { background: #fff; border-style: solid; border-color: var(--a); animation: narabe-in 0.16s ease-out; }
+.narabe-slot.next { border-color: var(--a); background: #fff; }
+.narabe-slot.keep { background: #e6f4e8; border: 3px solid var(--ok); color: var(--ok); }
+.narabe-slots.bad .narabe-slot.on:not(.keep) { border-color: var(--ng); background: #ffe3e3; animation: tile-shake 0.3s; }
+.narabe-slots.done .narabe-slot { background: var(--ok); border: 3px solid var(--ok); color: #fff; animation: narabe-jump 0.5s ease-out both; animation-delay: calc(var(--i) * 60ms); }
+
+.narabe-tray { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.narabe-tile {
+  width: var(--tw, 80px); height: 80px; padding: 0; margin-bottom: 5px;
+  font-size: 40px; font-weight: 800; line-height: 1; color: var(--ink);
+  background: linear-gradient(#fffdf8, #ffe8cc); border: 3px solid var(--a); border-radius: 18px; box-shadow: 0 5px 0 var(--a-dark);
+}
+.narabe-tile:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--a-dark); }
+.narabe-tile.used { visibility: hidden; }
+.narabe-tray.done .narabe-tile { visibility: hidden; }
+
+.narabe-foot { flex: none; display: flex; gap: 10px; margin-top: 12px; }
+.narabe-foot button { min-height: 62px; padding: 6px 4px; font-size: 19px; line-height: 1.3; }
+.narabe-foot .primary { font-size: 24px; margin-bottom: 6px; }
+.narabe-foot button:disabled { opacity: 0.45; }
+@media (max-height: 640px) {
+  .narabe-slots { margin: 8px 0 10px; }
+  .narabe-slot { height: 58px; }
+  .narabe-tile { height: 64px; font-size: 34px; }
+  .narabe-tray { gap: 8px; }
+  .narabe-foot { margin-top: 8px; }
+  .narabe-foot button { min-height: 56px; }
+}
+@keyframes narabe-in { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes narabe-pop {
+  0% { transform: scale(0.7); opacity: 0; }
+  60% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes narabe-jump {
+  0% { transform: translateY(0); }
+  40% { transform: translateY(-16px); }
+  100% { transform: translateY(0); }
+}
+/* 結果画面：きょうのことば */
+.narabe-extra { background: #fff; border: 2px solid var(--line); border-radius: var(--r); padding: 12px 16px; }
+.narabe-extra h2 { font-size: 19px; margin: 0 0 8px; }
+.narabe-extra ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.narabe-extra li { background: var(--a-soft); border-radius: 999px; padding: 4px 14px; font-weight: 700; }
+</style>
+</head>
+<body class="game">
+<div id="app"></div>
+<script src="../js/sound.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/quiz.js"></script>
+<script src="../js/pwa.js"></script>
+<script>
+/*
+ * ことばならべ：ばらばらの文字を順におして、ことばを作る。8問。
+ *
+ * 書き方（1行に1語）：  こたえ|ヒントの絵|ヒントの文|できたときに見せる書き方|できたときの絵（任意）
+ *   - こたえは、ひらがなだけ か カタカナだけ。1文字が1まいの文字になる（「ゃ」「っ」「ー」も1まい）。
+ *   - ヒントの文に、こたえを書かない。
+ *   - 「ふつう」「むずかしい」の絵は、こたえそのものにしない（なぞなぞになるように）。
+ * 並べかえると別のことばになる語は ALSO に書いておくと、「それも ことばですね」と返す。
+ */
+(function () {
+  'use strict';
+  const U = Util;
+  const TOTAL = 8;
+
+  const WORDS = {
+    easy: `
+すいか|🍉|夏の くだもの。たたいて 音を 聞く|西瓜
+さくら|🌸|春に さく、日本の 花|桜
+うさぎ|🐰|月で おもちを ついている|兎
+きつね|🦊|あぶらあげが すき|狐
+めがね|👓|小さい 字を 読むときに かける|眼鏡
+とけい|⏰|いま 何時かを 知る|時計
+ひまわり|🌻|お日さまの ほうを むいて さく|向日葵
+にわとり|🐔|朝に「コケコッコー」|鶏
+おにぎり|🍙|のりを まいて、中に うめぼし|おにぎり
+すずめ|🐦|チュンチュンと なく。昔話では 舌を 切られた|雀
+くじら|🐳|海で いちばん 大きな 生きもの|鯨
+みかん|🍊|冬、こたつで 食べる|蜜柑
+ぶどう|🍇|ひとふさに たくさんの つぶ|葡萄
+りんご|🍎|赤い くだもの。青森が 有名|林檎
+いちご|🍓|ショートケーキの 上に のっている|苺
+たまご|🥚|ゆでても、やいても|卵
+はなび|🎆|夏の 夜空に ドーン！|花火
+てがみ|✉️|切手を はって おくる|手紙
+くるま|🚗|道を ブーンと 走る|車
+でんわ|☎️|「もしもし」|電話
+かみなり|⚡|ゴロゴロ…… ピカッ！|雷
+にんじん|🥕|オレンジ色。うまの 大こうぶつ|人参
+おふろ|🛁|一日の おわりに、ほっと ひといき|お風呂
+ふうせん|🎈|手を はなすと、空へ とんでいく|風船
+てぶくろ|🧤|寒い 日に 手に はめる|手袋
+くつした|🧦|左と 右を そろえて はく|靴下
+かぼちゃ|🎃|冬至の 日に 食べる|南瓜
+ねずみ|🐭|チュー。えとの 一番め|鼠
+かえる|🐸|田んぼで ゲロゲロと なく|蛙
+ケーキ|🍰|たんじょう日に、ろうそくを 立てる|ケーキ
+ピアノ|🎹|白と 黒の けんばん|ピアノ
+カメラ|📷|「はい、チーズ！」|カメラ
+パンダ|🐼|白と 黒。ささが 大すき|パンダ
+`,
+    normal: `
+ふうりん|🏠|夏の のき先で、チリンと 鳴る|風鈴|🎐
+せんぷうき|😌|首を ふりながら、風を おくって くれる|扇風機
+ちゃわん|🥢|ごはんを よそう 器|茶わん|🍚
+たけのこ|🌱|春、土の 中から 顔を 出す|竹の子
+まつたけ|👃|かおりの よい、秋の ごちそう|松茸
+こいのぼり|👦|5月の 空を およぐ|鯉のぼり|🎏
+ひなまつり|👧|3月3日。はまぐりの おすいもの|ひな祭り|🎎
+たなばた|✨|ささの 葉に、ねがいごとを かざる|七夕|🎋
+おおみそか|🔔|1年の いちばん さいごの 日|大みそか
+はつもうで|🙏|お正月に、神社や お寺へ|初もうで|⛩️
+おとしだま|🧒|お正月に、子どもが よろこぶ 小さな ふくろ|お年玉
+かどまつ|🚪|お正月、げんかんの 前に かざる|門松|🎍
+ゆきだるま|❄️|寒い 日に 生まれて、お日さまが 出ると やせてしまう|雪だるま|⛄
+かたつむり|☔|雨の 日が すき。家を せおって ゆっくり|かたつむり|🐌
+おりがみ|👐|つるにも、かぶとにも へんしん|折り紙
+けんだま|🔴|大ざら、小ざら、とめけん|けん玉
+ものさし|📐|長さを はかる|物さし|📏
+せんたくき|👕|よごれた 服を、ぐるぐる 回す|洗濯機
+れいぞうこ|🥛|ドアを あけると すずしい、台所の はこ|冷蔵庫
+そろばん|🔢|パチパチと たまを はじく|算盤|🧮
+あじさい|☔|つゆの ころ、青や むらさきに さく|紫陽花
+たんぽぽ|🌬️|わた毛が、風に のって とんでいく|蒲公英
+うめぼし|😖|見ただけで、すっぱい 顔に なる|梅干し
+なっとう|🥢|まぜると、ねばねば 糸を ひく|納豆
+みそしる|🌅|日本の 朝ごはんに、あつあつを 一ぱい|みそ汁|🥣
+てんぷら|🦐|ころもを つけて、サクッと あげる|天ぷら|🍤
+たこやき|🔥|大阪名物。まるくて あつあつ|たこ焼き|🐙
+かつおぶし|🐟|けずって、だしを とる|かつお節
+きんぎょ|🏮|夏まつりで すくう|金魚
+すべりだい|🧒|公園で、のぼって シューッ|すべり台
+かくれんぼ|🙈|「もう いいかい」「まあだだよ」|かくれんぼ
+なわとび|🏃|前とび、あやとび、二重とび|なわとび
+つなひき|💪|運動会で「オーエス！」|綱引き
+たまいれ|🧺|運動会で、かごを めがけて|玉入れ
+えんぴつ|📒|けずるたびに、少しずつ 短くなる|鉛筆|✏️
+けしごむ|📝|まちがいを けして、自分は 小さくなる|消しゴム
+はみがき|🌙|ねる前に、シャカシャカ|歯みがき
+まごのて|😌|せなかが かゆいときの たすけ|孫の手
+ちゃぶだい|👨‍👩‍👧|むかしの 家で、みんなで かこんだ 丸い 食卓|ちゃぶ台
+ふろしき|🎁|なんでも つつむ、四角い ぬの|風呂敷
+おみくじ|⛩️|大吉か、小吉か、どきどき|おみくじ
+みかづき|🌃|弓の ように 細い|三日月|🌙
+`,
+    hard: `
+しゃぼんだま|💨|ふーっと ふくと、にじ色の 玉が ふわふわ|しゃぼん玉
+きんもくせい|🍂|秋、どこからか あまい かおりが する 木|金木犀
+さるすべり|🐒|夏に さく 花。みきが つるつる|百日紅
+ひがんばな|🍁|秋の お墓まいりの ころ、まっ赤に さく|彼岸花
+ゆうびんきょく|💌|切手を 買ったり、荷物を 出したり|郵便局|🏣
+としょかん|🤫|しずかに 本を 読む。かりる ことも できる|図書館|📚
+すいぞくかん|🎫|イルカの ショーに はく手！|水族館|🐬
+どうぶつえん|🎫|ぞうや きりんに 会える|動物園|🐘
+うんどうかい|🎌|赤組と 白組、おべんとうも 楽しみ|運動会
+ぼんおどり|🏮|やぐらの まわりを、輪に なって|盆踊り
+きもだめし|👻|夏の 夜、どきどきしながら 歩く|肝だめし
+ひなたぼっこ|🐱|えんがわで、ねこと いっしょに ぽかぽか|日なたぼっこ|☀️
+てるてるぼうず|☔|あしたは 晴れますように、と のき先に つるす|てるてる坊主|☀️
+まつぼっくり|🌲|松の 木の 下に、ころころ|松ぼっくり
+かぶとむし|🌳|夏の 朝、くぬぎの 木に。りっぱな つの|かぶと虫
+てんとうむし|🍃|赤い せなかに、黒い 点々|てんとう虫|🐞
+とうもろこし|🔥|夏まつりで、しょうゆを ぬって やく|玉蜀黍|🌽
+おこのみやき|🔥|ソースと 青のり。大阪や 広島の 名物|お好み焼き
+ちらしずし|🎎|ひなまつりに 食べる、いろどりの よい ごはん|ちらし寿司
+いなりずし|🦊|あぶらあげに、すしめしを つめて|稲荷寿司
+ひやしちゅうか|🌻|「はじめました」の はり紙が 出ると、夏|冷やし中華
+なべぶぎょう|🍲|「まだまだ！」「もう いいよ」と しきる 人|鍋奉行
+かいらんばん|🏘️|ご近所で、じゅんばんに まわす|回覧板
+いどばたかいぎ|👩|ご近所さんとの、楽しい おしゃべり|井戸端会議
+しちごさん|⛩️|晴れ着で お参り。千歳あめを もって|七五三
+かみしばい|🚲|むかし、公園に おじさんが やって来た|紙芝居
+たけとんぼ|🖐️|両手で くるくるっと 回して、空へ|竹とんぼ
+はないちもんめ|👭|二れつに 向きあって、歌いながら すすむ あそび|花いちもんめ
+ゆきがっせん|❄️|まるめて、なげて、にげて|雪合戦
+にゅうどうぐも|☀️|夏の 空に、もくもくと そびえる|入道雲
+いわしぐも|🐟|秋の 空に、魚の むれの ように 広がる|いわし雲
+ながれぼし|🌃|きえる 前に、ねがいごとを 3回|流れ星|🌠
+めざましどけい|🌅|朝に なると さわぎだす。頭を たたくと だまる|目覚まし時計|⏰
+せんこうはなび|🌃|さいごの 玉を おとさないように、そっと|線香花火|🎇
+かっぽうぎ|👩‍🍳|お母さんの、そでの ある 白い しごと着|割烹着
+おせちりょうり|🎍|くろ豆、数の子、だてまき|おせち料理|🍱
+あぶらあげ|🦊|きつねの 大こうぶつ|油揚げ
+うばぐるま|👶|赤ちゃんを のせて おさんぽ|乳母車
+ゆびきり|🤙|「うそついたら はり千本」|指切り
+ひとりごと|💬|だれも いないのに、つい 口から|独り言
+`,
+  };
+
+  // 並べかえると できてしまう、ヒントとは ちがう ことば
+  const ALSO = ['けいと', 'ねつき', 'かんみ', 'まくる', 'いすか', 'きぬた'];
+
+  const DATA = {};
+  Object.keys(WORDS).forEach(function (lv) {
+    DATA[lv] = WORDS[lv].trim().split('\n').map(function (line) {
+      const f = line.split('|');
+      return { w: f[0], icon: f[1], hint: f[2], kanji: f[3], after: f[4] || f[1] };
+    });
+  });
+
+  /* さいきん出したことばをおぼえておき、ひとまわりするまで おなじことばは出さない */
+  function draw(lv) {
+    const all = DATA[lv];
+    const mem = Game.store.get('narabe', {}) || {};
+    let seen = mem[lv] || [];
+    let fresh = all.filter(function (q) { return seen.indexOf(q.w) < 0; });
+    if (fresh.length < TOTAL) { seen = []; fresh = all; }
+    mem[lv] = seen;
+    Game.store.set('narabe', mem);
+    // 文字の少ないものから順に出す（だんだん むずかしく）
+    return U.shuffle(fresh.slice()).slice(0, TOTAL).sort(function (a, b) { return a.w.length - b.w.length; });
+  }
+  function remember(lv, w) {
+    const mem = Game.store.get('narabe', {}) || {};
+    mem[lv] = (mem[lv] || []).concat(w);
+    Game.store.set('narabe', mem);
+  }
+
+  function mix(word) {
+    let a = word.split('');
+    for (let i = 0; i < 60; i++) {
+      a = U.shuffle(word.split(''));
+      if (a.join('') !== word && a[0] !== word[0] && ALSO.indexOf(a.join('')) < 0) break;
+    }
+    return a;
+  }
+
+  Game.simple({
+    id: 'narabe',
+    emoji: '🔤',
+    title: 'ことばならべ',
+    lead: 'ばらばらの 文字を 順に おして、ことばを 作ります。',
+    rules: [
+      '上の絵と文が、ことばのヒントです。',
+      '下の文字を、ことばになる順におす。まちがえても、もどせばだいじょうぶ。',
+      'こまったら「1文字 おしえて」。8問あります。時間はかぎりません。',
+    ],
+
+    build: function (stage, api) {
+      const st = api.state;
+      st.n = 0;
+      st.clean = 0; // ヒントなし・1回で できた数
+      st.think = 0; // 考えていた時間（ミリ秒）
+      st.set = draw(api.level);
+      st.busy = true;
+      st.timers = [];
+
+      stage.innerHTML =
+        '<div class="hud"><b id="qn">1</b> / ' + TOTAL + ' もんめ　1回で できた <b id="ok">0</b></div>' +
+        '<div class="narabe-card" id="card"></div>' +
+        '<div class="narabe-slots" id="slots"></div>' +
+        '<div class="narabe-tray" id="tray"></div>' +
+        '<div class="narabe-foot" id="foot"></div>';
+      const $ = function (id) { return stage.querySelector('#' + id); };
+      const card = $('card');
+      const slotsEl = $('slots');
+      const tray = $('tray');
+      const foot = $('foot');
+
+      // 「やめる」で画面が変わったら、のこっている予定は実行しない
+      function later(fn, ms) {
+        setTimeout(function () { if (document.body.contains(card)) fn(); }, ms);
+      }
+
+      let word = '';
+      let tiles = []; // { ch, el }
+      let slots = []; // { el, tile: 番号 か -1, keep: 合っていると分かった文字 }
+      let order = []; // 入れた順（もどす用）
+
+      function next() {
+        if (st.n >= TOTAL) { done(); return; }
+        const q = st.set[st.n];
+        st.n++;
+        st.q = q;
+        st.tried = false; // まちがえた・おしえてもらった
+        word = q.w;
+        $('qn').textContent = st.n;
+
+        card.className = 'narabe-card';
+        card.innerHTML = '<div class="narabe-icon">' + q.icon + '</div><div class="narabe-hint">' + q.hint + '</div>';
+
+        const n = word.length;
+        slotsEl.className = 'narabe-slots';
+        slotsEl.style.setProperty('--sf', n <= 4 ? '40px' : n === 5 ? 'min(36px, 9.4vw)' : n === 6 ? 'min(32px, 8.2vw)' : 'min(28px, 7.2vw)');
+        slotsEl.innerHTML = '';
+        slots = word.split('').map(function (c, i) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'narabe-slot';
+          b.style.setProperty('--i', i);
+          b.addEventListener('click', function () { if (!st.busy) take(i); });
+          slotsEl.appendChild(b);
+          return { el: b, tile: -1, keep: false };
+        });
+
+        const per = n <= 4 ? 4 : n <= 6 ? 3 : 4;
+        tray.className = 'narabe-tray';
+        tray.style.setProperty('--tw', n === 3 ? '96px' : 'calc((100% - ' + (per - 1) * 10 + 'px) / ' + per + ')');
+        tray.innerHTML = '';
+        tiles = mix(word).map(function (ch, i) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'narabe-tile';
+          b.textContent = ch;
+          b.addEventListener('click', function () { if (!st.busy) put(i); });
+          tray.appendChild(b);
+          return { ch: ch, el: b };
+        });
+        order = [];
+
+        foot.innerHTML =
+          '<button type="button" class="secondary" id="back">↩ 1文字 もどす</button>' +
+          '<button type="button" class="secondary" id="help">💡 1文字 おしえて</button>';
+        $('back').addEventListener('click', function () { if (!st.busy && order.length) take(order[order.length - 1]); });
+        $('help').addEventListener('click', function () { if (!st.busy) help(); });
+        paint();
+        api.sound.pop();
+        st.t0 = Date.now();
+        st.busy = false;
+      }
+
+      function paint() {
+        let marked = false;
+        slots.forEach(function (s) {
+          const on = s.tile >= 0;
+          s.el.textContent = on ? tiles[s.tile].ch : '';
+          s.el.classList.toggle('on', on);
+          s.el.classList.toggle('keep', s.keep);
+          s.el.classList.toggle('next', !on && !marked);
+          if (!on) marked = true;
+        });
+        tiles.forEach(function (t, i) {
+          t.el.classList.toggle('used', slots.some(function (s) { return s.tile === i; }));
+        });
+        if ($('back')) $('back').disabled = !order.length;
+      }
+
+      function put(i) {
+        if (tiles[i].el.classList.contains('used')) return;
+        for (let k = 0; k < slots.length; k++) {
+          if (slots[k].tile < 0) {
+            slots[k].tile = i;
+            order.push(k);
+            break;
+          }
+        }
+        api.sound.tick();
+        paint();
+        check();
+      }
+
+      function take(k) {
+        if (slots[k].tile < 0 || slots[k].keep) return;
+        slots[k].tile = -1;
+        order = order.filter(function (x) { return x !== k; });
+        api.sound.tick();
+        paint();
+      }
+
+      function check() {
+        if (slots.some(function (s) { return s.tile < 0; })) return;
+        st.busy = true;
+        const made = slots.map(function (s) { return tiles[s.tile].ch; }).join('');
+        if (made === word) { later(good, 180); return; }
+        st.tried = true;
+        slots.forEach(function (s, k) { if (tiles[s.tile].ch === word[k]) s.keep = true; });
+        later(function () {
+          paint();
+          slotsEl.classList.add('bad');
+          api.sound.ng();
+          api.say(ALSO.indexOf(made) >= 0 ? '「' + made + '」も ことば！' : 'おしい！', 'miss');
+        }, 160);
+        later(function () {
+          slotsEl.classList.remove('bad');
+          slots.forEach(function (s) { if (!s.keep) s.tile = -1; });
+          order = [];
+          paint();
+          st.busy = false;
+        }, 1100);
+      }
+
+      // つぎに入れる場所の、正しい文字を1つ入れる
+      function help() {
+        st.tried = true;
+        let k = 0;
+        while (k < slots.length && slots[k].tile >= 0 && tiles[slots[k].tile].ch === word[k]) { slots[k].keep = true; k++; }
+        // ここより うしろに入れてあった文字は、いったん もどす
+        slots.forEach(function (s, j) { if (j >= k && !s.keep) s.tile = -1; });
+        order = [];
+        if (k < slots.length) {
+          for (let i = 0; i < tiles.length; i++) {
+            const used = slots.some(function (s) { return s.tile === i; });
+            if (!used && tiles[i].ch === word[k]) { slots[k].tile = i; slots[k].keep = true; break; }
+          }
+        }
+        api.sound.pop();
+        paint();
+        check();
+      }
+
+      function good() {
+        st.think += Math.min(Date.now() - st.t0, 120000); // 席を立っていた時間を入れすぎない
+        const q = st.q;
+        if (!st.tried) { st.clean++; $('ok').textContent = st.clean; }
+        remember(api.level, q.w);
+        slotsEl.classList.add('done');
+        tray.classList.add('done');
+        card.classList.add('done');
+        card.innerHTML = '<div class="narabe-icon pop">' + q.after + '</div>' +
+          '<div class="narabe-kanji pop">' + q.kanji + '</div><div class="narabe-hint">' + q.hint + '</div>';
+        api.progress(st.n / TOTAL);
+        api.sound.ok();
+        api.say(st.tried ? 'できました！' : 'せいかい！', 'good');
+        foot.innerHTML = '<button type="button" class="primary" id="next">' + (st.n >= TOTAL ? 'けっかを 見る' : 'つぎへ ›') + '</button>';
+        $('next').addEventListener('click', next);
+      }
+
+      function done() {
+        st.time = st.think / 1000;
+        api.finish();
+        const at = document.querySelector('.result .record') || document.querySelector('.result .rows');
+        if (!at) return;
+        at.insertAdjacentHTML('afterend',
+          '<section class="narabe-extra"><h2>きょう 作った ことば</h2><ul>' +
+          st.set.map(function (q) { return '<li>' + q.after + ' ' + q.kanji + '</li>'; }).join('') + '</ul></section>');
+      }
+
+      next();
+    },
+
+    result: function (api) {
+      const st = api.state;
+      const t = Math.round(st.time || 0);
+      return {
+        rate: (TOTAL + st.clean) / (TOTAL * 2), // さいごまで作れれば、それだけで半分
+        // 1回でできた数が多いほど良い。同じなら早いほう。
+        record: { score: st.clean * 100000 - t, text: '1回で ' + st.clean + ' / ' + TOTAL + ' 問・' + U.time(t) },
+        rows: [
+          ['作った ことば', TOTAL + ' こ'],
+          ['1回で できた', st.clean + ' こ'],
+          ['考えた時間', U.time(t)],
+        ],
+      };
+    },
+  });
+})();
+</script>
+</body>
+</html>

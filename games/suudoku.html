@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#e8590c">
-<title>数字パズル｜トントン脳トレ</title>
+<title>マスうめパズル｜トントン脳トレ</title>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../css/style.css">
 <style>
-/* 数字パズルだけの見た目 */
+/* マスうめパズルだけの見た目 */
 
 /* ことばの切れ目でだけ行を分ける */
-.suudoku-ph { display: inline-block; }
+.suudoku-ph { display: inline-block; margin-right: 0.22em; }
 
 /* ---- 説明画面の見本 ---- */
 .suudoku-ex { display: flex; align-items: center; gap: 4px; margin: 6px 0 2px; font-weight: 800; }
@@ -44,9 +44,9 @@
 .suudoku-cell span { display: block; pointer-events: none; }
 .suudoku-cell.given { background: #f5ead8; color: var(--ink); }
 
-/* 黄色＝えらんだマスの たて・よこ・太わく */
-.suudoku-cell.band { background: #fff3b8; }
-.suudoku-cell.band.given { background: #ffe27a; }
+/* 黄色＝えらんだマスの たて・よこ・太わく（空いているマスだけ、うすい黄色） */
+.suudoku-cell.band { background: #ffe27a; }
+.suudoku-cell.band.blank { background: #fff3b8; }
 .suudoku-cell.ring { box-shadow: inset 0 0 0 4px var(--b); }
 .suudoku-cell.sel { background: #fff; box-shadow: inset 0 0 0 5px var(--a); z-index: 2; }
 .suudoku-cell.sel.blank span { color: var(--a); font-size: 0.8em; }
@@ -54,7 +54,7 @@
 
 /* ぶつかっている所：色だけでなく、しま模様と点線でも分かるように */
 .suudoku-cell.clash,
-.suudoku-cell.band.given.clash {
+.suudoku-cell.band.clash {
   background: repeating-linear-gradient(45deg, #ffd8bf 0 7px, #ffeadc 7px 14px); color: var(--a-dark);
   outline: 3px dashed var(--a); outline-offset: -4px;
 }
@@ -95,7 +95,9 @@
   touch-action: manipulation;
 }
 .suudoku-keys button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--b); }
-.suudoku-keys button.full { opacity: 0.35; }
+.suudoku-keys button { position: relative; }
+.suudoku-keys button.full { background: #f1ece2; border-color: #a9bfc4; box-shadow: 0 5px 0 #a9bfc4; color: #8b9a9d; }
+.suudoku-keys button.full::after { content: "✓"; position: absolute; right: 4px; top: 3px; font-size: 15px; color: var(--ok); }
 
 .suudoku-tools { flex: none; display: grid; grid-template-columns: 1fr 1.3fr 1.3fr; gap: 8px; margin-top: 8px; }
 .suudoku-tools button {
@@ -109,6 +111,26 @@
   0%, 100% { box-shadow: 0 0 0 0 rgba(245, 159, 0, 0.6); }
   50% { box-shadow: 0 0 0 7px rgba(245, 159, 0, 0.15); }
 }
+
+/* できあがったら、ボタンの場所が「つぎの 1まい」に入れかわる */
+.suudoku-foot { flex: none; position: relative; }
+.suudoku-next { position: absolute; left: 0; right: 0; top: 50%; margin-top: -40px; display: none; }
+.suudoku-foot.suudoku-end > :not(.suudoku-next) { visibility: hidden; }
+.suudoku-foot.suudoku-end .suudoku-next { display: block; animation: suudoku-in 0.35s ease-out; }
+@keyframes suudoku-in { from { opacity: 0; transform: scale(0.8); } }
+
+/* ---- 花だん（とくたびに花がふえる） ---- */
+.suudoku-bed { background: #fff; border: 2px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
+.suudoku-bed h2 { margin: 0; font-size: 19px; display: flex; justify-content: space-between; }
+.suudoku-bed p { margin: 2px 0 8px; font-size: 17px; }
+.suudoku-soil {
+  display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; padding: 8px 6px; border-radius: 14px;
+  background: linear-gradient(#cfe8b4, #b9dc97); 
+}
+.suudoku-soil i { font-style: normal; font-size: min(24px, 6.4vw); line-height: 1.25; text-align: center; }
+.suudoku-soil i.no::before { content: ""; display: inline-block; width: 8px; height: 5px; border-radius: 50%; background: #8f6b45; opacity: 0.55; vertical-align: middle; }
+.suudoku-soil i.new { animation: suudoku-grow 0.6s cubic-bezier(0.3, 1.7, 0.5, 1) backwards; }
+@keyframes suudoku-grow { from { transform: scale(0); } }
 
 /* ---- 画面の高さが足りないとき：ばんめんを大きく保つために、まわりを詰める ---- */
 @media (max-height: 700px) {
@@ -148,7 +170,7 @@
 <script src="../js/pwa.js"></script>
 <script>
 /*
- * 数字パズル：小さなナンプレ。たて・よこ・太わくに、おなじ数字（絵）が1つずつになるように、空いたマスをうめる。
+ * マスうめパズル：小さなナンプレ。たて・よこ・太わくに、おなじ数字（絵）が1つずつになるように、空いたマスをうめる。
  * 知らない人でも遊べるように、「えらんだマスの たて・よこ・太わくが黄色になる → 黄色の中にない数字を入れる」という形にしてある。
  */
 (function () {
@@ -369,10 +391,12 @@
   })();
   /* ==== 盤面づくり（ここまで） ==== */
 
-  // やさしい：4×4 を3まい（空きがだんだん増える）／ふつう：6×6 を1まい／むずかしい：6×6 で空きが多い
+  // やさしい：4×4 を3まい（空きがだんだん増える）
+  // ふつう：4×4 の空き多め → 6×6 のやさしいもの（いきなり 6×6 だと、やさしいからの段差が大きい）
+  // むずかしい：6×6 で空きが多く、「ここしか入らない」に気づく場面がある
   const LV = {
     easy: [{ n: 4, blanks: 4, start: 4 }, { n: 4, blanks: 6, start: 5 }, { n: 4, blanks: 8, start: 4 }],
-    normal: [{ n: 6, blanks: 16, start: 7 }],
+    normal: [{ n: 4, blanks: 10, start: 3 }, { n: 6, blanks: 14, start: 7 }],
     hard: [{ n: 6, blanks: 22, start: 2, deep: true, twist: [1, 3], wide: 2 }],
   };
 
@@ -396,6 +420,37 @@
   const NAME = { row: 'よこの れつ', col: 'たての れつ', box: '太わく' };
   const PRAISE = ['ぜんぶ そろった！|おみごと！', 'きれいに うまった！|さすがです！', 'はなまる！|よく できました！'];
 
+  /** 絵で遊ぶか、数字で遊ぶか（はじめは、やさしいだけ絵）。 */
+  function isPic(mem, level) {
+    return ((mem.look || {})[level] || (level === 'easy' ? 'pic' : 'num')) === 'pic';
+  }
+
+  /* ---- 花だん：さいごまでとくと花がふえる。30りんで いっぱい ---- */
+
+  const BED = 30;
+  const GROW = { easy: 3, normal: 4, hard: 5 };
+  const FLOWER = { e: '🌷', n: '🌻', h: '🌹' };
+  let grown = 0; // いまのあそびで ふえた数（結果画面で、その花だけ さくように見せる）
+
+  function garden(added) {
+    const all = Game.store.get('suudoku', {}).garden || '';
+    const had = all.length - added;
+    const filled = Math.floor(all.length / BED);
+    const justFull = filled > Math.floor(had / BED);
+    const bed = justFull ? Math.floor(had / BED) : filled; // いっぱいになった回は、いっぱいの花だんを見せる
+    const start = bed * BED;
+    let cells = '';
+    for (let k = 0; k < BED; k++) {
+      const c = all.charAt(start + k);
+      const at = start + k - had;
+      cells += c ? '<i' + (at >= 0 && added ? ' class="new" style="animation-delay:' + (0.7 + at * 0.22) + 's"' : '') + '>' + FLOWER[c] + '</i>' : '<i class="no"></i>';
+    }
+    return '<section class="suudoku-bed"><h2><span>🌱 花だん</span><span>' + (filled ? '💐 ' + filled + 'つ かんせい' : '') + '</span></h2>' +
+      '<p>' + (justFull ? '花だんが いっぱいに なりました！' : added ? added + 'りん さきました。あと ' + (start + BED - all.length) + 'りんで いっぱい。'
+        : 'さいごまで とくと、花が ふえます。') + '</p>' +
+      '<div class="suudoku-soil">' + cells + '</div></section>';
+  }
+
   /** はなまる（うずまき＋花びら）を、ひとふで書きの線で作る。 */
   function hanamaru() {
     const at = function (a, r) { return (100 + r * Math.cos(a)).toFixed(1) + ' ' + (100 + r * Math.sin(a)).toFixed(1); };
@@ -414,10 +469,10 @@
   Game.simple({
     id: 'suudoku',
     emoji: '🧩',
-    title: '数字パズル',
+    title: 'マスうめパズル',
     lead: phrases('空いたマスを|うめるパズルです。'),
     rules: [
-      phrases('たて・よこ・太わくに、|おなじ数字や絵は|1つだけ。') +
+      phrases('たて・よこ・太わくに、|おなじ<span class="suudoku-word">数字</span>は|1つだけ。') +
         '<div class="suudoku-ex"><i>3</i><i>1</i><i class="q">？</i><i>2</i><span>ここは <b>4</b></span></div>',
       phrases('空いたマスを おして、|下から えらんで|おす。'),
       phrases('なんどでも|入れなおせる。|まよったら|「💡ヒント」。'),
@@ -501,7 +556,7 @@
 
       /* ---- 小道具 ---- */
 
-      function pic() { return (mem.look[level] || (level === 'easy' ? 'pic' : 'num')) === 'pic'; }
+      function pic() { return isPic(mem, level); }
       function face(v) { return pic() ? THEMES[B.theme].pics[v - 1] : String(v); }
       function word() { return pic() ? '絵' : '数字'; }
       function left() { return B.cur.filter(function (v) { return !v; }).length; }
@@ -532,21 +587,22 @@
           '<p class="suudoku-rule"></p>' +
           '<div class="suudoku-space"><div class="suudoku-board"></div></div>' +
           '<div class="suudoku-talk" aria-live="polite"><span class="suudoku-owl" aria-hidden="true">🦉</span><p></p></div>' +
-          '<div class="suudoku-keys"></div>' +
+          '<div class="suudoku-foot"><div class="suudoku-keys"></div>' +
           '<div class="suudoku-tools">' +
           '<button type="button" id="er">けす</button>' +
           '<button type="button" id="lk"></button>' +
           '<button type="button" id="hp" class="suudoku-help">💡 ヒント</button>' +
-          '</div>';
+          '</div><button type="button" class="primary suudoku-next" id="nx"></button></div>';
         const $ = function (q) { return stage.querySelector(q); };
         ui = {
           hud: $('#hd'), rule: $('.suudoku-rule'), space: $('.suudoku-space'), board: $('.suudoku-board'),
           talk: $('.suudoku-talk'), owl: $('.suudoku-owl'), line: $('.suudoku-talk p'), keys: $('.suudoku-keys'),
-          erase: $('#er'), look: $('#lk'), help: $('#hp'), cells: [], boxes: [], marks: [], pads: [],
+          erase: $('#er'), look: $('#lk'), help: $('#hp'), next: $('#nx'), foot: $('.suudoku-foot'), cells: [], boxes: [], marks: [], pads: [],
         };
         ui.erase.addEventListener('click', erase);
         ui.look.addEventListener('click', swap);
         ui.help.addEventListener('click', help);
+        ui.next.addEventListener('click', next);
         window.addEventListener('resize', layout);
         if (window.ResizeObserver) {
           sizer = new ResizeObserver(function () { layout(); });
@@ -651,7 +707,7 @@
         ui.pads.forEach(function (b, k) {
           const at = B.cur.reduce(function (a, v, i) { return v === k + 1 && !bad[i] ? a + 1 : a; }, 0);
           b.textContent = face(k + 1);
-          b.classList.toggle('full', at >= G.n);
+          b.classList.toggle('full', G.n === 6 && at >= G.n); // 4×4 で出すと、答えがしぼれすぎる
         });
         ui.hud.innerHTML = (specs.length > 1 ? '<b>' + (B.k + 1) + '</b> / ' + specs.length + ' まいめ　' : '') +
           'のこり <b>' + left() + '</b> マス';
@@ -710,7 +766,7 @@
           if (B.cur[i]) tell('ここは ' + face(B.cur[i]) + ' に したマス。|かえるときは 下から えらんでね。');
           else if (!c) tell('ここに 入る' + word() + 'が ないね。|どこかが ちがうのかも。', 'care');
           else if (c > 1 && level === 'easy') tell('黄色に ない' + word() + 'が ' + c + 'つ あるね。|ほかのマスから やってみよう。');
-          else tell('黄色の中に ない' + word() + 'は|どれ？');
+          else tell('黄色の中に ない' + word() + 'は どれ？' + (level === 'easy' ? '' : '|2つ あったら、ほかのマスへ。'));
           if (!c) ui.help.classList.add('call');
         }
         paint();
@@ -721,9 +777,7 @@
         if (rest) return;
         if (sel < 0 || B.giv[sel]) {
           tell('さきに、空いたマスを|おして えらんでね。');
-          ui.cells.forEach(function (el, i) {
-            if (!B.cur[i]) anim(el, [{ background: '#fff' }, { background: '#ffd8a8' }, { background: '#fff' }], { duration: 700 });
-          });
+          beckon();
           return;
         }
         const i = sel;
@@ -733,9 +787,11 @@
         B.cur[i] = v;
         B.touched = true;
         if (navigator.vibrate) navigator.vibrate(8);
-        if (!helped || v === tip.v) { tip = null; look(i); }
-
         const same = B.G.peers[i].filter(function (j) { return B.cur[j] === v; });
+        if (!helped || v === tip.v) {
+          tip = null;
+          if (same.length) look(i); else focus = null; // 入れ終わったら黄色を消して、空きマスを見やすくする
+        }
         const now = B.G.of[i].filter(function (u, k) { return !was[k] && solved(u); });
         anim(ui.cells[i].firstChild, [{ transform: 'scale(1.7)', opacity: 0.3 }, { transform: 'scale(0.92)' }, { transform: 'none', opacity: 1 }], { duration: 220 });
 
@@ -747,9 +803,15 @@
           clashRow = 0;
           S.pop();
           if (now.length) bloom(i, now);
-          else if (B.first) tell('そう！ そのちょうし。|ほかの 空いたマスも おしてみよう。', 'yay');
           else tell('のこり ' + left() + 'マス。|つぎは どこかな？');
-          B.first = false;
+          if (B.first) { // はじめての人には、つぎにすることも言う
+            B.first = false;
+            later(function () {
+              if (rest || sel !== i) return;
+              tell('そのちょうし！ つぎは|ほかの 空いたマスを|おしてみよう。', 'yay');
+              beckon();
+            }, 2000);
+          }
         }
         paint();
         save();
@@ -800,6 +862,13 @@
           { transform: 'scale(1.14)', filter: 'brightness(1.12) saturate(1.5)', offset: 0.35 },
           { transform: 'none', filter: 'none' },
         ], { duration: 460, delay: delay, easing: 'ease-out' });
+      }
+
+      /** 空いたマスを、そっと光らせて呼ぶ。 */
+      function beckon() {
+        ui.cells.forEach(function (el, i) {
+          if (!B.cur[i]) anim(el, [{ background: '#fff' }, { background: '#ffc078' }, { background: '#fff' }], { duration: 750, iterations: 2 });
+        });
       }
 
       function erase() {
@@ -901,17 +970,21 @@
       /* ---- 1まい できた ---- */
 
       function done() {
+        const lastOne = B.k + 1 >= specs.length;
         rest = true;
         clockOff();
-        const lastOne = B.k + 1 >= specs.length;
         B.done = true;
-        if (lastOne) { st.time = clock(); st.over = true; forget(); } else save();
+        if (lastOne) {
+          st.time = clock();
+          st.over = true;
+          plant();
+        } else save();
         later(function () {
           sel = -1;
           focus = null;
           tip = null;
           paint();
-          tell(U.pick(PRAISE), 'yay');
+          tell(lastOne && !st.hints ? 'ヒントなしで できた！|おみごと！' : U.pick(PRAISE), 'yay');
           S.ok();
           const G = B.G;
           ui.cells.forEach(function (el, i) { glow(el, (Math.floor(i / G.n) + i % G.n) * 70); });
@@ -920,7 +993,24 @@
           ui.board.insertAdjacentHTML('beforeend', svg);
           petals();
         }, 500);
-        later(function () { if (lastOne) api.finish(); else deal(B.k + 1); }, 3300);
+        later(function () { // できあがりを、好きなだけながめられるように、自動では進まない
+          ui.next.textContent = lastOne ? 'けっかを 見る ▶' : 'つぎの 1まい ▶';
+          ui.foot.classList.add('suudoku-end');
+        }, 1700);
+      }
+
+      function next() {
+        if (!B.done || B.left) return;
+        B.left = true; // 2回おしても1回だけ
+        ui.foot.classList.remove('suudoku-end');
+        if (st.over) api.finish(); else deal(B.k + 1);
+      }
+
+      /** さいごまでとけたら、花だんに花がふえる。 */
+      function plant() {
+        grown = GROW[level];
+        mem.garden = (mem.garden || '') + level.charAt(0).repeat(grown);
+        forget();
       }
 
       function petals() {
@@ -967,6 +1057,7 @@
         if (old) tell('おかえりなさい。|つづきから どうぞ。');
         else if (k === 0 && newcomer) guide();
         else if (k === 0) tell('空いたマスを|おしてみよう。');
+        else if (spec.n !== specs[k - 1].n) tell((k + 1) + 'まいめは、' + (pic() ? '絵が 6しゅるい。' : '1から 6まで。') + '|おなじ やりかたで できるよ。');
         else tell((k + 1) + 'まいめ' + (pic() ? 'は、' + THEMES[B.theme].name + '。' : '。') + '|空きマスが すこし ふえたよ。');
       }
 
@@ -1020,13 +1111,36 @@
         // ヒントが少ないほど良い。同じなら早いほう。
         record: st.over ? { score: h * 100000 + t, text: U.time(t) + '・' + (h ? 'ヒント ' + h + ' 回' : 'ヒントなし'), low: true } : null,
         rows: [
-          ['うめたマス', st.total + ' マス'],
           ['かかった時間', U.time(t)],
           ['つかったヒント', h ? h + ' 回' : 'なし ✨'],
         ],
       };
     },
   });
+
+  /* ---- 説明画面と結果画面に、このあそびだけの飾りを足す ---- */
+
+  const app = document.getElementById('app');
+  function dress() {
+    const intro = app.querySelector('.screen.intro');
+    const res = app.querySelector('.screen.result');
+    if (intro) {
+      const mem = Game.store.get('suudoku', {});
+      const pic = isPic(mem, intro.querySelector('.seg button.on').dataset.k);
+      const set = pic ? ['🍇', '🍓', '🍌', '🍊'] : ['3', '1', '2', '4'];
+      intro.querySelector('.suudoku-word').textContent = pic ? '絵' : '数字';
+      intro.querySelectorAll('.suudoku-ex i:not(.q)').forEach(function (el, k) { el.textContent = set[k]; });
+      intro.querySelector('.suudoku-ex b').textContent = set[3];
+      if (mem.garden && !intro.querySelector('.suudoku-bed')) intro.insertAdjacentHTML('beforeend', garden(0));
+    }
+    if (res && !res.querySelector('.suudoku-bed')) {
+      (res.querySelector('.record') || res.querySelector('.rows')).insertAdjacentHTML('afterend', garden(grown));
+      grown = 0;
+    }
+  }
+  new MutationObserver(dress).observe(app, { childList: true });
+  app.addEventListener('click', function (e) { if (e.target.closest('.screen.intro .seg')) dress(); });
+  dress();
 })();
 </script>
 </body>
