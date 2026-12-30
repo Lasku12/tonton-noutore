@@ -485,7 +485,8 @@
           replyEl.className = 'k10-reply good';
           replyEl.textContent = all ? '🎉 10問 ぜんぶ せいかい！'
             : st.run >= 3 && st.run % 2 ? st.run + '問つづけて せいかい！'
-              : pick(['せいかい！', 'そのとおり！', 'おみごと！', 'さすが！']);
+              : st.run === 1 && st.n > 1 ? 'その調子！'
+                : pick(['せいかい！', 'そのとおり！', 'おみごと！', 'さすが！']);
           if (q.chant) tipEl.textContent = '♪ ' + q.chant;
           if (all) stage.querySelector('.k10-stamps').classList.add('fin');
           setTimeout(next, all ? 2000 : q.chant ? 1100 : 850);
@@ -495,7 +496,8 @@
           stamps[st.n - 1].className = 'soso';
           stamps[st.n - 1].textContent = '△';
           api.sound.ng();
-          replyEl.textContent = 'おしい！ こたえは ' + q.ans;
+          // 「おしい」は、本当に近いときだけ言う
+          replyEl.textContent = (Math.abs(q.choices[i] - q.ans) <= 2 ? 'おしい！ ' : '') + 'こたえは ' + q.ans;
           tipEl.innerHTML = q.tip || q.chant
             ? '<div>' + (q.tip ? '<small>こう考えると かんたん</small>' + q.tip : '♪ ' + q.chant) + '</div>'
             : '';

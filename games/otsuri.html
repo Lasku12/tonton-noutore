@@ -310,11 +310,11 @@
     id: 'otsuri',
     emoji: '👛',
     title: 'おつりはいくら',
-    lead: 'お店で買いもの。おつりが いくらになるか、考えます。',
+    lead: 'お店で買いものをして、<br>おつりを考えます。',
     rules: [
-      '品物のねだんと、はらうお金が出ます。<b>おつり</b>を下の4つからえらぶ。',
-      'ときどき、さいふの小銭で<b>ちょうど はらう</b>問題も出ます。',
-      'ぜんぶで10問。時間はかぎりません。ゆっくりで大丈夫。',
+      'ねだんと はらうお金を見て、<b>おつり</b>を4つからえらぶ。',
+      '小銭で<b>ちょうど はらう</b>問題も、ときどき出ます。',
+      '10問あります。時間はかぎりません。',
     ],
 
     build: function (stage, api) {
@@ -324,7 +324,7 @@
       st.n = 0;
       st.correct = 0;
       st.clock = clock;
-      st.set = set; // 確かめ用
+      st.set = set;
 
       const alive = function () { return document.body.contains(stage); };
       document.addEventListener('visibilitychange', function vis() {
@@ -528,8 +528,10 @@
         // 正解が多いほど良い。同じなら早いほう。（1000万を足してあるのは、作りかえる前の記録と入れかわるようにするため）
         record: { score: 1e7 + st.correct * 100000 - t, text: st.correct + ' / ' + TOTAL + ' 問・' + U.time(t) },
         rows: [
-          ['せいかい', st.correct + ' / ' + TOTAL + ' 問'],
-          ['考えた時間', U.time(t)],
+          ['せいかい', st.correct + ' / ' + TOTAL + ' 問 <span style="font-size:18px">（' + U.time(t) + '）</span>'],
+          ['買ったもの<br><small>ぜんぶで ' + yen(sum(st.set.map(function (q) { return q.total; }))) + '</small>',
+            '<span style="display:inline-block;width:176px;white-space:normal;text-align:right;font-size:23px;line-height:1.35">' +
+            st.set.map(function (q) { return q.goods.map(function (g) { return g.e; }).join(''); }).join('') + '</span>'],
         ],
       };
     },

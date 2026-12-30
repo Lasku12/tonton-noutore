@@ -3,7 +3,7 @@
  * 「まずネットから取りに行き、だめなら保存してあるものを使う」方式なので、
  * 公開しなおせば次に開いたとき自動で新しくなる。
  */
-const CACHE = 'tonton-v10';
+const CACHE = 'tonton-v11';
 const ASSETS = [
   './',
   './index.html',
@@ -56,7 +56,7 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'no-cache' })))));
   self.skipWaiting();
 });
 
@@ -72,7 +72,9 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(req)
+    // cache: 'no-cache' ＝ ブラウザに保存したものを使う前に、新しい版が出ていないか必ずサーバーに確かめる。
+    // これが無いと、公開し直しても最大10分は古いままになる（GitHub Pages の指定のため）。
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();

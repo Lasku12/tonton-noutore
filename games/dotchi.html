@@ -16,6 +16,7 @@
   }
   .ask { flex: none; text-align: center; font-size: 27px; font-weight: 800; line-height: 1.35; padding: 12px 8px 0; }
   .ask b { color: var(--a-dark); font-size: 1.15em; }
+  .ask.less b { color: #fff; background: var(--b); border-radius: 10px; padding: 0 10px; } /* 「やすい」のときは、いつもと逆なので目立たせる */
   .ask small { display: block; font-size: 18px; font-weight: 700; color: var(--muted); }
 
   .scale { flex: 1; min-height: 0; position: relative; }
@@ -222,11 +223,11 @@
     id: 'dotchi',
     emoji: '⚖️',
     title: '大きいのはどっち',
-    lead: 'てんびんの左と右。大きいのは どっちか、頭の中でくらべます。',
+    lead: 'てんびんの左と右、<br>大きいのは どっち？',
     rules: [
-      '左と右のお皿を見くらべて、<b>大きいほう</b>をおす。',
-      '式のほかに、お金や時間も出ます。<b>何をくらべるか</b>は、上に書いてあります。',
-      'ふつう・むずかしい では、<b>おなじ</b>のときもあります。10問あります。',
+      '左と右を見くらべて、<b>大きいほう</b>をおす。',
+      '何をくらべるかは、問題ごとに<b>上に出ます</b>。',
+      '「ふつう」からは<b>おなじ</b>もあります。10問です。',
     ],
 
     build: function (stage, api) {
@@ -272,6 +273,7 @@
         const old = stage.querySelector('.told-row');
         if (old) old.remove();
         ask.innerHTML = q.ask;
+        ask.className = 'ask' + (q.less ? ' less' : '');
         tilt(0);
         [['l', q.L], ['r', q.R]].forEach(function (x) {
           // のせたものが そのまま答えのとき（「500円」など）は、くり返して出さない
@@ -320,6 +322,7 @@
         ids.forEach(function (x) { B[x].classList.add('told'); });
         B[q.answer].classList.add('right');
         api.progress(st.n / TOTAL);
+        ask.className = 'ask';
         if (right) {
           st.correct++;
           stage.querySelector('#ok').textContent = st.correct;

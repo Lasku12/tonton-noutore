@@ -340,7 +340,7 @@
         '<div class="ew-grid" style="grid-template-columns:repeat(' + lv.cols + ',1fr);grid-template-rows:repeat(' + lv.rows + ',1fr);' +
         '--c1:' + color[0] + ';--c2:' + color[1] + ';--c3:' + color[2] + '"></div>' +
         '<div class="ew-foot"><div class="ew-note" id="note" aria-live="polite"></div>' +
-        '<button type="button" class="ew-help" id="help" hidden>💡 ちらっと見る（1回ぶん）</button></div>';
+        '<button type="button" class="ew-help" id="help" hidden>💡 ちらっと見る</button></div>';
       const grid = stage.querySelector('.ew-grid');
       const fdEl = stage.querySelector('#fd');
       const mvEl = stage.querySelector('#mv');
@@ -367,7 +367,7 @@
         el.style.setProperty('--i', i);
         el.innerHTML = '<span class="ew-in"><span class="ew-back"><i>' + theme.mark + '</i></span><span class="ew-front">' + p.pic + '</span></span>';
         el.setAttribute('aria-label', 'ふせたカード');
-        const c = { el: el, pic: p.pic, name: p.name, seen: false, open: false, done: false };
+        const c = { el: el, pic: p.pic, name: p.name, seen: 0, open: false, done: false };
         el.addEventListener('click', function () { turn(c); });
         grid.appendChild(el);
         return c;
@@ -376,8 +376,7 @@
       // 絵の大きさを、カードの大きさに合わせる
       function fit() {
         if (!document.body.contains(grid)) { window.removeEventListener('resize', fit); return; }
-        const r = cards[0].el.getBoundingClientRect();
-        grid.style.setProperty('--fs', Math.floor(Math.min(cards[0].el.clientWidth, cards[0].el.clientHeight || r.height) * 0.6) + 'px');
+        grid.style.setProperty('--fs', Math.floor(Math.min(cards[0].el.clientWidth, cards[0].el.clientHeight) * 0.63) + 'px');
       }
       fit();
       window.addEventListener('resize', fit);
@@ -415,11 +414,16 @@
         show(c);
         api.sound.pop();
 
+        // ことばは、絵の名前だけをそっと出す（声に出して読むと、場所といっしょにおぼえやすい）。
+        // 「さっき見ましたよ」は、ついさっき見た絵のときに、ときどきだけ。毎回言うと、せめているように聞こえるため。
         if (!st.first) {
           st.first = c;
-          if (mateOf(c).seen) note('この絵は、さっき見ましたよ');
-          else if (!st.moves) note('もう1まい、めくってね');
-          else if (!noteEl.classList.contains('good')) note('');
+          const mate = mateOf(c);
+          if (!st.moves) note(c.name + '。もう1まい、めくってね');
+          else if (mate.seen && st.moves - mate.seen <= 3 && st.moves - (st.told || -9) >= 4) {
+            st.told = st.moves;
+            note(c.name + '。さっき見ましたよ');
+          } else note(c.name);
           return;
         }
 
@@ -427,11 +431,18 @@
         st.first = null;
         st.moves++;
         mvEl.textContent = st.moves;
-        const couldKnow = mateOf(a).seen;
-        const remembered = a.pic === c.pic && c.seen;
-        a.seen = true;
-        c.seen = true;
-        if (a.pic === c.pic) match(a, c, remembered); else differ(a, c, couldKnow);
+        const mate = mateOf(a);
+        const remembered = c === mate && c.seen;
+        const near = mate.seen && c !== mate && isNext(c, mate);
+        a.seen = c.seen = st.moves; // 何回目に見たか
+        if (c === mate) match(a, c, remembered); else differ(a, c, near);
+      }
+
+      /** となりどうし（ななめもふくむ）か。 */
+      function isNext(x, y) {
+        const i = cards.indexOf(x);
+        const j = cards.indexOf(y);
+        return Math.abs(i % lv.cols - j % lv.cols) <= 1 && Math.abs(Math.floor(i / lv.cols) - Math.floor(j / lv.cols)) <= 1;
       }
 
       function match(a, c, remembered) {
@@ -462,13 +473,13 @@
         note((st.run >= 2 ? st.run + '組つづけて！ ' : remembered ? 'おぼえてた！ ' : 'ラッキー！ ') + a.name, 'good');
       }
 
-      function differ(a, c, couldKnow) {
+      function differ(a, c, near) {
         st.run = 0;
         st.dry++;
         st.shown = [a, c];
         st.quiet = Date.now() + QUIET_MS;
         st.timer = setTimeout(closeShown, lv.show);
-        note(couldKnow ? 'おしい！ どこだったかな？' : a.name + ' と ' + c.name);
+        note(near ? 'おしい！ すぐ近くですよ' : a.name + ' と ' + c.name);
         if (st.dry >= lv.help) offerHelp(true);
       }
 
@@ -484,7 +495,7 @@
         note('👀 いまのうちに、おぼえてね');
         grid.classList.add('peek');
         api.sound.pop();
-        cards.forEach(function (x) { x.seen = true; });
+        cards.forEach(function (x) { x.seen = st.moves; });
         setTimeout(function () {
           grid.classList.remove('peek');
           st.peeking = false;
@@ -514,7 +525,7 @@
         rows: [
           ['めくった回数', st.moves + ' 回'],
           ['かかった時間', time],
-          ['あつめた絵のテーマ', got.length + ' しゅるい'],
+          ['あつめた絵', got.length + ' しゅるい'],
         ],
       };
     },

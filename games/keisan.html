@@ -11,6 +11,7 @@
 <style>
 /* リズム＋けいさんだけの見た目 */
 .q-card { position: relative; padding-top: 44px; }
+.q-text { font-size: min(64px, 17vw); }
 .q-text b { color: var(--ok); font-weight: 800; }
 .q-text.small { font-size: 25px; line-height: 1.5; }
 
@@ -71,6 +72,8 @@
 .record strong { font-size: 20px; }
 @media (max-height: 640px) {
   .k-bounce { height: 52px; }
+  .q-text { font-size: min(52px, 14.5vw); }
+  .q-text.small { font-size: 22px; }
   .q-card { padding-top: 38px; }
 }
 </style>
@@ -334,9 +337,11 @@
           nq.deadline = Math.min(b + LIMIT[api.speed], api.total);
           st.q = nq;
           st.qEl.classList.remove('small');
-          st.qEl.textContent = nq.text + ' = ?';
+          // 答えが入って長くなったときの幅で字の大きさを決めてから、「？」にもどす
+          st.qEl.innerHTML = nq.text + ' = <b>' + nq.answer + '</b>';
           st.qEl.style.fontSize = '';
           for (let size = parseFloat(getComputedStyle(st.qEl).fontSize); st.qEl.scrollWidth > st.qEl.parentElement.clientWidth - 24 && size > 18; size -= 2) st.qEl.style.fontSize = (size - 2) + 'px';
+          st.qEl.textContent = nq.text + ' = ?';
           st.btns.forEach(function (btn, i) {
             btn.textContent = nq.choices[i];
             btn.className = '';

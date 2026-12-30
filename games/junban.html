@@ -336,15 +336,19 @@
         const bonus = st.turn >= TURNS && st.miss === 0 && st.seq.length < LONGEST;
         if (st.turn >= TURNS && !bonus) { end('⭕ さいごも せいかい！'); return; }
         phase(bonus && st.turn === TURNS ? '🎉 ぜんぶ せいかい！' : longer && st.seq.length >= lv.star[0] ? '⭕ すごい！ ' + st.seq.length + 'こ！' : '⭕ せいかい！', 'good');
-        later(function () {
-          if (bonus && st.turn === TURNS) phase('おまけ！ どこまで いける？', 'go');
-          else phase(lv.grow ? 'つぎは、うしろに 1つふえるよ' : 'つぎは ' + (st.seq.length + 1) + 'こ');
-        }, 1150);
+        // 次に何が起こるかの説明は、はじめの2回とおまけの前だけ。あとは待たせずに進む
+        const tell = st.good <= 2 || (bonus && st.turn === TURNS);
+        if (tell) {
+          later(function () {
+            if (bonus && st.turn === TURNS) phase('おまけ！ どこまで いける？', 'go');
+            else phase(lv.grow ? 'つぎは、うしろに 1つふえるよ' : 'つぎは、' + (st.seq.length + 1) + 'この 新しい順番');
+          }, 1150);
+        }
         later(function () {
           if (lv.grow) st.seq.push(nextOf(st.seq, lv.pads));
           else st.seq = newSeq(st.seq.length + 1, lv.pads);
           newTurn();
-        }, 2350);
+        }, tell ? 2350 : 1300);
       }
 
       function fail() {
