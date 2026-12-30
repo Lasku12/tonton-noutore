@@ -29,7 +29,8 @@
   line-height: 1.4;
   color: var(--muted);
 }
-.kotowaza-label b { font-size: 30px; font-weight: 800; }
+.kotowaza-label b { font-size: 30px; font-weight: 800; line-height: 1.25; }
+.kotowaza-label i { font-style: normal; }
 .kotowaza-label.yes b { color: var(--ok); animation: kotowaza-pop 0.35s ease-out; }
 .kotowaza-label.no b { color: var(--a-dark); }
 
@@ -103,8 +104,10 @@
 
 .kotowaza-note {
   flex: none;
+  position: relative;
   width: 100%;
-  padding: 10px 14px;
+  margin-top: 10px;
+  padding: 15px 12px 9px;
   font-size: 21px;
   line-height: 1.55;
   background: #fff9db;
@@ -114,10 +117,12 @@
 .kotowaza-note p { margin: 0; }
 .kotowaza-note p + p { margin-top: 6px; padding-top: 6px; border-top: 2px dotted #ecc94b; font-size: 19px; color: var(--muted); }
 .kotowaza-tag {
-  display: inline-block;
-  margin-right: 8px;
-  padding: 0 10px;
+  position: absolute;
+  left: 12px;
+  top: -13px;
+  padding: 0 12px;
   font-size: 17px;
+  line-height: 26px;
   font-weight: 800;
   color: #fff;
   background: var(--b);
@@ -140,11 +145,22 @@
 .kotowaza-review p { margin: 0; font-size: 19px; line-height: 1.5; }
 
 @media (max-height: 640px) {
-  .kotowaza-card { gap: 6px; padding-top: 2px; }
-  .kotowaza-label { min-height: 66px; }
+  .kotowaza-card { gap: 5px; padding: 2px 12px 8px; }
+  .kotowaza-label { min-height: 65px; }
   .kotowaza-text { line-height: 1.85; }
   .kotowaza-choices.col button { min-height: 60px; }
-  .kotowaza-note { font-size: 20px; }
+  .kotowaza-note { font-size: 20px; line-height: 1.45; }
+}
+
+/* 小さいスマホで、ブラウザの枠が出ているとき。ひとことを横にならべて、ことわざの場所を広くする */
+@media (max-height: 600px) {
+  .kotowaza-label { flex-flow: row wrap; align-items: baseline; justify-content: center; column-gap: 12px; min-height: 36px; }
+  .kotowaza-label b { font-size: 26px; }
+  .kotowaza-label i { display: none; }
+  .kotowaza-choices { margin-top: 8px; gap: 6px; }
+  .kotowaza-choices.col { gap: 5px; }
+  .kotowaza-choices.col button { min-height: 56px; font-size: 21px; }
+  .kotowaza-next { margin-top: 8px; min-height: 60px; padding: 10px; }
 }
 </style>
 </head>
@@ -336,6 +352,22 @@
         note.hidden = false;
       }
 
+      /**
+       * 小さい画面でも全部が見える文字の大きさをさがす。
+       * 答えたあとで大きさが変わると読みにくいので、出題のときに、意味を出したようすも試して決めておく。
+       */
+      function fit(looks) {
+        text.style.fontSize = '';
+        let size = parseFloat(getComputedStyle(text).fontSize);
+        looks.forEach(function (look) {
+          look();
+          while (card.scrollHeight > card.clientHeight && size > 20) {
+            size--;
+            text.style.fontSize = size + 'px';
+          }
+        });
+      }
+
       /** えらぶボタンを4つ作る。長いことばは、わくに入る大きさにする。 */
       function setChoices(htmls, lens, col) {
         box.hidden = false;
@@ -366,6 +398,7 @@
         st.n++;
         st.lock = false;
         qnEl.textContent = st.n;
+        nextBtn.textContent = 'つぎへ ▶';
         nextBtn.hidden = true;
         note.hidden = true;
         card.scrollTop = 0;
@@ -380,12 +413,24 @@
         const it = cur.it;
         st.cur = cur;
         st.reverse = false;
-        setLabel('', cur.again ? '🔁 まえにも出たよ。おぼえているかな？' : '□ に入ることばは？');
-        setText(it, '<span class="kotowaza-blank">？</span>');
-        hint.hidden = false;
+        setLabel('', cur.again ? '🔁 まえに出た ことわざだよ' : '□ に入ることばは？');
+        const blank = '<span class="kotowaza-blank">？</span>';
+        const filled = '<span class="kotowaza-fill">' + ruby(it.answer) + '</span>';
+        setText(it, blank);
         const words = U.shuffle([it.answer].concat(it.wrong));
         st.answer = words.indexOf(it.answer);
         setChoices(words.map(ruby), words.map(width), false);
+        hint.hidden = true;
+        fit([
+          function () { setNote(it, false); },                                            // ヒントを見たとき
+          function () { text.innerHTML = phrases(it.text, filled); },                     // 答えが入ったとき
+          function () { setNote(it, true); box.hidden = true; nextBtn.hidden = false; },  // 意味が出たとき
+        ]);
+        text.innerHTML = phrases(it.text, blank);
+        note.hidden = true;
+        box.hidden = false;
+        nextBtn.hidden = true;
+        hint.hidden = false;
       }
 
       /** さいごの問題：この回に出たことわざの中から、意味に合うものをえらぶ */
@@ -397,11 +442,12 @@
         st.cur = target;
         st.reverse = true;
         st.answer = four.indexOf(target);
-        setLabel('', '<span>さっき出た ことわざの中で</span><span>この意味のものは どれ？</span>');
+        setLabel('', '<i>さっき出た中から えらんでね</i><span>この意味のことわざは どれ？</span>');
         text.className = 'kotowaza-text imi';
         text.innerHTML = sentence('「' + target.it.imi + '」');
         hint.hidden = true;
         setChoices(four.map(function (c) { return phrases(c.it.text, ruby(c.it.answer)); }), null, true);
+        fit([function () {}]);
       }
 
       function answer(i) {
@@ -419,8 +465,8 @@
           st.streak++;
           okEl.textContent = st.correct;
           api.sound.ok();
-          setLabel('yes', '<b>' + (st.cur.again && !st.reverse ? 'おぼえていたね！' : U.pick(PRAISE)) + '</b>' +
-            (st.streak >= 3 ? '<span>' + st.streak + '問つづけて せいかい</span>' : ''));
+          if (st.cur.again && !st.reverse) setLabel('yes', '<b>おぼえていたね！</b>');
+          else setLabel('yes', '<b>' + U.pick(PRAISE) + '</b>' + (st.streak >= 3 ? '<span>' + st.streak + '問つづけて<i> せいかい</i></span>' : ''));
         } else {
           st.streak = 0;
           btns[i].classList.add('wrong');
@@ -438,11 +484,14 @@
       /** えらぶボタンをしまって、意味と「つぎへ」を出す。 */
       function explain() {
         const it = st.cur.it;
-        if (st.reverse) setText(it, '<span class="kotowaza-fill">' + ruby(it.answer) + '</span>');
         setNote(it, true);
         box.hidden = true;
         nextBtn.textContent = st.n === TOTAL ? 'けっかを見る ▶' : 'つぎへ ▶';
         nextBtn.hidden = false;
+        if (st.reverse) {
+          setText(it, '<span class="kotowaza-fill">' + ruby(it.answer) + '</span>');
+          fit([function () {}]);
+        }
         nextAt = Date.now();
       }
 

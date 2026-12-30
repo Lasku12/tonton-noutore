@@ -153,8 +153,8 @@ window.GAMES = [
     cat: 'memory',
     emoji: '📞',
     title: '数字おぼえ',
-    desc: '出てきた数字をおぼえて、同じようにおす。',
-    tag: '数字をおぼえる',
+    desc: '電話番号をおぼえて、電話をかける。だれが出るかな？',
+    tag: '番号をおぼえる',
     href: 'games/suuji.html',
     wip: true, // 作りかけ（作業者が磨いている最中）
   },
@@ -163,8 +163,8 @@ window.GAMES = [
     cat: 'memory',
     emoji: '🛒',
     title: '買いものメモ',
-    desc: 'メモをおぼえて、たなから買うものをえらぶ。',
-    tag: 'ことばをおぼえる',
+    desc: 'たのまれた買いものをおぼえて、お店でえらぶ。とちゅうで電話も。',
+    tag: '買うものをおぼえる',
     href: 'games/kaimono.html',
     wip: true, // 作りかけ（作業者が磨いている最中）
   },
@@ -183,7 +183,7 @@ window.GAMES = [
     cat: 'switch',
     emoji: '✌️',
     title: 'あとだしじゃんけん',
-    desc: '「かってね」「まけてね」。言われたとおりの手を出す。',
+    desc: 'おさるさんの手を見てから、「かってね」「まけてね」のとおりに出す。',
     tag: 'つられない',
     href: 'games/janken.html',
     wip: true, // 作りかけ（作業者が磨いている最中）
