@@ -21,6 +21,9 @@
   .nextup b { font-size: 40px; font-weight: 800; line-height: 1.2; min-width: 1.2em; }
   .nextup b.pop { animation: record-pop 0.25s ease-out; }
   .nextup .rule { font-size: 24px; font-weight: 800; white-space: nowrap; }
+  /* ちがう所をおしたとき：ふきだしはマスをかくすので、上の黄色い枠を ぷるっとさせて知らせる */
+  .nextup.nudge { animation: nudge 0.42s ease-in-out; }
+  @keyframes nudge { 0%, 100% { transform: none; } 25% { transform: translateX(-7px) scale(1.04); } 75% { transform: translateX(7px) scale(1.04); } }
 
   .tile.kana { color: var(--b-dark); background: #f1fafb; }
   .tile.done { opacity: 0.18; }
@@ -73,11 +76,12 @@
     },
   };
 
-  // pace … 1つあたりこの秒数くらいでおせたら ★★★
+  // stages … [きまり, 横, 縦, 「つぎは」を出しておく数（省くと、ずっと出す）]
+  // pace … 1つあたりこの秒数くらいでおせたら ★★★ ／ help … この秒数まよったら、つぎの場所がそっと光る
   const LV = {
-    easy: { stages: [['up', 3, 3], ['kana', 3, 3], ['down', 3, 3]], pace: 2.2, help: 10 },
-    normal: { stages: [['up', 4, 4], ['kana', 4, 4], ['down', 4, 4]], pace: 2.8, help: 12 },
-    hard: { stages: [['up', 5, 5], ['wild', 4, 4], ['mix', 4, 5]], pace: 3.4, help: 15 },
+    easy: { stages: [['up', 3, 3], ['kana', 3, 3], ['down', 3, 3]], pace: 2.2, help: 6 },
+    normal: { stages: [['up', 4, 4], ['kana', 4, 4, 3], ['down', 4, 4, 3]], pace: 2.8, help: 9 },
+    hard: { stages: [['up', 5, 5], ['wild', 4, 4], ['mix', 4, 5]], pace: 3.4, help: 14 },
   };
 
   function stopwatch() {
@@ -112,7 +116,7 @@
       st.total = lv.stages.reduce(function (x, s) { return x + s[1] * s[2]; }, 0);
       st.miss = 0;
       st.laps = [];
-      let helpTimer = 0;
+      let helpTimer = 0, peekTimer = 0;
 
       const alive = function () { return document.body.contains(stage); };
       document.addEventListener('visibilitychange', function vis() {
@@ -136,30 +140,36 @@
         const def = STAGE[s[0]](cols * rows);
         const list = def.list;
         const before = clock.sec();
-        const openAt = Date.now() + 450; // 「はじめる」「つづける」の2度おしが、マスをおしたことにならないように
+        let openAt = Date.now() + 450; // 「はじめる」「つづける」の2度おしが、マスをおしたことにならないように
         let k = 0;
         let slip = 0; // つづけてちがう所をおした数
+        const showFor = def.quiet ? 0 : s[3] || Infinity; // 「つぎは」を出しておくのは、はじめのこの数だけ（あとは自分で考える）
 
         steps();
         body.innerHTML =
-          '<div class="nextup">' + (def.quiet ? '<span class="rule">' + def.quiet + '</span>' : 'つぎは <b id="nx"></b>') + '</div>' +
+          '<div class="nextup" id="nx"></div>' +
           '<div class="tile-grid" style="grid-template-columns:repeat(' + cols + ',1fr);grid-template-rows:repeat(' + rows + ',1fr);--fs:' +
           (cols >= 5 ? '30px' : cols === 4 ? '38px' : '50px') + '"></div>';
         const nx = body.querySelector('#nx');
         const grid = body.querySelector('.tile-grid');
         const tiles = {};
 
-        function arm() { // しばらく見つからないときは、つぎの場所をそっと光らせる
-          clearTimeout(helpTimer);
-          helpTimer = setTimeout(function () { if (alive() && tiles[list[k]]) tiles[list[k]].classList.add('hintglow'); }, lv.help * 1000);
+        function glow() {
+          if (alive() && tiles[list[k]]) tiles[list[k]].classList.add('hintglow');
         }
 
-        function showNext() {
-          if (!nx) return;
-          nx.textContent = list[k];
-          nx.classList.remove('pop');
-          void nx.offsetWidth;
-          nx.classList.add('pop');
+        function arm() { // しばらく見つからないときは、つぎの場所をそっと光らせる
+          clearTimeout(helpTimer);
+          helpTimer = setTimeout(glow, lv.help * 1000);
+        }
+
+        /** 上の黄色い枠。はじめの何個かが終わったら きまりだけにして、4秒まよったらまた「つぎは」を出す */
+        function showNext(tell) {
+          clearTimeout(peekTimer);
+          if (def.quiet) { nx.innerHTML = '<span class="rule">' + def.quiet + '</span>'; return; }
+          if (tell || k < showFor) { nx.innerHTML = 'つぎは <b class="pop">' + list[k] + '</b>'; return; }
+          nx.innerHTML = '<span class="rule">' + def.rule + '</span>';
+          peekTimer = setTimeout(function () { if (alive() && k < list.length) showNext(true); }, 4000);
         }
 
         function press(v, b) {
@@ -167,11 +177,16 @@
           if (v !== list[k]) {
             st.miss++;
             slip++;
+            openAt = Date.now() + 400; // ぷるっとしている間は受けつけない（全部を手当たりしだいにおしても、早くはならない）
             b.classList.remove('shake');
             void b.offsetWidth;
             b.classList.add('shake');
+            showNext(true);
+            nx.classList.remove('nudge');
+            void nx.offsetWidth;
+            nx.classList.add('nudge');
             api.sound.tick();
-            if (slip >= 2) api.say('つぎは ' + (def.quiet && slip < 3 ? 'どれかな？' : list[k]), 'info');
+            if (slip >= 3) glow(); // 3回つづけてちがったら、場所も教える
             return;
           }
           clock.on(); // さいしょの1つを おせた時から、はかりはじめる
@@ -189,7 +204,8 @@
           }
           clock.off();
           clearTimeout(helpTimer);
-          st.laps.push(clock.sec() - before);
+          clearTimeout(peekTimer);
+          st.laps.push({ sec: clock.sec() - before, each: (clock.sec() - before) / list.length });
           api.sound.ok();
           list.forEach(function (x, i) { tiles[x].style.setProperty('--i', i); tiles[x].classList.add('win'); });
           setTimeout(function () {
@@ -233,16 +249,19 @@
     result: function (api) {
       const st = api.state;
       const t = st.clock.sec();
+      // いちばん調子がよかった だん（マスの数がちがうので、1つあたりの早さでくらべる）
+      let top = 0;
+      st.laps.forEach(function (x, i) { if (x.each < st.laps[top].each) top = i; });
       return {
         // さいごまでできたら、★2つより下にはしない
-        rate: st.done ? Math.max(0.56, Math.min(1, st.total * st.lv.pace * 0.85 / Math.max(t + st.miss * 2, 0.1))) : 0,
-        // 早いほど良い。まちがい1回につき2秒ぶん不利にして比べる。（100万を引いてあるのは、1だんだけだったころの記録と入れかわるようにするため）
-        record: st.done ? { score: Math.round(t * 10) + st.miss * 20 - 1e6, text: t.toFixed(1) + '秒' + (st.miss ? '（まちがい ' + st.miss + ' 回）' : ''), low: true } : null,
+        rate: st.done ? Math.max(0.56, Math.min(1, st.total * st.lv.pace * 0.85 / Math.max(t, 0.1))) : 0,
+        // 早いほど良い。まちがいの回数は残さない（まちがえた時に少し待つので、その分は時間に入っている）。
+        // 200万を引いてあるのは、前の版の記録と入れかわるようにするため
+        record: st.done ? { score: Math.round(t * 10) - 2e6, text: t.toFixed(1) + '秒' + (st.miss ? '' : '・まちがいなし'), low: true } : null,
         rows: [
           ['かかった時間', t.toFixed(1) + ' 秒'],
-          ['だんごと', '<span style="font-size:19px">' + st.laps.map(function (x) { return x.toFixed(1); }).join('・') + ' 秒</span>'],
-          ['まちがえた回数', st.miss + ' 回'],
-        ],
+          ['いちばん早い', (top + 1) + 'だんめ <span style="font-size:19px">' + (st.laps[top] || { sec: 0 }).sec.toFixed(1) + ' 秒</span>'],
+        ].concat(st.miss ? [] : [['まちがい', 'なし！ 👏']]),
       };
     },
   });

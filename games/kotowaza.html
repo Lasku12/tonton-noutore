@@ -43,6 +43,7 @@
 .kotowaza-text,
 .kotowaza-choices button,
 .kotowaza-review strong,
+.kotowaza-today strong,
 .kotowaza-page strong {
   font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
   font-weight: 700;
@@ -60,12 +61,16 @@
 .kotowaza-text.long { font-size: min(31px, 8vw); }
 .kotowaza-text.yoji { font-size: min(60px, 15.4vw); line-height: 1.75; }
 .kotowaza-text.imi { font-size: min(27px, 6.8vw); line-height: 1.6; }
+.kotowaza-text.rebus { font-size: min(64px, 16vw); line-height: 1.4; letter-spacing: 0.08em; }
 .kotowaza-cl,
 .kotowaza-ph { display: inline-block; }
 .kotowaza-text .kotowaza-ph { margin: 0 0.05em; }
+.kotowaza-review .kotowaza-cl,
+.kotowaza-page .kotowaza-cl { display: inline; } /* 絵のすぐ右から書きはじめる */
 .kotowaza-card rt,
 .kotowaza-choices rt,
 .kotowaza-review rt,
+.kotowaza-today rt,
 .kotowaza-page rt { font-size: 0.48em; font-weight: 700; }
 .kotowaza-text.yoji rt { font-size: 0.34em; }
 
@@ -137,8 +142,10 @@
   border-radius: 8px;
 }
 
+.kotowaza-choices { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } /* 長いことばが入っても、左右の幅をそろえる */
 .kotowaza-choices button { padding: 2px 4px; line-height: 1.35; white-space: nowrap; }
 .kotowaza-choices.col { grid-template-columns: 1fr; gap: 8px; }
+.kotowaza-ox { display: block; font-style: normal; font-size: 1.35em; line-height: 1.1; }
 .kotowaza-choices.col button { height: auto; min-height: 66px; padding: 4px 8px; font-size: min(23px, 6vw); white-space: normal; }
 
 .kotowaza-next { flex: none; margin: 14px 0 6px; min-height: 68px; }
@@ -158,6 +165,18 @@
 .kotowaza-rank.up { border-color: var(--gold); background: #fff3bf; }
 .kotowaza-meter { height: 14px; margin: 8px 0 4px; background: var(--bg); border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
 .kotowaza-meter i { display: block; height: 100%; background: var(--b); }
+
+.kotowaza-today {
+  padding: 12px 16px;
+  text-align: center;
+  background: var(--b-soft);
+  border: 2px solid #9fd3dc;
+  border-radius: var(--r);
+}
+.kotowaza-today h2 { font-size: 20px; margin: 0 0 4px; }
+.kotowaza-today p { margin: 0; line-height: 1.5; }
+.kotowaza-today strong { display: block; font-size: 25px; line-height: 1.9; text-wrap: balance; }
+.kotowaza-today small { font-size: 19px; color: var(--muted); }
 
 .kotowaza-review { background: #fff; border: 2px solid var(--line); border-radius: var(--r); padding: 12px 16px; }
 .kotowaza-review h2 { font-size: 20px; margin: 0; }
@@ -189,7 +208,16 @@
 .kotowaza-page .seg button { line-height: 1.3; }
 .kotowaza-page .seg small { display: block; font-size: 18px; font-weight: 700; }
 .kotowaza-page ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-.kotowaza-page li { background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 8px 16px 12px; }
+.kotowaza-page li {
+  display: flex;
+  align-items: flex-start;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  padding: 8px 4px 12px 16px;
+}
+.kotowaza-page li div { flex: 1; min-width: 0; }
+.kotowaza-fav { flex: none; width: 56px; height: 56px; padding: 0; font-size: 32px; line-height: 1; color: #c2255c; background: none; border: none; }
 .kotowaza-page strong { display: block; font-size: 24px; line-height: 1.85; }
 .kotowaza-page li p { margin: 0; font-size: 19px; line-height: 1.5; }
 .kotowaza-page li p + p { margin-top: 4px; color: var(--muted); }
@@ -237,8 +265,13 @@
 <script src="kotowaza-data.js"></script>
 <script>
 /*
- * ことわざ穴うめ：□ に入ることばを4つからえらぶ。答えたら、意味を読んでから自分で「つぎへ」。
- * さいごの1問は逆むき。その回に出たことわざの中から、意味に合うものをえらぶ。
+ * ことわざ穴うめ：答えたら、意味を読んでから自分で「つぎへ」。1回10問。
+ *   fill … □ に入ることばを4つからえらぶ（6問）
+ *   maru … 出ていることわざが 合っているか、ちがうか（1問）
+ *   pic  … 絵文字をならべたものを見て、ことわざを当てる（1問）
+ *   toki … 「こんなとき、なんて言う？」（1問）
+ *   さいごの1問 … その回に出たことわざの中から、意味に合うものをえらぶ
+ * ずっと同じ形だと流れ作業になるので、2問に1問くらいで形が変わるようにならべている。
  * 問題は kotowaza-data.js。
  */
 (function () {
@@ -277,6 +310,7 @@
   function sentence(s) {
     const KANJI = /[\u4e00-\u9fff々ァ-ヶー0-9]/;
     const HEAD = /^(こと|もの|ほう|ところ|とき|ため|よう)/;
+    const FRONT = /^[\u4e00-\u9fff][いきしちみりぎじび]$/; // 「立ち｜上がる」のような複合語の前半では切らない
     const out = [];
     let cur = '';
     for (let i = 0; i < s.length; i++) {
@@ -284,7 +318,7 @@
       const p = s[i - 1] || '';
       const cut = c === ' ' || /[「（]/.test(c) ||
         (/[、。]/.test(p) && !/[」）]/.test(c)) ||
-        (KANJI.test(c) && !KANJI.test(p) && !/[「（]/.test(p) && cur !== 'お' && cur !== 'ご') ||
+        (KANJI.test(c) && !KANJI.test(p) && !/[「（]/.test(p) && cur !== 'お' && cur !== 'ご' && !FRONT.test(cur)) ||
         (cur.length >= 3 && /[ぁ-ん]/.test(p) && HEAD.test(s.slice(i, i + 3)));
       if (cut && cur) { out.push(cur); cur = ''; }
       if (c !== ' ') cur += c;
@@ -293,12 +327,24 @@
     return out.map(function (x) { return '<span class="kotowaza-ph">' + x + '</span>'; }).join('');
   }
 
+  // いっしょに出すと まぎらわしいもの（名前 → ならべてはいけない相手）
+  const NEAR = {};
+  KOTOWAZA_NEAR.forEach(function (line) {
+    const names = line.split(' ');
+    names.forEach(function (a) {
+      NEAR[a] = NEAR[a] || {};
+      names.forEach(function (b) { NEAR[a][b] = true; });
+    });
+  });
+
   const ALL = {};
   Object.keys(KOTOWAZA).forEach(function (key) {
     ALL[key] = KOTOWAZA[key].map(function (a) {
       const text = a[0].replace(PIC, '');
+      const name = plain(text.replace('□', a[1]));
       return {
-        name: plain(text.replace('□', a[1])), // 記録に使う名前（問題の順番が変わっても変わらない）
+        name: name, // 記録に使う名前（問題の順番が変わっても変わらない）
+        rebus: KOTOWAZA_E[name] || '', toki: KOTOWAZA_TOKI[name] || '',
         pic: (a[0].match(PIC) || [''])[0],
         text: text, answer: a[1], wrong: a[2], imi: a[3], group: a[4] || '', tip: a[5] || '',
         yoji: key === 'yoji',
@@ -325,7 +371,8 @@
   }
 
   /**
-   * 1回ぶんの9問をえらぶ。まだ出ていないもの → 前に出てから長くたったもの の順。前にまちがえたものも2つまで まぜる。
+   * 1回ぶんの9問をえらぶ（10問めは、この9問の中から作る）。
+   * まだ出ていないもの → 前に出てから長くたったもの の順。前にまちがえたものも2つまで まぜる。
    * よみが同じ誤答のある問題は、続くと いじわるに感じるので1問まで。
    */
   function pickRound(level, log) {
@@ -335,34 +382,59 @@
     let again = 0;
     let same = 0;
 
-    function take(list, n) {
+    function take(list, n, kind) {
       const order = list.map(function (it) {
         const e = log.d[it.name];
-        const miss = !!e && e[2] === 1 && log.r - e[0] >= 2; // すぐには出さず、1回あける
+        // まちがえたものは、すぐには出さず1回あけて穴うめで出す（絵やくらしの問題は、同じものが続かないよう順番どおりに）
+        const miss = kind === 'fill' && !!e && e[2] === 1 && log.r - e[0] >= 2;
         const s = miss ? 0 : !e ? 1 : 10 + e[0] + Math.random() * 1.5;
         return { it: it, miss: miss, s: s + Math.random() * 0.9 };
       }).sort(function (a, b) { return a.s - b.s; });
-      let got = 0;
+      const got = [];
       order.forEach(function (o) {
         const it = o.it;
-        if (got >= n || usedAns[it.answer] || (it.group && usedGroup[it.group])) return;
+        if (got.length >= n || usedAns[it.answer] || (it.group && usedGroup[it.group])) return;
         if ((o.miss && again >= 2) || (it.same && same >= 1)) return;
         if (o.miss) again++;
         if (it.same) same++;
         usedAns[it.answer] = true;
         if (it.group) usedGroup[it.group] = true;
-        out.push({ it: it, again: o.miss });
-        got++;
+        got.push({ it: it, again: o.miss, kind: kind });
       });
+      out.push.apply(out, got);
     }
 
-    if (level === 'hard') {
-      take(ALL.yoji, 5);
-      take(ALL.hard, TOTAL - 1 - out.length);
-    } else {
-      take(ALL[level] || ALL.easy, TOTAL - 1);
-    }
-    return U.shuffle(out);
+    const base = level === 'hard' ? ALL.hard.concat(ALL.yoji) : ALL[level] || ALL.easy;
+    take(base.filter(function (it) { return it.rebus; }), 1, 'pic');
+    take(base.filter(function (it) { return it.toki; }), 1, 'toki');
+    if (level === 'hard') take(ALL.yoji, 4, 'fill');
+    take(level === 'hard' ? ALL.hard : base, TOTAL - 1 - out.length, 'fill');
+
+    // 形のちがう3問を、3・5・7問めに入れる（どれが先かは毎回変わる）
+    const special = U.shuffle(out.filter(function (c) { return c.kind !== 'fill'; }));
+    const fill = U.shuffle(out.filter(function (c) { return c.kind === 'fill'; }));
+    // 「危機一発」のように よみが同じ誤答がある問題は、「合っている？ ちがう？」にぴったり
+    const m = Math.max(0, fill.findIndex(function (c) { return c.it.same; }));
+    const maru = fill.splice(m, 1)[0];
+    maru.kind = 'maru';
+    special.splice(U.rnd(0, special.length), 0, maru);
+    special.forEach(function (c, k) { fill.splice(2 + k * 2, 0, c); });
+    return fill;
+  }
+
+  function sameLevel(it) {
+    return BOOK.filter(function (b) { return b.list.indexOf(it) >= 0; })[0].list;
+  }
+
+  /** えらぶ問題の ちがう答えを3つ。from の中から、正解と まぎらわしくないものを取る。like は にた字のものを まぜる数。 */
+  function others(target, from, like) {
+    const near = NEAR[target.name] || {};
+    const kanji = target.name.replace(/[^\u4e00-\u9fff]/g, '').split('');
+    const list = U.shuffle(from.filter(function (it) {
+      return it !== target && !near[it.name] && !(it.group && it.group === target.group) && it.name.length <= 17;
+    })).sort(function (a, b) { return (a.name.length > 13) - (b.name.length > 13); }); // ボタンが2行にならない、短いものを先に
+    const alike = list.filter(function (it) { return kanji.some(function (k) { return it.name.indexOf(k) >= 0; }); }).slice(0, like);
+    return alike.concat(list.filter(function (it) { return alike.indexOf(it) < 0; })).slice(0, 3);
   }
 
   /* ---------- ことわざ帳：出会ったことわざを読み返す ---------- */
@@ -406,8 +478,12 @@
       '<small>' + r.rest + '</small>';
   }
 
+  // すきなことわざ： tonton.kotowaza.fav = { ことわざ: 1 }
+  const FAV_KEY = 'kotowaza.fav';
+
   function openBook() {
     const log = loadLog();
+    const fav = Game.store.get(FAV_KEY, {});
     let key = Game.store.get('level.kotowaza', 'easy');
     const page = document.createElement('div');
     page.className = 'kotowaza-page';
@@ -433,15 +509,31 @@
         btn.addEventListener('click', function () { key = b.key; draw(); });
         seg.appendChild(btn);
         if (b.key !== key) return;
-        // 新しく出会ったものから順に
-        met.sort(function (x, y) { return log.d[y.name][0] - log.d[x.name][0]; });
-        ul.innerHTML = met.map(function (it) { return '<li>' + entryHtml(it, true) + '</li>'; }).join('');
+        // ♥ を付けたものが先。あとは、新しく出会ったものから順に
+        met.sort(function (x, y) {
+          return (fav[y.name] ? 1 : 0) - (fav[x.name] ? 1 : 0) || log.d[y.name][0] - log.d[x.name][0];
+        });
+        ul.innerHTML = met.map(function (it) {
+          return '<li><div>' + entryHtml(it, true) + '</div>' +
+            '<button type="button" class="kotowaza-fav" data-name="' + it.name + '" aria-label="すき" aria-pressed="' + !!fav[it.name] + '">' +
+            (fav[it.name] ? '♥' : '♡') + '</button></li>';
+        }).join('');
         page.querySelector('.kotowaza-rest').textContent = !met.length
           ? 'まだ ありません。「' + b.label + '」であそぶと、ここに たまっていきます。'
-          : met.length < b.list.length ? 'まだ出会っていない ことわざが、あと ' + (b.list.length - met.length) + ' こ あります。' : 'ぜんぶ 出会いました！';
+          : met.length < b.list.length ? 'あと ' + (b.list.length - met.length) + ' こで、ぜんぶに 出会えます。' : 'ぜんぶ 出会いました！';
       });
     }
     draw();
+    ul.addEventListener('click', function (e) {
+      const b = e.target.closest('.kotowaza-fav');
+      if (!b) return;
+      const name = b.dataset.name;
+      if (fav[name]) delete fav[name]; else fav[name] = 1;
+      Game.store.set(FAV_KEY, fav);
+      b.textContent = fav[name] ? '♥' : '♡';
+      b.setAttribute('aria-pressed', !!fav[name]);
+      if (fav[name]) window.Sound.pop();
+    });
     document.body.appendChild(page);
 
     // スマホの「もどる」でも閉じられるように、履歴を1つ足しておく
@@ -482,9 +574,9 @@
     title: 'ことわざ穴うめ',
     lead: sentence('ことわざの □に入ることばを、4つの中から えらびます。'),
     rules: [
-      '「さるも□からおちる」なら、答えは「木」。',
-      '答えると、意味が出ます。知らなくても 大丈夫。',
-      '10問。時間は かぎりません。',
+      '「さるも□から おちる」なら、答えは「木」。',
+      '絵を見て当てる問題なども まざります。',
+      '10問。知らなくても、意味が出るので 大丈夫。',
     ].map(sentence),
 
     build: function (stage, api) {
@@ -562,8 +654,8 @@
         });
       }
 
-      /** えらぶボタンを4つ作る。長いことばは、わくに入る大きさにする。 */
-      function setChoices(htmls, lens, col) {
+      /** えらぶボタンを作る。長いことばは、わくに入る大きさにする。two は、記号とことばの2段（○×）のとき。 */
+      function setChoices(htmls, lens, col, two) {
         box.hidden = false;
         box.className = 'choices4 kotowaza-choices' + (col ? ' col' : '');
         box.innerHTML = '';
@@ -577,7 +669,7 @@
         });
         if (!col) {
           const max = Math.max.apply(null, lens);
-          const size = Math.min(34, Math.floor((btns[0].clientWidth - 14) / max));
+          const size = Math.min(34, Math.floor((btns[0].clientWidth - 14) / max), two ? Math.floor(btns[0].clientHeight / 3) : 34);
           btns.forEach(function (b) { b.style.fontSize = size + 'px'; });
         }
       }
@@ -596,51 +688,93 @@
         nextBtn.hidden = true;
         note.hidden = true;
         card.scrollTop = 0;
-        if (st.n < TOTAL) fillQuestion(); else meaningQuestion();
+        if (st.n < TOTAL) ask(st.list[st.n - 1]); else askMeaning();
         api.sound.pop();
         shownAt = Date.now();
       }
 
-      /** ふつうの問題：□ に入ることばをえらぶ */
-      function fillQuestion() {
-        const cur = st.list[st.n - 1];
-        const it = cur.it;
+      function ask(cur) {
         st.cur = cur;
-        st.reverse = false;
-        setLabel('', '<i class="kotowaza-pic">' + it.pic + '</i><span>' + (cur.again ? '🔁 まえに出た ことわざだよ' : '□ に入ることばは？') + '</span>');
-        const blank = '<span class="kotowaza-blank">？</span>';
+        st.kind = cur.kind;
+        if (cur.kind === 'pic' || cur.kind === 'toki') askProverb(cur);
+        else askWord(cur);
+      }
+
+      /** □ に入ることばをえらぶ（fill）／ 出ていることわざが合っているか（maru） */
+      function askWord(cur) {
+        const it = cur.it;
+        const maru = cur.kind === 'maru';
         const filled = '<span class="kotowaza-fill">' + ruby(it.answer) + '</span>';
-        setText(it, blank);
-        const words = U.shuffle([it.answer].concat(it.wrong));
-        st.answer = words.indexOf(it.answer);
-        setChoices(words.map(ruby), words.map(width), false);
+        let front = '<span class="kotowaza-blank">？</span>';
+        if (maru) {
+          // よみが同じ誤答があれば、それを出す（危機一発 など）
+          const tricky = it.wrong.filter(function (w) { return yomi(w) === yomi(it.answer); })[0];
+          cur.shown = Math.random() < 0.4 ? it.answer : tricky || U.pick(it.wrong);
+          front = ruby(cur.shown);
+        }
+        setLabel('', '<i class="kotowaza-pic">' + it.pic + '</i><span>' +
+          (maru ? 'このことわざ、合っている？' : cur.again ? '🔁 まえに出た ことわざだよ' : '□ に入ることばは？') + '</span>');
+        setText(it, front);
+        const words = maru
+          ? ['<i class="kotowaza-ox">⭕</i>合っている', '<i class="kotowaza-ox">❌</i>ちがう']
+          : U.shuffle([it.answer].concat(it.wrong));
+        st.answer = maru ? (cur.shown === it.answer ? 0 : 1) : words.indexOf(it.answer);
+        setChoices(words.map(ruby), maru ? [5] : words.map(width), false, maru);
         hint.hidden = true;
         fit([
           function () { setNote(it, false); },                                            // ヒントを見たとき
           function () { text.innerHTML = phrases(it.text, filled); },                     // 答えが入ったとき
           function () { setNote(it, true); box.hidden = true; nextBtn.hidden = false; },  // 意味が出たとき
         ]);
-        text.innerHTML = phrases(it.text, blank);
+        text.innerHTML = phrases(it.text, front);
         note.hidden = true;
         box.hidden = false;
         nextBtn.hidden = true;
         hint.hidden = false;
       }
 
+      /** ことわざを4つからえらぶ（pic：絵を見て ／ toki：くらしの ひとこまから） */
+      function askProverb(cur) {
+        const it = cur.it;
+        const coming = st.list.slice(st.n).map(function (c) { return c.it; }); // このあと出るものは見せない
+        const from = sameLevel(it).filter(function (x) { return coming.indexOf(x) < 0; });
+        if (cur.kind === 'pic') {
+          setLabel('', '<span>この絵は、どの ことわざ？</span>');
+          showProverbs(it, 'rebus', it.rebus, others(it, from, 2));
+        } else {
+          setLabel('', '<i class="kotowaza-pic">💬</i><span>こんなとき、なんて言う？</span>');
+          showProverbs(it, 'imi', sentence(it.toki), others(it, from.filter(function (x) { return x.yoji === it.yoji; }), 0));
+        }
+      }
+
       /** さいごの問題：この回に出たことわざの中から、意味に合うものをえらぶ */
-      function meaningQuestion() {
-        const order = U.shuffle(st.list.slice(0, 7)); // 直前に見たばかりのものは、正解にしない
-        const target = order[0];
-        const others = U.shuffle(st.list.filter(function (c) { return c !== target; })).slice(0, 3);
-        const four = U.shuffle([target].concat(others));
-        st.cur = target;
-        st.reverse = true;
-        st.answer = four.indexOf(target);
+      function askMeaning() {
+        const items = st.list.map(function (c) { return c.it; });
+        const pool = items.slice(0, -2).filter(function (it) { return it.name.length <= 17; }); // 直前に見たばかりのものは、正解にしない
+        let target;
+        let wrong = [];
+        U.shuffle(pool).some(function (it) { // まぎらわしくない相手が3つそろうものを さがす
+          target = it;
+          wrong = others(it, items, 0);
+          return wrong.length === 3;
+        });
+        if (wrong.length < 3) wrong = others(target, sameLevel(target), 0);
+        st.cur = { it: target };
+        st.kind = 'meaning';
         setLabel('', '<i>さっき出た中から えらんでね</i><span>この意味のことわざは どれ？</span>');
-        text.className = 'kotowaza-text imi';
-        text.innerHTML = sentence('「' + target.it.imi + '」');
+        showProverbs(target, 'imi', sentence('「' + target.imi + '」'), wrong);
+      }
+
+      function showProverbs(target, cls, html, wrong) {
+        const four = U.shuffle([target].concat(wrong));
+        st.answer = four.indexOf(target);
+        text.className = 'kotowaza-text ' + cls;
+        text.innerHTML = html;
         hint.hidden = true;
-        setChoices(four.map(function (c) { return '<i>' + c.it.pic + '</i>' + phrases(c.it.text, ruby(c.it.answer)); }), null, true);
+        // 絵で当てる問題では、答えの絵が手がかりになりすぎるので付けない
+        setChoices(four.map(function (it) {
+          return (cls === 'rebus' ? '' : '<i>' + it.pic + '</i>') + phrases(it.text, ruby(it.answer));
+        }), null, true);
         fit([function () {}]);
       }
 
@@ -650,6 +784,7 @@
         st.ms += Math.min(60000, Date.now() - shownAt); // 電話などで中断しても、1問1分までしか数えない
         const it = st.cur.it;
         const right = i === st.answer;
+        const sub = st.kind === 'maru' ? (st.cur.shown !== it.answer ? '正しくは こちら' : right ? '合っています' : 'これで 合っています') : '';
         btns.forEach(function (b) { b.disabled = true; });
         btns[st.answer].classList.add('right');
         hint.hidden = true;
@@ -659,20 +794,19 @@
           st.streak++;
           okEl.textContent = st.correct;
           api.sound.ok();
-          if (st.cur.again && !st.reverse) setLabel('yes', '<b>おぼえていたね！</b>');
-          else setLabel('yes', '<b>' + U.pick(PRAISE) + '</b>' + (st.streak >= 3 ? '<span>' + st.streak + '問つづけて<i> せいかい</i></span>' : ''));
+          if (st.cur.again) setLabel('yes', '<b>おぼえていたね！</b>');
+          else setLabel('yes', '<b>' + U.pick(PRAISE) + '</b>' + (sub ? '<span>' + sub + '</span>' : st.streak >= 3 ? '<span>' + st.streak + '問つづけて<i> せいかい</i></span>' : ''));
         } else {
           st.streak = 0;
           btns[i].classList.add('wrong');
           api.sound.ng();
-          setLabel('no', '<b>おしい！</b><span>こたえは こちら</span>');
+          setLabel('no', '<b>おしい！</b><span>' + (sub || 'こたえは こちら') + '</span>');
         }
-        if (!st.reverse) {
-          mark(log, it, right);
-          setText(it, '<span class="kotowaza-fill">' + ruby(it.answer) + '</span>');
-        }
+        st.right = right;
+        if (st.kind !== 'meaning') mark(log, it, right);
+        if (st.kind === 'fill' || st.kind === 'maru') setText(it, '<span class="kotowaza-fill">' + ruby(it.answer) + '</span>');
         if (!right && st.missed.indexOf(it) < 0) st.missed.push(it);
-        later(explain, right ? 700 : 1300);
+        later(explain, right ? 700 : 950);
       }
 
       /** えらぶボタンをしまって、意味と「つぎへ」を出す。 */
@@ -682,7 +816,7 @@
         box.hidden = true;
         nextBtn.textContent = st.n === TOTAL ? 'けっかを見る ▶' : 'つぎへ ▶';
         nextBtn.hidden = false;
-        if (st.reverse) {
+        if (st.kind !== 'fill' && st.kind !== 'maru') {
           setText(it, '<span class="kotowaza-fill">' + ruby(it.answer) + '</span>');
           fit([function () {}]);
         }
@@ -694,15 +828,19 @@
         hint.hidden = true;
         setNote(st.cur.it, false);
       });
-      nextBtn.addEventListener('click', function () {
+      function goNext() {
         if (!nextBtn.hidden && Date.now() - nextAt > 350) next();
-      });
+      }
+      nextBtn.addEventListener('click', goNext);
+      // 知っていることわざは さっと進みたいので、せいかいのときは 意味の札をおしても進める
+      card.addEventListener('click', function () { if (st.right && st.lock) goNext(); });
 
       next();
     },
 
     result: function (api) {
       const st = api.state;
+      const fresh = metCount(st.log) - st.met0;
       return {
         rate: st.correct / TOTAL,
         // 正解が多いほど良い。同じなら早いほう。
@@ -710,7 +848,7 @@
         rows: [
           ['せいかい', st.correct + ' / ' + TOTAL + ' 問'],
           ['考えた時間', U.time(st.time)],
-          ['ことわざ帳', metCount(st.log) + ' こ（＋' + (metCount(st.log) - st.met0) + '）'],
+          fresh ? ['新しい ことわざ', fresh + ' こ'] : ['ことわざ帳', metCount(st.log) + ' こ'],
         ],
       };
     },
@@ -727,9 +865,14 @@
   function addToResult(st) {
     const n = metCount(st.log);
     const up = rankOf(n).name !== rankOf(st.met0).name;
+    const say = st.list.filter(function (c) { return c.kind === 'toki'; })[0];
     const html =
+      (say
+        ? '<section class="kotowaza-today"><h2>💬 きょうの ひとこと</h2>' + '<p>' + sentence(say.it.toki) + '</p>' +
+          '<strong>「' + phrases(say.it.text, ruby(say.it.answer)) + '」</strong><small>だれかに 言ってみてね。</small></section>'
+        : '') +
       '<section class="kotowaza-rank' + (up ? ' up' : '') + '">' +
-      rankHtml(n, up ? '🎉 よび名が 変わりました！' : 'いまの よび名') +
+      rankHtml(n, up ? '🎉 よび名が 変わりました！' : 'ぜんぶで ' + n + ' こ。いまの よび名は') +
       '<button type="button" class="secondary kotowaza-open">📖 ことわざ帳を ひらく</button></section>' +
       (st.missed.length
         ? '<section class="kotowaza-review"><h2>📖 もういちど 見ておこう</h2>' +

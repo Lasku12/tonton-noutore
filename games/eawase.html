@@ -442,7 +442,7 @@
       const year = d.getFullYear() + (m === 12 ? 1 : 0);
       const eto = ETO[(year + 8) % 12].split(':');
       return Object.assign({}, SEASON.shougatsu, {
-        pics: SEASON.shougatsu.pics + ' ' + eto[0] + ':' + (m === 12 ? '来年' : '今年') + 'のえと・' + eto[1],
+        pics: SEASON.shougatsu.pics + ' ' + eto.join(':') + ':' + (m === 12 ? '来年' : '今年') + 'のえと、' + eto[1],
         must: eto[0],
       });
     }
@@ -464,7 +464,7 @@
   function choosePics(theme, n) {
     const all = theme.pics.split(' ').map(function (s) {
       const p = s.split(':');
-      return { pic: p[0], name: p[1] };
+      return { pic: p[0], name: p[1], label: p[2] || p[1] }; // label は、1まいだけ見せるときの長いよび名（干支）
     });
     if (theme.couples) {
       const twos = [];
@@ -537,7 +537,7 @@
         el.style.setProperty('--i', i);
         el.innerHTML = '<span class="ew-in"><span class="ew-back"><i>' + theme.mark + '</i></span><span class="ew-front">' + (theme.draw ? theme.draw(Number(p.pic)) : p.pic) + '</span></span>';
         el.setAttribute('aria-label', 'ふせたカード');
-        const c = { el: el, pic: p.pic, name: p.name, seen: 0, open: false, done: false };
+        const c = { el: el, pic: p.pic, name: p.name, label: p.label, seen: 0, open: false, done: false };
         el.addEventListener('click', function () { turn(c); });
         grid.appendChild(el);
         return c;
@@ -590,11 +590,11 @@
         if (!st.first) {
           st.first = c;
           const mate = mateOf(c);
-          if (!st.moves) note(c.name + '。もう1まい、めくってね');
+          if (!st.moves) note(c.label + '。もう1まい、めくってね');
           else if (mate.seen && st.moves - mate.seen <= 3 && st.moves - (st.told || -9) >= 4) {
             st.told = st.moves;
             note(c.name + 'の相手は、もう出ていますよ');
-          } else note(c.name);
+          } else note(c.label);
           return;
         }
 
@@ -609,11 +609,11 @@
         if (c === mate) match(a, c, remembered); else differ(a, c, near);
       }
 
-      /** となりどうし（ななめもふくむ）か。 */
+      /** 上下左右の となりどうしか。 */
       function isNext(x, y) {
         const i = cards.indexOf(x);
         const j = cards.indexOf(y);
-        return Math.abs(i % lv.cols - j % lv.cols) <= 1 && Math.abs(Math.floor(i / lv.cols) - Math.floor(j / lv.cols)) <= 1;
+        return Math.abs(i % lv.cols - j % lv.cols) + Math.abs(Math.floor(i / lv.cols) - Math.floor(j / lv.cols)) === 1;
       }
 
       function match(a, c, remembered) {
@@ -651,7 +651,7 @@
         st.shown = [a, c];
         st.quiet = Date.now() + QUIET_MS;
         st.timer = setTimeout(closeShown, lv.show);
-        note(near ? 'おしい！ ' + a.name + 'の相手は、すぐ近く' : a.name + ' と ' + c.name);
+        note(near ? 'おしい！ ' + a.name + 'は、すぐ となり！' : a.name + ' と ' + c.name);
         if (st.dry >= lv.help) offerHelp(true);
       }
 
@@ -687,9 +687,11 @@
           { list: rest.slice(half), y: 7, wave: 5, size: 70 },
         ].map(function (ln) {
           const m = ln.list.length;
+          const base = Math.min(ln.size * zoom, scene.clientWidth / Math.max(m, 3)) * (theme.couples ? 0.62 : 1);
+          const wide = 96 - (theme.couples ? 1.45 : 1) * base / scene.clientWidth * 100; // 両はしが切れない はば（%）
           return ln.list.map(function (p, k) {
-            const x = 50 + (k - (m - 1) / 2) * Math.min(27, 78 / Math.max(1, m - 1)); // 少ないときは、まん中に寄せる
-            const size = Math.min(ln.size * zoom, scene.clientWidth / Math.max(m, 3)) * (theme.couples ? 0.62 : isBig(p) ? 1.45 : 1);
+            const x = 50 + (k - (m - 1) / 2) * Math.min(27, wide / Math.max(1, m - 1)); // 少ないときは、まん中に寄せる
+            const size = base * (isBig(p) ? 1.45 : 1);
             return '<div class="ew-thing' + (theme.couples ? ' paper' : '') + '" style="--i:' + no++ + ';--x:' + x.toFixed(1) + '%;--y:' + (ln.y + (k % 2) * ln.wave) +
               '%;--size:' + size.toFixed(0) + 'px"><span>' + (theme.draw ? theme.draw(Number(p.pic)) : p.pic) + '</span></div>';
           }).join('');

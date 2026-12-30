@@ -26,7 +26,7 @@
   /* レジのトレー */
   .tray { width: 100%; background: #2f5d62; border-radius: 16px; padding: 6px 10px 10px; color: #fff; text-align: center; }
   .tray-label { font-size: 18px; font-weight: 700; line-height: 1.5; }
-  .tray-label b { font-size: 26px; font-weight: 800; }
+  .tray-label b { font-size: 26px; font-weight: 800; line-height: 1; }
   .money { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; min-height: 48px; }
 
   .coin, .bill { font-style: normal; font-weight: 800; line-height: 1; display: grid; place-items: center; flex: none; }
@@ -49,7 +49,7 @@
   .money.many { gap: 4px; }
   .money.many .coin { --d: 36px; }
   .money.many .bill { width: 72px; height: 36px; font-size: 16px; }
-  .money.drop > * { animation: coin-drop 0.32s ease-out both; animation-delay: calc(var(--i) * 45ms); }
+  .money.drop > * { animation: coin-drop 0.32s ease-out both; animation-delay: calc(var(--i) * var(--gap, 45ms)); } /* 1まいずつ落ちてくる */
   @keyframes coin-drop { 0% { opacity: 0; transform: translateY(-22px); } 70% { opacity: 1; transform: translateY(3px); } 100% { opacity: 1; transform: none; } }
 
   .ask { font-size: 25px; font-weight: 800; line-height: 1.4; text-align: center; }
@@ -69,7 +69,12 @@
   .reg.paying { justify-content: flex-start; gap: 8px; }
   .payhead { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 20px; font-weight: 700; }
   .payhead i { font-style: normal; font-size: 46px; line-height: 1; }
-  .paytext { font-size: 20px; font-weight: 700; line-height: 1.4; text-align: center; }
+  /* ことばや合計が変わっても、トレイが動かないように、行の高さを決めておく */
+  .paytext { flex: none; height: 40px; font-size: 20px; font-weight: 700; line-height: 40px; text-align: center; white-space: nowrap; }
+  .paytext.yes { color: var(--ok); font-size: 28px; font-weight: 800; animation: record-pop 0.4s ease-out; }
+  .reg.paying .tray-label { flex: none; height: 40px; line-height: 40px; }
+  .demobtn { flex: none; padding: 9px; font-size: 20px; }
+  .demobtn[hidden] { display: none; }
   .reg.paying .tray { flex: 1; min-height: 96px; display: flex; flex-direction: column; }
   .reg.paying .money { flex: 1; align-content: center; }
   .reg.paying .money:not(.many) .coin { --d: 54px; }
@@ -83,6 +88,7 @@
   .purse .coin { --d: 54px; }
   .purse button:disabled { opacity: 0.35; box-shadow: none; }
   .payrow { flex: none; display: flex; gap: 10px; margin-top: 8px; }
+  .payrow[hidden] { display: none; }
   .payrow .secondary { flex: 1; font-size: 19px; padding: 10px 4px; }
   .payrow .primary { flex: 1.7; padding: 12px 4px; margin-bottom: 6px; }
   .payrow button:disabled { opacity: 0.4; }
@@ -91,7 +97,10 @@
     .choices4.yen button { height: 74px; }
     .hh { display: none; } /* 場所がないときは、見出しをはぶいて道すじだけ出す */
     .ask.yes { font-size: 26px; line-height: 1.25; }
-    .reg.paying .ask.yes { font-size: 24px; line-height: 1.2; }
+    .paytext { height: 32px; line-height: 32px; }
+    .paytext.yes { font-size: 25px; }
+    .reg.paying .tray-label { height: 36px; line-height: 36px; }
+    .demobtn { padding: 7px; }
     .good i { font-size: 46px; }
     .goods.two .good i { font-size: 38px; }
     .price { font-size: 26px; }
@@ -127,8 +136,10 @@
     .nextbtn { padding: 5px; }
     .reg.paying { gap: 4px; }
     .reg.paying .tray { min-height: 84px; }
-    .reg.paying .money:not(.many) .coin { --d: 40px; }
-    .reg.paying .ask.yes { line-height: 1.2; }
+    .reg.paying .money:not(.many) .coin { --d: 36px; }
+    .paytext { height: 28px; line-height: 28px; }
+    .reg.paying .tray-label { height: 30px; line-height: 30px; }
+    .demobtn { padding: 4px; }
     .purse { gap: 6px; margin-top: 8px; }
     .purse button { min-height: 56px; }
     .purse .coin { --d: 42px; }
@@ -162,19 +173,22 @@
     e1000: { pay: 1000, step: 100, items: [['🍱', 'おべんとう', 400, 800], ['🍜', 'ラーメン', 600, 900], ['🌷', 'おはな', 300, 800], ['📖', 'ほん', 500, 900], ['🍓', 'いちご', 400, 700], ['🍛', 'カレー', 600, 900], ['🧴', 'せんざい', 300, 500]] },
     n1: { pay: 1000, step: 10, items: [['🍱', 'おべんとう', 430, 790], ['🍜', 'ラーメン', 620, 940], ['🌷', 'おはな', 320, 780], ['📖', 'ほん', 520, 890], ['🍓', 'いちご', 380, 690], ['🍛', 'カレー', 560, 880], ['🧴', 'せんざい', 240, 480], ['🥚', 'たまご', 210, 330], ['🐟', 'さかな', 260, 640], ['🍰', 'ケーキ', 320, 490]] },
     n2: { pay: 1000, step: 10, two: true, items: [['🍞', 'パン', 120, 260], ['🥛', 'ぎゅうにゅう', 190, 280], ['🍙', 'おにぎり', 110, 180], ['🍵', 'おちゃ', 100, 160], ['🥬', 'やさい', 130, 290], ['🍎', 'りんご', 110, 240], ['🍦', 'アイス', 130, 280], ['🍌', 'バナナ', 140, 260]] },
-    h1: { step: 1, items: [['🥩', 'おにく', 480, 1980], ['🍈', 'メロン', 980, 2980], ['👕', 'シャツ', 1280, 3980], ['👟', 'くつ', 2980, 7980], ['🎂', 'ケーキ', 2300, 4600], ['🍣', 'おすし', 880, 2980], ['☂️', 'かさ', 780, 2980], ['👜', 'かばん', 3980, 8900], ['🚕', 'タクシー', 780, 3400]] },
+    h0: { pay: 1000, step: 1, items: [['🍱', 'おべんとう', 498, 798], ['🍛', 'カレー', 580, 880], ['🌷', 'おはな', 398, 780], ['🍰', 'ケーキ', 348, 498], ['🍌', 'バナナ', 148, 268], ['🍦', 'アイス', 138, 298]] },
+    h1: { step: 1, items: [['🍈', 'メロン', 980, 2980], ['👕', 'シャツ', 1280, 3980], ['👟', 'くつ', 2980, 7980], ['🎂', 'ホールケーキ', 2300, 4600], ['☂️', 'かさ', 780, 2980], ['👜', 'かばん', 3980, 8900], ['🚕', 'タクシー', 780, 3400]] },
     h2: { step: 1, two: true, items: [['🥚', 'たまご', 198, 338], ['🥛', 'ぎゅうにゅう', 188, 288], ['🐟', 'さかな', 258, 698], ['🥬', 'やさい', 118, 298], ['🍞', 'パン', 118, 268], ['🧴', 'せんざい', 248, 498], ['🍓', 'いちご', 398, 698]] },
-    nsmart: { step: 10, items: [['🍱', 'おべんとう', 430, 780], ['🍛', 'カレー', 560, 880], ['🐟', 'さかな', 260, 640], ['🧴', 'せんざい', 240, 480], ['🍰', 'ケーキ', 320, 490]] },
-    hsmart: { step: 1, items: [['🍱', 'おべんとう', 512, 798], ['🍜', 'ラーメン', 612, 948], ['📖', 'ほん', 528, 979], ['🍓', 'いちご', 512, 698], ['🥩', 'おにく', 531, 987]] },
-    epay: { step: 10, coins: [100, 50, 10], items: [['🍞', 'パン', 110, 260], ['🍙', 'おにぎり', 110, 180], ['🍵', 'おちゃ', 90, 160], ['🍦', 'アイス', 120, 280], ['🍎', 'りんご', 80, 240]] },
-    npay: { step: 10, coins: [500, 100, 50, 10], items: [['🍱', 'おべんとう', 430, 880], ['🥚', 'たまご', 210, 330], ['🌷', 'おはな', 320, 780], ['🐟', 'さかな', 260, 640], ['☕', 'コーヒー', 280, 480]] },
-    hpay: { step: 1, coins: [500, 100, 50, 10, 5, 1], items: [['🥩', 'おにく', 478, 987], ['🥛', 'ぎゅうにゅう', 188, 298], ['🍓', 'いちご', 398, 698], ['🧴', 'せんざい', 248, 498], ['🍜', 'ラーメン', 612, 948]] },
+    nsmart: { step: 10, items: [['🍱', 'おべんとう', 430, 780], ['🍛', 'カレー', 560, 880], ['🐟', 'さかな', 260, 640], ['🧴', 'せんざい', 240, 480], ['🍰', 'ケーキ', 320, 490], ['🌻', 'ひまわり', 280, 450]] },
+    hsmart: { step: 1, items: [['🍜', 'ラーメン', 612, 948], ['📖', 'ほん', 528, 979], ['🍣', 'おすし', 698, 980], ['🥩', 'おにく', 531, 987], ['🌻', 'ひまわり', 280, 450]] },
+    // 小銭で はらう問題には、ほかの問題に出てこない品物を使う（1回の中で、おなじ品物が ちがう値段で2度出ないように）
+    epay: { step: 10, coins: [100, 50, 10], items: [['🍙', 'おにぎり', 110, 180], ['🍵', 'おちゃ', 90, 160], ['🥕', 'にんじん', 80, 190], ['🍊', 'みかん', 120, 280], ['🧀', 'チーズ', 180, 290]] },
+    npay: { step: 10, coins: [500, 100, 50, 10], items: [['🧀', 'チーズ', 230, 390], ['🍯', 'はちみつ', 480, 790], ['🍊', 'みかん', 280, 480], ['🍇', 'ぶどう', 390, 690], ['☕', 'コーヒー', 280, 420], ['🥩', 'おにく', 480, 880]] },
+    hpay: { step: 1, coins: [500, 100, 50, 10, 5, 1], items: [['🧀', 'チーズ', 238, 398], ['🍯', 'はちみつ', 498, 798], ['🍊', 'みかん', 278, 498], ['🍇', 'ぶどう', 398, 698], ['🍫', 'チョコ', 128, 298], ['☕', 'コーヒー', 288, 428]] },
   };
 
   const PLAN = {
     easy: ['e100', 'e100', 'e500', 'epay', 'e500', 'e1000', 'epay', 'e500', 'e1000', 'epay'],
     normal: ['n1', 'n1', 'n1', 'npay', 'n1', 'n2', 'npay', 'n2', 'nsmart', 'npay'],
-    hard: ['h1', 'h2', 'h1', 'hpay', 'hsmart', 'h1', 'hpay', 'h2', 'hsmart', 'hpay'],
+    // むずかしい も、はじめの2問は「1,000円から」。大きなお札は後半に1回だけ
+    hard: ['h0', 'h0', 'hsmart', 'hpay', 'h2', 'hsmart', 'hpay', 'h1', 'hsmart', 'hpay'],
   };
   const TOTAL = 10;
 
@@ -198,7 +212,7 @@
   }
 
   function moneyHtml(list, drop) {
-    return '<div class="money' + (list.length > 9 || list.filter(function (v) { return v >= 1000; }).length > 3 ? ' many' : '') + (drop ? ' drop' : '') + '">' + list.map(piece).join('') + '</div>';
+    return '<div style="--gap:' + Math.min(110, Math.round(900 / Math.max(1, list.length))) + 'ms" class="money' + (list.length > 9 || list.filter(function (v) { return v >= 1000; }).length > 3 ? ' many' : '') + (drop ? ' drop' : '') + '">' + list.map(piece).join('') + '</div>';
   }
 
   /* ---------- 問題を作る（画面とは切りはなしてある） ---------- */
@@ -365,7 +379,7 @@
       });
 
       stage.innerHTML =
-        '<div class="hud"><b id="qn">1</b> / ' + TOTAL + ' もんめ　せいかい <b id="ok">0</b></div>' +
+        '<div class="hud"><b id="qn">1</b> / ' + TOTAL + ' もんめ<span id="okw" hidden>　せいかい <b id="ok">0</b></span></div>' +
         '<div id="body" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>';
       const body = stage.querySelector('#body');
       let openAt = 0;   // これより前のタップは無視する（「はじめる」の2度おしや、前の問題へのタップが当たらないように）
@@ -398,18 +412,23 @@
         if (right) {
           st.correct++;
           stage.querySelector('#ok').textContent = st.correct;
+          stage.querySelector('#okw').hidden = false;
           api.sound.ok();
           skip = next;
           timer = setTimeout(next, wait);
         } else {
           api.sound.ng();
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'primary nextbtn';
-          b.textContent = st.n >= TOTAL ? 'けっかを見る ›' : 'つぎへ ›';
-          b.addEventListener('click', function (e) { e.stopPropagation(); if (Date.now() > openAt) next(); });
-          body.querySelector('.reg').appendChild(b);
+          nextButton();
         }
+      }
+
+      function nextButton() {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'primary nextbtn';
+        b.textContent = st.n >= TOTAL ? 'けっかを見る ›' : 'つぎへ ›';
+        b.addEventListener('click', function (e) { e.stopPropagation(); if (Date.now() > openAt) next(); });
+        body.querySelector('.reg').appendChild(b);
       }
 
       function goodsHtml(q) {
@@ -461,17 +480,20 @@
       function showPay(q) {
         const g = q.goods[0];
         const out = [];
+        const ASK = '小銭で <b>ちょうど</b> はらってね';
         let tries = 0;
+        let locked = false; // はらい終わった・おてほん中
         let showSum = api.level === 'easy'; // やさしい は、いま出した合計も見せる
         body.innerHTML =
           '<div class="reg paying">' +
           '<div class="payhead"><i>' + g.e + '</i>' + g.n + '<b class="price">' + yen(g.p) + '</b></div>' +
-          '<div class="paytext" id="pt">小銭で <b>ちょうど</b> はらってね</div>' +
-          '<div class="tray"><div class="tray-label" id="tl"></div><div class="money" id="tm"></div></div></div>' +
+          '<div class="paytext" id="pt">' + ASK + '</div>' +
+          '<div class="tray"><div class="tray-label" id="tl"></div><div class="money" id="tm"></div></div>' +
+          '<button type="button" class="secondary demobtn" id="demo" hidden>🙋 おてほんを 見る</button></div>' +
           '<div class="purse" style="grid-template-columns:repeat(' + (q.coins.length === 4 ? 4 : 3) + ',1fr)"></div>' +
           '<div class="payrow"><button type="button" class="secondary" id="undo">1つ もどす</button><button type="button" class="primary" id="pay">はらう</button></div>';
         const tl = body.querySelector('#tl'), tm = body.querySelector('#tm'), pt = body.querySelector('#pt');
-        const undo = body.querySelector('#undo'), payB = body.querySelector('#pay');
+        const undo = body.querySelector('#undo'), payB = body.querySelector('#pay'), demoB = body.querySelector('#demo');
         const purse = body.querySelector('.purse');
         const narrow = q.coins.length === 4;
         const btn = {};
@@ -480,10 +502,11 @@
           b.type = 'button';
           if (narrow) b.style.cssText = 'flex-direction:column;gap:2px;line-height:1.1';
           b.addEventListener('click', function () {
-            if (Date.now() < openAt || skip || q.purse[c] <= 0 || out.length >= 24) return;
+            if (Date.now() < openAt || locked || q.purse[c] <= 0 || out.length >= 24) return;
             q.purse[c]--;
             out.push(c);
             api.sound.tick();
+            talk(ASK);
             draw(true);
           });
           purse.appendChild(b);
@@ -491,10 +514,16 @@
         });
 
         function back(i) {
-          if (skip || !out.length) return;
+          if (locked || !out.length) return;
           q.purse[out.splice(i, 1)[0]]++;
           api.sound.tick();
+          talk(ASK); // お金を動かしたら、前の「あと◯円」は もう合わないので消す
           draw();
+        }
+
+        function talk(html, yes) {
+          pt.innerHTML = html;
+          pt.className = 'paytext' + (yes ? ' yes' : '');
         }
 
         function draw(added) {
@@ -512,24 +541,24 @@
           });
           q.coins.forEach(function (c) {
             btn[c].innerHTML = piece(c) + '<span>×' + q.purse[c] + '</span>';
-            btn[c].disabled = q.purse[c] <= 0;
+            btn[c].disabled = locked || q.purse[c] <= 0;
           });
-          undo.disabled = payB.disabled = !out.length;
+          undo.disabled = payB.disabled = locked || !out.length;
         }
 
         undo.addEventListener('click', function () { back(out.length - 1); });
         payB.addEventListener('click', function (e) {
-          if (Date.now() < openAt || skip) return;
+          if (Date.now() < openAt || locked) return;
           e.stopPropagation();
           const d = sum(out) - q.ans;
           tries++;
           if (d === 0) {
-            const first = tries === 1;
-            pt.innerHTML = 'ちょうど いただきました！';
-            pt.className = 'ask yes';
+            locked = true;
+            demoB.hidden = true;
+            draw();
+            talk('まいどあり！', true);
             tl.innerHTML = 'ぴったり <b>' + yen(q.ans) + '</b>';
-            [undo, payB].concat(q.coins.map(function (c) { return btn[c]; })).forEach(function (x) { x.disabled = true; });
-            if (first) closeQuestion(true, 1500);
+            if (tries === 1) closeQuestion(true, 1500);
             else {
               // はらい直してぴったりになったとき。せいかいの数には入れないが、音とことばは同じように返す
               clock.off();
@@ -542,9 +571,40 @@
             return;
           }
           api.sound.ng();
-          pt.innerHTML = d > 0 ? '<b>' + yen(d) + '</b> おおいです。もどしてね' : 'あと <b>' + yen(-d) + '</b> たりません';
-          if (tries >= 2 && !showSum) showSum = true; // 2回ちがったら、合計を見せて手伝う
+          if (tries >= 2) { showSum = true; demoB.hidden = false; } // 2回ちがったら、合計を見せて、おてほんも見られるようにする
           draw();
+          talk(d > 0 ? '<b>' + yen(d) + '</b> おおいです。もどしてね' : 'あと <b>' + yen(-d) + '</b> たりません');
+        });
+
+        /* おてほん：いったん全部もどして、1まいずつ出して見せる。見ている途中でも「つぎへ」で進める */
+        demoB.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (locked) return;
+          locked = true;
+          clock.off();
+          api.progress(st.n / TOTAL);
+          openAt = Date.now() + 350;
+          demoB.hidden = true;
+          body.querySelector('.payrow').hidden = true; // もう使わないボタンはしまって、トレイを広くする
+          while (out.length) q.purse[out.pop()]++;
+          const list = [];
+          let left = q.ans;
+          q.coins.forEach(function (c) { // 大きい順に、さいふにある分だけ
+            for (let k = Math.min(q.purse[c], Math.floor(left / c)); k > 0; k--) { list.push(c); left -= c; }
+          });
+          talk('こうすると ぴったり');
+          draw();
+          nextButton();
+          (function put() {
+            if (!alive() || !body.contains(tm)) return;
+            if (!list.length) { tl.innerHTML = 'これで ちょうど <b>' + yen(q.ans) + '</b>'; return; }
+            const c = list.shift();
+            q.purse[c]--;
+            out.push(c);
+            api.sound.tick();
+            draw(true);
+            setTimeout(put, 380);
+          })();
         });
         draw();
       }

@@ -21,23 +21,28 @@
 }
 .okane-ask b { font-size: 1.15em; font-weight: 800; }
 .okane-ask .why { color: var(--b-dark); }
-/* お店の「お金をのせるトレー」 */
+/* お店の「お金をのせるトレー」。上に ばらばらのお金、下に さわったお金が種類ごとに重なる */
 .okane-tray {
   flex: 1;
   min-height: 0;
   width: 100%;
   position: relative;
   display: flex;
+  flex-direction: column;
+  padding: 7px;
+  border-radius: 18px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.13) 2px, transparent 2.6px) 0 0 / 16px 16px, #1f6f78;
+  box-shadow: inset 0 0 0 4px #17545b, inset 0 10px 18px rgba(0, 0, 0, 0.25);
+}
+.okane-free {
+  flex: 1;
+  min-height: 0;
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   align-content: center;
   justify-content: center;
   gap: 6px 8px;
-  padding: 8px;
-  border-radius: 18px;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.13) 2px, transparent 2.6px) 0 0 / 16px 16px, #1f6f78;
-  box-shadow: inset 0 0 0 4px #17545b, inset 0 10px 18px rgba(0, 0, 0, 0.25);
-  overflow: hidden;
 }
 .okane-money {
   position: relative;
@@ -51,34 +56,32 @@
   transform: rotate(var(--rot, 0deg));
   filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35));
 }
-.okane-money svg { width: 100%; height: auto; display: block; overflow: visible; }
-.okane-money.seen svg { opacity: 0.4; }
-.okane-money.seen::after {
-  content: '✓';
-  position: absolute;
-  right: -0.3em;
-  top: -0.3em;
-  width: 1.45em;
-  height: 1.45em;
-  border-radius: 50%;
-  background: var(--ok);
-  box-shadow: 0 0 0 2px #fff;
-  color: #fff;
-  font-size: clamp(16px, calc(var(--u) * 0.23), 21px);
-  font-weight: 800;
-  line-height: 1.45em;
-  text-align: center;
+.okane-money svg { width: 100%; height: auto; display: block; overflow: visible; pointer-events: none; }
+.okane-money.moved { visibility: hidden; }
+/* 下の「数えたお金」のおき場 */
+.okane-piles {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  height: calc(var(--p) + var(--high, 0) * 9px + 10px); /* いちばん高く重なる分だけ あけておく */
+  margin-top: 4px;
+  padding-bottom: 5px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.22);
 }
-.okane-money.fly { transition: transform 0.55s cubic-bezier(0.5, -0.2, 0.8, 0.6), opacity 0.55s ease-in; opacity: 0.2; z-index: 3; }
-.okane-tray.open { overflow: visible; }
+.okane-pile { position: relative; flex: none; width: var(--p); height: var(--p); }
+.okane-pile.bill { width: calc(var(--p) * 1.6); }
+.okane-pile .okane-money { position: absolute; left: 0; bottom: calc(var(--i) * 9px); width: 100%; transform: none; }
+.okane-tip { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-size: min(18px, 4.9vw); font-weight: 700; line-height: 1.3; color: #e3f6f8; pointer-events: none; }
 /* ちょうどはらう */
 .okane-ask .price { color: var(--a-dark); font-size: 1.2em; }
-.okane-money.take { transform: translateY(-7px) scale(1.06); z-index: 1; filter: drop-shadow(0 0 0 #ffd43b) drop-shadow(0 0 5px #ffd43b) drop-shadow(0 7px 3px rgba(0, 0, 0, 0.4)); }
-.okane-money.take::after { content: '✓'; position: absolute; right: -0.3em; top: -0.3em; width: 1.45em; height: 1.45em; border-radius: 50%; background: var(--a); box-shadow: 0 0 0 2px #fff; color: #fff; font-size: clamp(16px, calc(var(--u) * 0.23), 21px); font-weight: 800; line-height: 1.45em; text-align: center; }
 .okane-money.glow { animation: okane-glow 0.9s ease-in-out infinite; }
 @keyframes okane-glow { 50% { filter: drop-shadow(0 0 9px #ffe066) brightness(1.15); transform: scale(1.1); } }
-.okane-money.paid { transition: transform 0.6s ease-in, opacity 0.6s; transform: translateY(160px) scale(0.5); opacity: 0; }
-.okane-tip { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 17px; font-weight: 700; line-height: 1.3; color: #e3f6f8; pointer-events: none; }
+.okane-tray.sold .okane-pile { transition: transform 0.6s ease-in, opacity 0.6s; transform: translateY(150px) scale(0.6); opacity: 0; }
+.okane-money.fly { transition: transform 0.55s cubic-bezier(0.5, -0.2, 0.8, 0.6), opacity 0.55s ease-in; opacity: 0.2; z-index: 3; }
 .okane-hud b { font-size: 24px; }
 .okane-pig { display: inline-block; }
 .okane-pig.bump { animation: okane-bump 0.4s ease-out; }
@@ -89,7 +92,9 @@
   display: grid;
   grid-template-columns: auto auto;
   align-content: space-evenly;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
+  align-self: center;
   color: #fff;
   font-size: min(23px, 6vw);
   font-weight: 800;
@@ -99,7 +104,7 @@
 .okane-sort span { display: flex; align-items: center; padding: 1px 10px; }
 .okane-sort .sum { justify-content: flex-end; border-radius: 0 12px 12px 0; }
 .okane-sort .pic { border-radius: 12px 0 0 12px; }
-.okane-sort .okane-money { width: calc(var(--row) * 1); margin-right: calc(var(--row) * -0.28); }
+.okane-sort .okane-money { transform: none; width: calc(var(--row) * 1); margin-right: calc(var(--row) * -0.28); }
 .okane-sort .okane-money.bill { width: calc(var(--row) * 1.7); margin-right: calc(var(--row) * -0.85); }
 .okane-sort .okane-money:last-child { margin-right: 0; }
 .okane-sort .mark span { background: #fff3bf; color: var(--ink); }
@@ -117,6 +122,10 @@
 .okane-goal b { position: relative; }
 .rows div:has(.okane-goal) { border-top: none; padding-top: 0; gap: 0; }
 .okane-page .say { top: 78px; }
+@media (max-height: 640px) {
+  .okane-choices button { height: 64px; } /* 低い画面では、そのぶんトレーを広くして お金を大きく */
+  .okane-ask { line-height: 1.35; min-height: 2.75em; }
+}
 </style>
 </head>
 <body class="game okane-page">
@@ -128,7 +137,7 @@
 <script>
 /*
  * お金かぞえ：家のあちこちから出てきたお金を数えて、ぜんぶでいくらかを4つの中からえらぶ。
- * お金にさわると ✓ がつくので、数えながらおせる。
+ * お金にさわると、下のおき場へ すべって 種類ごとに重なる（机の上で小銭を数えるときと同じ）。
  * 4問めと8問めは「お店で ちょうどはらう」（PAY）。お金をさわってえらぶ。
  * 正解すると、そのお金が ちょきんばこ（🐷）にたまる。貯金は つぎに遊ぶときも のこる（tonton.okane）。
  */
@@ -321,7 +330,7 @@
     lead: '家のあちこちから お金が出てきました。ぜんぶで いくら？',
     rules: [
       'お金を数えて、答えを4つからえらぶ。10問あります。',
-      'お金に さわると ✓ がつくので、数えながら おせます。',
+      'お金に さわると、下に 種類ごとに ならびます。',
       'せいかいすると 🐷 に貯金。つぎに遊ぶときも のこります。',
     ],
 
@@ -372,8 +381,67 @@
 
       /** トレーに ちょうどおさまる いちばん大きいサイズにする */
       function fit() {
+        const free = tray.querySelector('.okane-free');
+        const kinds = tray.querySelectorAll('.okane-pile').length + (st.q.list.indexOf(1000) >= 0 ? 0.6 : 0);
+        tray.style.setProperty('--p', Math.min(46, Math.floor((free.clientWidth - 8) / kinds - 6)) + 'px');
+        const most = Math.max.apply(null, KINDS.map(function (k) { return st.q.list.filter(function (v) { return v === k; }).length; }));
+        tray.style.setProperty('--high', Math.max(1, most - 1));
         let u = 100;
-        do { u -= 2; tray.style.setProperty('--u', u + 'px'); } while (u > 36 && tray.scrollHeight > tray.clientHeight);
+        do { u -= 2; tray.style.setProperty('--u', u + 'px'); } while (u > 36 && free.scrollHeight > free.clientHeight);
+      }
+
+      /** from の場所から to の場所へ すべらせる */
+      function slide(from, to) {
+        if (!to.animate) return;
+        const a = from.getBoundingClientRect();
+        const b = to.getBoundingClientRect();
+        to.animate([
+          { transform: 'translate(' + (a.left + a.width / 2 - b.left - b.width / 2) + 'px,' + (a.top + a.height / 2 - b.top - b.height / 2) + 'px) scale(' + a.width / b.width + ')' },
+          { transform: getComputedStyle(to).transform === 'none' ? 'none' : getComputedStyle(to).transform },
+        ], { duration: 260, easing: 'ease-out' });
+      }
+
+      /** お金を、下のおき場へ うつす（種類ごとに重ねる） */
+      function take(it) {
+        const pile = tray.querySelector('.okane-pile[data-k="' + it.v + '"]');
+        const m = money(it.v);
+        m.style.setProperty('--i', pile.children.length);
+        press(m, function () { if (touchOk(it)) putBack(it); });
+        pile.appendChild(m);
+        it.mini = m;
+        it.el.classList.add('moved');
+        slide(it.el, m);
+        after();
+      }
+
+      /** 下のおき場から、もとの場所へ もどす */
+      function putBack(it) {
+        const pile = it.mini.parentNode;
+        it.el.classList.remove('moved');
+        slide(it.mini, it.el);
+        it.mini.remove();
+        it.mini = null;
+        Array.prototype.forEach.call(pile.children, function (c, i) { c.style.setProperty('--i', i); });
+        after();
+      }
+
+      function touchOk(it) {
+        if (st.lock || Date.now() - (it.at || 0) < 350) return false; // 2回つづけて さわっても、もどってしまわないように
+        it.at = Date.now();
+        return true;
+      }
+
+      function after() {
+        const tip = tray.querySelector('.okane-tip');
+        if (tip) tip.hidden = st.items.some(function (it) { return it.mini; });
+        st.touched = true;
+        api.sound.tick();
+        if (st.q.pay) refreshPay();
+      }
+
+      function hintText(q) {
+        if (q.pay) return '👆 はらうお金を ここへ';
+        return st.touched && st.n > 3 ? '' : '👆 さわると ここに ならぶよ';
       }
 
       function next() {
@@ -394,42 +462,17 @@
           ? '🏪 お店で ' + q.item[0] + ' ' + q.item[1] + '<br><b>ちょうど <span class="price">' + yen(q.ans) + '</span> はらう</b>'
           : q.place + '<br><b>ぜんぶで いくら？</b>';
         tray.className = 'okane-tray';
-        tray.innerHTML = '';
+        tray.innerHTML = '<div class="okane-free"></div><div class="okane-piles">' + KINDS.filter(function (k) { return q.list.indexOf(k) >= 0; }).map(function (k) {
+          return '<span class="okane-pile' + (k === 1000 ? ' bill' : '') + '" data-k="' + k + '"></span>';
+        }).join('') + '<div class="okane-tip">' + hintText(q) + '</div></div>';
         st.items = q.list.map(function (v) {
           const el = money(v);
+          const it = { v: v, el: el, mini: null };
           if (api.level !== 'easy') el.style.setProperty('--rot', U.rnd(-9, 9) + 'deg');
-          let last = 0;
-          press(el, function () {
-            if (st.lock || Date.now() - last < 350) return; // 2回つづけて さわっても ✓ がきえないように
-            last = Date.now();
-            if (q.pay) {
-              el.classList.toggle('take');
-              refreshPay();
-              api.sound.tick();
-              return;
-            }
-            el.classList.toggle('seen');
-            st.touched = true;
-            const tip = tray.querySelector('.okane-tip');
-            if (tip) tip.remove();
-            api.sound.tick();
-          });
-          tray.appendChild(el);
-          return el;
+          press(el, function () { if (!it.mini && touchOk(it)) take(it); });
+          tray.firstChild.appendChild(el);
+          return it;
         });
-        if (q.pay) {
-          const tip = document.createElement('div');
-          tip.className = 'okane-tip';
-          tip.textContent = '👆 はらうお金を おしてね';
-          tray.appendChild(tip);
-          tray.style.paddingBottom = '34px';
-        } else if (!st.touched && st.n <= 3) {
-          const tip = document.createElement('div');
-          tip.className = 'okane-tip';
-          tip.textContent = '👆 さわると ✓ が つくよ';
-          tray.appendChild(tip);
-          tray.style.paddingBottom = '34px';
-        } else tray.style.paddingBottom = '';
         box.innerHTML = '';
         if (q.pay) {
           st.tries = 0;
@@ -467,7 +510,7 @@
       /* ---- ちょうどはらう ---- */
 
       function taken() {
-        return st.items.filter(function (el) { return el.classList.contains('take'); });
+        return st.items.filter(function (it) { return it.mini; });
       }
 
       /** えらんだまい数を出す（いくらになったかは、はらうまで言わない） */
@@ -481,7 +524,7 @@
       function payUp() {
         if (st.lock) return;
         const q = st.q;
-        const got = sum(taken().map(function (el) { return q.list[st.items.indexOf(el)]; }));
+        const got = sum(taken().map(function (it) { return it.v; }));
         st.tries++;
         if (got !== q.ans) { // ちがっても、そのまま えらびなおせる
           const d = q.ans - got;
@@ -497,34 +540,34 @@
         api.progress(st.n / TOTAL);
         st.count.innerHTML = q.item[0] + ' ' + q.item[1] + '、買えた！';
         st.count.className = 'wide right bought';
-        tray.querySelector('.okane-tip').remove();
         if (st.tries === 1) st.correct++;
         api.sound.ok();
         api.say(st.tries === 1 ? 'ちょうど！' : 'できた！', 'good');
         // はらったお金は お店へ。のこりが ちょきんばこへ
-        taken().forEach(function (el) { el.classList.add('paid'); });
+        st.items = st.items.filter(function (it) { return !it.mini; });
+        tray.classList.add('sold');
         later(collect, 700);
       }
 
       /** 3回ちがったら、はらい方の1つを光らせる */
       function help() {
         const way = payWays(st.q.list, st.q.ans);
-        st.items.forEach(function (el, i) { el.classList.remove('take'); if (way.indexOf(i) >= 0) el.classList.add('glow'); });
+        st.items.forEach(function (it, i) {
+          if (it.mini) putBack(it);
+          if (way.indexOf(i) >= 0) it.el.classList.add('glow');
+        });
         later(function () { st.count.innerHTML = '光っているお金を おしてみてね'; }, 1400);
       }
 
       /** 正解：お金が ちょきんばこへ とんでいく */
       function collect() {
         const to = pig.getBoundingClientRect();
-        const all = st.items;
-        const rest = st.items.filter(function (el) { return !el.classList.contains('paid'); });
-        const money = sum(rest.map(function (el) { return st.q.list[all.indexOf(el)]; }));
-        st.items = rest;
-        tray.classList.add('open');
-        st.items.forEach(function (el, i) {
-          el.classList.remove('seen', 'glow');
+        const money = sum(st.items.map(function (it) { return it.v; }));
+        st.items.forEach(function (it, i) {
           later(function () {
+            const el = it.mini || it.el;
             const r = el.getBoundingClientRect();
+            el.classList.remove('glow');
             el.classList.add('fly');
             el.style.transform = 'translate(' + (to.left + 14 - r.left - r.width / 2) + 'px,' + (to.top + 14 - r.top - r.height / 2) + 'px) scale(0.2)';
             api.sound.tick(0, false, 0.5);
@@ -532,7 +575,7 @@
         });
         const end = 350 + st.items.length * 50 + 520;
         later(function () {
-          st.items.forEach(function (el) { el.style.visibility = 'hidden'; });
+          st.items.forEach(function (it) { (it.mini || it.el).style.visibility = 'hidden'; });
           st.pig += money;
           Game.store.set('okane', { total: st.before + st.pig });
           stage.querySelector('#pigv').textContent = st.pig.toLocaleString('ja-JP');
@@ -563,7 +606,6 @@
           grid.appendChild(row);
         });
         tray.innerHTML = '';
-        tray.style.paddingBottom = '';
         tray.style.setProperty('--row', Math.min(56, Math.floor((tray.clientHeight - 20) / kinds.length) - 4) + 'px');
         tray.appendChild(grid);
         box.innerHTML = '';

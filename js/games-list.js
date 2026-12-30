@@ -126,17 +126,15 @@ window.GAMES = [
     desc: '足してぴったりの数になるタイルを消す。下から絵が出てくる。',
     tag: 'たし算・組みあわせ',
     href: 'games/pittari.html',
-    wip: true, // 作りかけ（作業者が磨いている最中）
   },
   {
     id: 'tokei',
     cat: 'calc',
     emoji: '⏰',
     title: '時計のけいさん',
-    desc: '朝おきてから夜ねるまで。針の時計を見て時刻を答える。',
+    desc: '朝から夜まで、1日の時計を読む。きょうは どんな日？',
     tag: '時計・時間',
     href: 'games/tokei.html',
-    wip: true, // 作りかけ（作業者が磨いている最中）
   },
   {
     id: 'okane',
@@ -146,7 +144,6 @@ window.GAMES = [
     desc: '家のあちこちから出てきたお金を数える。正解すると貯金がふえる。',
     tag: 'お金・数える',
     href: 'games/okane.html',
-    wip: true, // 作りかけ（作業者が磨いている最中）
   },
   {
     id: 'suuji',
@@ -156,7 +153,6 @@ window.GAMES = [
     desc: '電話番号をおぼえて、電話をかける。だれが出るかな？',
     tag: '番号をおぼえる',
     href: 'games/suuji.html',
-    wip: true, // 作りかけ（作業者が磨いている最中）
   },
   {
     id: 'kaimono',
@@ -166,7 +162,6 @@ window.GAMES = [
     desc: 'たのまれた買いものをおぼえて、お店でえらぶ。とちゅうで電話も。',
     tag: '買うものをおぼえる',
     href: 'games/kaimono.html',
-    wip: true, // 作りかけ（作業者が磨いている最中）
   },
   {
     id: 'machigai',
@@ -176,7 +171,6 @@ window.GAMES = [
     desc: '2まいの絵をくらべて、ちがう所を見つけて丸をつける。',
     tag: '見くらべる',
     href: 'games/machigai.html',
-    wip: true, // 作りかけ（作業者が磨いている最中）
   },
   {
     id: 'janken',
@@ -186,7 +180,6 @@ window.GAMES = [
     desc: 'おさるさんの手を見てから、「かってね」「まけてね」のとおりに出す。',
     tag: 'つられない',
     href: 'games/janken.html',
-    wip: true, // 作りかけ（作業者が磨いている最中）
   },
   {
     id: 'hata',
@@ -196,7 +189,6 @@ window.GAMES = [
     desc: '「赤あげて、白あげないで」。ひっかけに ご用心。さいごに たぬきが化ける。',
     tag: 'ことばどおりに・がまん',
     href: 'games/hata.html',
-    wip: true, // 作りかけ（作業者が磨いている最中）
   },
   {
     id: 'suudoku',
@@ -206,7 +198,6 @@ window.GAMES = [
     desc: 'たて・よこ・わくの中に、同じ絵や数字が入らないようにうめる。',
     tag: 'すじみちを立てる',
     href: 'games/suudoku.html',
-    wip: true, // 作りかけ（作業者が磨いている最中）
   },
   {
     id: 'kanji',
@@ -216,7 +207,6 @@ window.GAMES = [
     desc: '漢字の読み方を、4つの中からえらぶ。意味のヒントつき。',
     tag: 'ことば・漢字',
     href: 'games/kanji.html',
-    wip: true,
   },
   {
     id: 'nakama',
@@ -226,7 +216,6 @@ window.GAMES = [
     desc: '4つのことばから、仲間でないものを1つえらぶ。',
     tag: 'ことば・なかま分け',
     href: 'games/nakama.html',
-    wip: true,
   },
   {
     id: 'narabe',
@@ -236,16 +225,14 @@ window.GAMES = [
     desc: 'ばらばらの文字をならべて、ことばを作る。ヒントつき。',
     tag: 'ことば・ならべかえ',
     href: 'games/narabe.html',
-    wip: true,
   },
   {
     id: 'kotowaza',
     cat: 'word',
     emoji: '🐒',
     title: 'ことわざ穴うめ',
-    desc: 'ことわざの □ に入ることばをえらぶ。答えると、意味も分かる。',
+    desc: 'ことわざの □ に入ることばをえらぶ。絵で当てる問題も。答えると、意味も分かる。',
     tag: 'ことば・ことわざ',
     href: 'games/kotowaza.html',
-    wip: true,
   },
 ];

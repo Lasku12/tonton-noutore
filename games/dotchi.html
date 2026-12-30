@@ -17,10 +17,11 @@
     flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden;
     background: linear-gradient(#ffffff 70%, #fff3df); border: 2px solid var(--line); border-radius: 22px; margin-top: 4px;
   }
-  .ask { flex: none; text-align: center; font-size: 27px; font-weight: 800; line-height: 1.35; padding: 12px 8px 0; }
+  .ask { flex: none; height: 56px; line-height: 44px; padding: 12px 6px 0; text-align: center; font-size: 27px; font-weight: 800; white-space: nowrap; } /* ことばが変わっても、てんびんが動かない高さ */
+  .ask.gap { font-size: min(23px, 6vw); }
+  .ask.yes { color: var(--ok); animation: record-pop 0.35s ease-out; }
   .ask b { color: var(--a-dark); font-size: 1.15em; }
   .ask.less b { color: #fff; background: var(--b); border-radius: 10px; padding: 0 10px; } /* 「やすい」のときは、いつもと逆なので目立たせる */
-  .ask small { display: block; font-size: 18px; font-weight: 700; color: var(--muted); }
 
   .scale { flex: 1; min-height: 0; position: relative; }
   .post { position: absolute; left: 50%; top: 9%; bottom: 8%; width: 14px; margin-left: -7px; border-radius: 7px; background: #a9774a; }
@@ -45,7 +46,7 @@
   .dish.told .val:not(.none) { visibility: visible; }
   .dish > span { white-space: nowrap; }
   .dish { position: relative; }
-  .maru { position: absolute; left: 10px; top: 2px; font-style: normal; font-size: 30px; line-height: 1.2; color: var(--ok); }
+  .maru { position: absolute; left: 50%; top: -33px; width: 42px; height: 42px; margin-left: -21px; display: grid; place-items: center; border-radius: 50%; background: var(--ok); color: #fff; font-style: normal; font-size: 27px; font-weight: 800; line-height: 1; } /* 中の字に重ならないよう、お皿の上に出す */
   .dish.right { border-color: var(--ok); box-shadow: 0 7px 0 var(--ok); background: #e6f7e9; }
   .dish.wrong { border-color: #c9a27e; box-shadow: 0 7px 0 #c9a27e; background: #fff6ec; }
 
@@ -55,15 +56,15 @@
   .told-row { position: absolute; left: 12px; right: 12px; bottom: 12px; }
   .nextbtn { padding: 12px; font-size: 23px; }
 
-  .coins { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 150px; }
-  .coin { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 15px; line-height: 1; color: #33280f; border: 2px solid rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6); }
-  .c500 { background: radial-gradient(circle at 35% 28%, #fff4c4, #dbb23c); }
+  .coins { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 144px; }
+  .coin { width: 43px; height: 43px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 18px; line-height: 1; color: #33280f; border: 2px solid rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6); }
+  .c500 { background: radial-gradient(circle at 35% 28%, #ffe88f, #cf9a1c); }
   .c100 { background: radial-gradient(circle at 35% 28%, #ffffff, #b4bdc6); }
   .c50 { background: radial-gradient(circle, #ffffff 0 46%, #97a3ae 48% 52%, #cfd6dc 54%); }
   .c10 { background: radial-gradient(circle at 35% 28%, #f7c49b, #c37a48); }
 
   @media (max-height: 700px) {
-    .ask { font-size: 24px; padding-top: 8px; }
+    .ask { height: 48px; line-height: 40px; font-size: 24px; padding-top: 8px; }
     .same { height: 60px; margin-top: 8px; }
     .told-row { bottom: 8px; left: 8px; right: 8px; }
     .nextbtn { padding: 8px; }
@@ -98,7 +99,7 @@
     return {
       h: '<div class="coins">' + list.map(function (c) { return '<i class="coin c' + c + '">' + c + '</i>'; }).join('') + '</div>',
       v: list.reduce(function (x, y) { return x + y; }, 0),
-      t: yen(list.reduce(function (x, y) { return x + y; }, 0)), op: 'coin', n: list.length,
+      t: yen(list.reduce(function (x, y) { return x + y; }, 0)), op: 'coin', list: list,
     };
   }
   function each(p, n, unit) { return { h: '<span>' + yen(p) + '</span><span class="sm">が ' + n + unit + '</span>', v: p * n, t: yen(p * n), op: 'each' }; }
@@ -120,13 +121,18 @@
     return { h: '<span class="sm">' + (style ? h + tail : (h < 12 ? 'ごぜん ' + h : 'ごご ' + (h - 12)) + tail) + '</span>', v: m, t: h + tail, op: 'clock' + (style ? 24 : 12) };
   }
   function later(m, plus) {
-    return { h: '<span class="sm">' + Math.floor(m / 60) + '時' + (m % 60 ? (m % 60) + '分' : '') + 'の</span><span class="sm">' + hm(plus) + '</span><span class="sm">あと</span>', v: m + plus, t: Math.floor((m + plus) / 60) + '時' + ((m + plus) % 60 ? ((m + plus) % 60) + '分' : ''), op: 'later' };
+    return { h: '<span class="sm">' + Math.floor(m / 60) + '時' + (m % 60 ? (m % 60) + '分' : '') + 'の</span><span class="sm">' + (plus > 60 && plus % 60 === 30 ? Math.floor(plus / 60) + '時間半' : hm(plus)) + 'あと</span>', v: m + plus, t: Math.floor((m + plus) / 60) + '時' + ((m + plus) % 60 ? ((m + plus) % 60) + '分' : ''), op: 'later' };
   }
   function at(m) { return { h: '<span class="sm">' + Math.floor(m / 60) + '時' + (m % 60 ? (m % 60) + '分' : '') + '</span>', v: m, t: Math.floor(m / 60) + '時' + (m % 60 ? (m % 60) + '分' : ''), op: 'at' }; }
 
   /* ---------- 見ただけで分かってしまう組をはじく ---------- */
   function tooEasy(L, R) {
     if (L.h === R.h) return true;
+    if (L.op === 'coin' && R.op === 'coin') { // 片方が、もう片方に何枚か足しただけの組は、数えなくても分かる
+      const n = function (x, k) { return x.list.filter(function (c) { return c === k; }).length; };
+      const more = [500, 100, 50, 10].map(function (k) { return n(L, k) - n(R, k); });
+      return !(more.some(function (d) { return d > 0; }) && more.some(function (d) { return d < 0; }));
+    }
     if (L.op !== R.op || L.a == null) return false;
     if (L.a === R.a || L.b === R.b || L.a === R.b || L.b === R.a) return true; // おなじ数があると、残りを見るだけで分かる
     if (L.op === '-' || L.op === 'off') return (L.a > R.a) !== (L.b > R.b); // もとが大きくて、引く分が小さい
@@ -149,7 +155,7 @@
   function coinSet(kinds, max) {
     const a = [];
     kinds.forEach(function (k) { const n = U.rnd(0, max); for (let i = 0; i < n; i++) a.push(k); });
-    return a.length > 1 && a.length <= 8 ? coins(a) : coinSet(kinds, max);
+    return a.length > 1 && a.length <= 6 ? coins(a) : coinSet(kinds, max); // 6枚まで（大きく見せるため）
   }
 
   const BIG = '答えが <b>大きい</b> のは？';
@@ -175,28 +181,58 @@
     muladd3: function (s) { return [BIG, pair(function () { return mul(U.rnd(12, 19), U.rnd(3, 7)); }, function () { return add(U.rnd(25, 79), U.rnd(17, 49)); }, [1, 6], s)]; },
     mulmul3: function (s) { return [BIG, pair(function () { return mul(U.rnd(12, 24), U.rnd(3, 6)); }, function () { return mul(U.rnd(6, 9), U.rnd(6, 9)); }, [1, 6], s)]; },
     subadd3: function (s) { return [BIG, pair(function () { return sub(U.rnd(72, 131), U.rnd(18, 49)); }, function () { return add(U.rnd(18, 59), U.rnd(17, 39)); }, [1, 6], s)]; },
+    off0: function (s) { return ['ねだんが <b>やすい</b> のは？', pair(function () { return off(U.pick([400, 600, 800, 1000, 1200, 1600, 2000, 3000]), U.pick([5, 5, 2, 3])); }, function () { return money(U.rnd(4, 40) * 50); }, [50, 300], s), true]; },
     off1: function (s) { return ['ねだんが <b>やすい</b> のは？', pair(function () { return off(U.pick([800, 1000, 1200, 1500, 1800, 2000, 2400, 3000, 4000, 5000]), U.pick([1, 2, 3, 4, 5])); }, function () { return money(U.rnd(12, 80) * 50); }, [50, 250], s), true]; },
     off2: function (s) { return ['ねだんが <b>やすい</b> のは？', pair(function () { return off(U.pick([1000, 1200, 1500, 2000, 3000, 4000]), U.pick([1, 2])); }, function () { return off(U.pick([1500, 2000, 2400, 3000, 4000, 5000]), U.pick([3, 4, 5])); }, [50, 400], s), true]; },
     clock24: function (s) { return ['<b>おそい</b> 時こくは？', pair(function () { return clock(U.rnd(26, 45) * 30, false); }, function () { return clock(U.rnd(26, 45) * 30, true); }, [30, 90], s)]; },
-    later1: function (s) { return ['<b>おそい</b> 時こくは？', pair(function () { return later(U.rnd(14, 20) * 30, U.rnd(9, 34) * 5); }, function () { return at(U.rnd(100, 156) * 5); }, [5, 20], s)]; },
+    later1: function (s) { return ['<b>おそい</b> 時こくは？', pair(function () { return later(U.rnd(28, 40) * 15, U.pick([40, 45, 50, 60, 90, 120, 150])); }, function () { return at(U.rnd(92, 150) * 5); }, [5, 20], s)]; },
     each3: function (s) { return ['ねだんが <b>高い</b> のは？', pair(function () { return each(U.rnd(15, 49) * 10 - 2, U.rnd(3, 6), 'こ'); }, function () { return money(U.pick([500, 800, 1000, 1200, 1500, 2000])); }, [8, 90], s)]; },
   };
 
-  // '=' は「つりあう（おなじ）」にする印。ふつう・むずかしい では、10問のうち2〜3問がおなじ。
-  // 毎回おなじ場所に出ると覚えてしまうので、どの問題をおなじにするかは、そのつど決める。
+  /* 種類のなかま：[くらべることば, 差の言い方] */
+  const GROUP = {
+    calc: ['大きい', String], coin: ['おおい', yen], each: ['高い', yen], off: ['やすい', yen],
+    time: ['ながい', hm], clock: ['おそい', hm], weight: ['おもい', function (g) { return g + 'g'; }], length: ['ながい', function (c) { return c + 'cm'; }],
+  };
+  function groupOf(kind) {
+    if (kind === 'later1') return 'clock';
+    return Object.keys(GROUP).filter(function (g) { return kind.indexOf(g) === 0; })[0] || 'calc';
+  }
+
+  /** まちがえた時は、どちらがどれだけ ちがったかを言う。本当に近かった時だけ「おしい！」 */
+  function gapText(q) {
+    if (q.answer === 'same') return 'おしい！ <b>おなじ</b> でした';
+    const g = groupOf(q.kind);
+    const d = Math.abs(q.L.v - q.R.v);
+    const near = g === 'clock' ? d <= 15 : d <= Math.max(g === 'calc' ? 1 : 0, Math.max(q.L.v, q.R.v) * 0.08);
+    return (near ? 'おしい！ ' : '') + '<b>' + (q.answer === 'l' ? '左' : '右') + '</b>が ' + GROUP[g][1](d) + ' ' + GROUP[g][0];
+  }
+
+  // same … ふつう・むずかしい では、このうち何問かが「つりあう（おなじ）」になる
+  // last … さいごの1問は決まったもの（ふつうの終わりに、わり引きを1問だけ味見）
   const PLAN = {
     easy: { list: ['addnum', 'coin1', 'addadd', 'time1', 'addsub', 'coin1', 'addadd', 'time1', 'subsub', 'coin1'], same: 0 },
-    normal: { list: ['addadd2', 'each1', 'muladd', 'time2', 'coin2', 'mulmul', 'weight', 'subsub2', 'length', 'muladd'], same: [1, 3] },
+    normal: { list: ['addadd2', 'each1', 'muladd', 'time2', 'coin2', 'mulmul', 'weight', 'subsub2', 'length'], last: 'off0', same: [1, 3] },
     hard: { list: ['muladd3', 'off1', 'subadd3', 'clock24', 'mulmul3', 'each3', 'later1', 'muladd3', 'off2', 'mulmul3'], same: [2, 3] },
   };
   const CAN_SAME = ['addadd2', 'muladd', 'mulmul', 'subsub2', 'time2', 'weight', 'length', 'coin2', 'each1', 'muladd3', 'subadd3', 'off1', 'off2', 'clock24', 'later1', 'mulmul3'];
 
+  /** 出てくる種類の数はいつもおなじ（記録をくらべられるように）。順番だけ毎回まぜる：1問めは計算、おなじなかまは続けない */
+  function order(p) {
+    for (let t = 0; t < 400; t++) {
+      const a = U.shuffle(p.list.slice());
+      if (groupOf(a[0]) === 'calc' && a.every(function (k, i) { return !i || groupOf(k) !== groupOf(a[i - 1]); })) return a.concat(p.last || []);
+    }
+    return p.list.concat(p.last || []);
+  }
+
   function makeSet(level) {
     const p = PLAN[level];
+    const list = order(p);
     const k = p.same ? U.rnd(p.same[0], p.same[1]) : 0;
-    const spots = U.shuffle(p.list.map(function (x, i) { return CAN_SAME.indexOf(x) >= 0 ? i : -1; }).filter(function (i) { return i >= 0; })).slice(0, k);
+    const spots = U.shuffle(list.map(function (x, i) { return CAN_SAME.indexOf(x) >= 0 ? i : -1; }).filter(function (i) { return i >= 0; })).slice(0, k);
     const seen = {};
-    return p.list.map(function (kind, i) {
+    return list.map(function (kind, i) {
       const same = spots.indexOf(i) >= 0;
       for (let t = 0; ; t++) {
         const q = KIND[kind](same) || [];
@@ -231,7 +267,7 @@
     lead: 'てんびんの左と右、<br>大きいのは どっち？',
     rules: [
       '左と右を見くらべて、<b>大きいほう</b>をおす。',
-      '何をくらべるかは、問題ごとに<b>上に出ます</b>。',
+      '「<b>やすい</b>のは？」と きくことも。<b>上のことば</b>を見てね。',
       '「ふつう」からは<b>おなじ</b>もあります。10問です。',
     ],
 
@@ -279,6 +315,7 @@
         if (old) old.remove();
         ask.innerHTML = q.ask;
         ask.className = 'ask' + (q.less ? ' less' : '');
+        if (q.less && !st.lessSaid) { st.lessSaid = true; api.say('こんどは やすいほう', 'info'); } // はじめて逆をきく時だけ、ひとこと
         tilt(0);
         [['l', q.L], ['r', q.R]].forEach(function (x) {
           // のせたものが そのまま答えのとき（「500円」など）は、くり返して出さない
@@ -332,14 +369,16 @@
         if (right) {
           st.correct++;
           stage.querySelector('#ok').textContent = st.correct;
-          ask.innerHTML = '<span style="color:var(--ok)">せいかい！</span>' + (q.answer === 'same' ? '<small>ぴったり つりあいました</small>' : '');
+          ask.className = 'ask yes';
+          ask.innerHTML = q.answer === 'same' ? 'ぴったり つりあいました！' : 'せいかい！';
           api.sound.ok();
           skip = next;
-          timer = setTimeout(next, 1700);
+          timer = setTimeout(next, 1300);
         } else {
           B[k].classList.add('wrong');
           api.sound.ng();
-          ask.innerHTML = q.answer === 'same' ? 'おしい！ <b>おなじ</b> でした' : 'おしい！ ' + (q.answer === 'l' ? '<b>左</b>' : '<b>右</b>') + ' でした';
+          ask.className = 'ask gap';
+          ask.innerHTML = gapText(q);
           const row = document.createElement('div');
           row.className = 'told-row';
           row.innerHTML = '<button type="button" class="primary nextbtn">' + (st.n >= TOTAL ? 'けっかを見る ›' : 'つぎへ ›') + '</button>';
@@ -367,7 +406,7 @@
   });
 
   // 確かめ用（出題の検査スクリプトから呼ぶ）
-  window.__dotchi = { makeSet: makeSet, PLAN: PLAN, tooEasy: tooEasy };
+  window.__dotchi = { makeSet: makeSet, PLAN: PLAN, tooEasy: tooEasy, gapText: gapText, groupOf: groupOf };
 })();
 </script>
 </body>

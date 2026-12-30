@@ -89,6 +89,17 @@
 .tokei-faces.diag figure:last-child { right: 0; bottom: 0; }
 .tokei-faces.diag svg { flex: none; height: auto; }
 .tokei-faces.diag .to { position: absolute; right: 15%; top: 13%; padding: 0; font-size: 46px; line-height: 1; transform: rotate(45deg); }
+/* はじまりの1まい：きょうは どんな日？ */
+.tokei-open {
+  position: absolute; inset: 0; z-index: 2; border: none; background: none; padding: 0 0 20px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  animation: tokei-open 0.5s ease-out;
+}
+.tokei-card.opening .tokei-ask { visibility: hidden; }
+.tokei-open span { font-size: 24px; font-weight: 700; }
+.tokei-open i { font-style: normal; font-size: 92px; line-height: 1.2; }
+.tokei-open b { font-size: min(32px, 8.6vw); font-weight: 800; padding: 2px 20px; border-radius: 999px; background: rgba(255, 255, 255, 0.92); }
+@keyframes tokei-open { from { opacity: 0; transform: scale(0.86); } }
 /* きょうの日記 */
 .tokei-diary { position: relative; z-index: 1; width: 100%; height: 100%; display: flex; flex-direction: column; background: #fffdf3; border-radius: 16px; padding: 10px; }
 .tokei-diary h2 { margin: 0 0 4px; text-align: center; font-size: 22px; line-height: 1.4; }
@@ -228,6 +239,79 @@
     ],
   };
 
+  /*
+   * きょうは どんな日？：遊ぶたびに、1日のテーマがかわる。
+   * 時刻のはんいは DAY とおなじ。ここには1〜10問めの話題だけを書く（書き方は DAY とおなじ）。
+   */
+  const THEMES = [
+    { id: 'usual', icon: '🏠', name: 'いつもの日' },
+    {
+      id: 'mago', icon: '👧', name: 'まごが 来る日',
+      easy: ['☀️ はりきって おきたのは', '🍚 朝ごはんを たべたのは', '🧹 へやを かたづけたのは', '🚃 えきへ むかえに 出たのは', '🍙 おにぎりを たべたのは', '🎈 公園で あそんだのは', '🍪 おやつを たべたのは',
+        ['🧩 パズルが できるのは', 10, 20, 30], ['🍛 カレーが できるのは', 10, 20, 30], ['🌙 まごが ねむるのは', 10, 20, 30]],
+      normal: [['🥚 たまごやきが やけるのは', 10, 15], ['📞 まごの でんわが くるのは', 10, 15, 20, 25], ['🧹 かたづけが おわるのは', 20, 25, 30, 40], ['🚃 まごの 電車が つくのは', 15, 20, 25, 35], ['🍕 ピザが とどくのは', 25, 30, 35, 40], ['🎬 アニメが はじまるのは', 15, 20, 25, 35],
+        ['🍪 おやつを たべたのは', 15, 25, 30, 40], ['⚽ ボールで あそんだのは', 20, 25, 35, 40], ['🛁 おふろに 入ったのは', 15, 20, 30, 35], ['😴 まごが ねむったのは', 10, 20, 25, 40]],
+      hard: [['🚄 まごの 新幹線が つくのは', 100, 175], ['🐼 どうぶつえんが ひらくのは', 70, 110], ['🚗 車に のっていたのは', 'のった', 'おりた', 70, 110], ['🐘 どうぶつえんに ついたのは', 70, 130], ['🍱 おべんとうの 時間は', 'はじめ', 'おわり', 70, 100], ['🎠 ゆうえんちが しまるのは', 130, 175],
+        ['😴 まごの おひるねは', 'ねた', 'おきた', 70, 125], ['🧩 パズルを はじめたのは', 70, 130], ['🎮 ゲーム大会は', 'はじまり', 'おわり', 70, 115], ['🎆 花火が おわるのは', 70, 95]],
+    },
+    {
+      id: 'onsen', icon: '♨️', name: 'おんせん旅行の日',
+      easy: ['⏰ 目ざましが 鳴ったのは', '🚌 バスに のったのは', '⛰️ 山が 見えたのは', '🎁 おみやげを 見たのは', '🍜 おそばを たべたのは', '📷 しゃしんを とったのは', '🏨 やどに ついたのは',
+        ['♨️ おふろに 入るのは', 10, 20, 30], ['🍱 ごちそうが 出るのは', 10, 20, 30], ['🌙 ふとんに 入るのは', 10, 20, 30]],
+      normal: [['🚌 バスが 出るのは', 15, 20, 25], ['☕ ひと休み するのは', 15, 20, 25], ['⛰️ 山の 上に つくのは', 20, 30, 35, 40], ['🚠 ロープウェイが くるのは', 10, 15, 20, 25], ['🍜 おそばが できるのは', 15, 20, 25], ['🏨 やどに つくのは', 25, 35, 40, 45],
+        ['🏨 やどに ついたのは', 10, 20, 25, 35], ['♨️ おんせんに 入ったのは', 20, 25, 35, 40], ['🍱 ごちそうが 出たのは', 20, 25, 35, 40], ['🏓 たっきゅうを したのは', 15, 20, 30, 35]],
+      hard: [['🚄 しんかんせんが つくのは', 70, 175], ['🚌 バスが つくのは', 70, 130], ['⛰️ 山のぼりは', '出た', 'ついた', 95, 175], ['⛰️ 山を おりはじめたのは', 70, 130], ['🍱 おひると さんぽは', 'はじめ', 'おわり', 70, 115], ['🏨 やどに つくのは', 70, 130],
+        ['🚢 ゆうらん船は', 'のった', 'おりた', 70, 95], ['🏨 やどに ついたのは', 70, 130], ['🍶 えんかいは', 'はじまり', 'おわり', 95, 160], ['🎤 カラオケが おわるのは', 70, 115]],
+    },
+    {
+      id: 'tanjobi', icon: '🎂', name: 'たんじょう日',
+      easy: ['☀️ おめでとう！ おきたのは', '📞 でんわが 来たのは', '💐 花が とどいたのは', '👗 おしゃれを したのは', '🍝 ランチを たべたのは', '🎬 えいがを 見たのは', '☕ お茶を のんだのは',
+        ['👨‍👩‍👧 みんなが 来るのは', 10, 20, 30], ['🎂 ケーキが とどくのは', 10, 20, 30], ['🌙 しあわせに ねるのは', 10, 20, 30]],
+      normal: [['☀️ 朝ごはんが できるのは', 15, 20, 25], ['📞 でんわが かかるのは', 10, 15, 20, 25], ['💐 花やさんが くるのは', 20, 25, 30, 35], ['💇 びようしつが おわるのは', 40, 45, 50], ['🍝 ランチが 出てくるのは', 10, 15, 20, 25], ['🎬 えいがが はじまるのは', 20, 25, 35],
+        ['☕ お店に 入ったのは', 10, 20, 25, 35], ['🎁 プレゼントが とどいたのは', 15, 25, 35, 40], ['🎂 ろうそくを けしたのは', 10, 15, 25, 35], ['📷 しゃしんを とったのは', 20, 30, 35, 45]],
+      hard: [['🚄 むすこが えきに つくのは', 100, 175], ['💇 びようしつが おわるのは', 70, 130], ['👗 服の 買いものは', '出た', 'かえった', 70, 115], ['🍳 ごちそうを つくりだしたのは', 70, 110], ['🍝 ランチ会は', 'はじまり', 'おわり', 95, 160], ['🎂 ケーキが やけるのは', 70, 110],
+        ['🎬 えいがは', 'はじまり', 'おわり', 95, 160], ['🎈 かざりつけを はじめたのは', 70, 110], ['🎉 おいわいの 会は', 'はじまり', 'おわり', 110, 200], ['🎤 カラオケが おわるのは', 70, 115]],
+    },
+    {
+      id: 'matsuri', icon: '🏮', name: '夏まつりの日', months: [6, 7, 8, 9],
+      easy: ['🌅 ラジオ体そうに 出たのは', '🌻 花に 水を やったのは', '👘 ゆかたを 出したのは', '🍉 すいかを 切ったのは', '🍜 そうめんを たべたのは', '🎐 ふうりんが 鳴ったのは', '🍧 かき氷を たべたのは',
+        ['👘 ゆかたに きがえるのは', 10, 20, 30], ['🥁 ぼんおどりは', 10, 20, 30], ['🌙 すずしくなって ねるのは', 10, 20, 30]],
+      normal: [['🌅 ラジオ体そうが あるのは', 10, 15, 20], ['🍉 すいかが ひえるのは', 20, 25, 30], ['🔨 やぐらが できるのは', 25, 30, 35, 40], ['🍜 そうめんが できるのは', 10, 15, 20], ['🌽 とうもろこしが やけるのは', 15, 20, 25], ['👘 ゆかたに きがえるのは', 20, 25, 35, 40],
+        ['🍧 かき氷を たべたのは', 10, 20, 25, 35], ['🥁 たいこが 鳴りだしたのは', 15, 20, 25, 40], ['🐟 金魚すくいを したのは', 10, 20, 25, 35], ['🎆 花火が はじまったのは', 25, 40, 50]],
+      hard: [['🥒 朝市が おわるのは', 70, 130], ['🎐 お店が ひらくのは', 70, 110], ['🔨 やぐらづくりは', 'はじめ', 'できた', 95, 170], ['🍢 したくを はじめたのは', 70, 130], ['😴 おひるねは', 'ねた', 'おきた', 70, 110], ['🏮 おまつりが はじまるのは', 130, 175],
+        ['🥁 たいこの れんしゅうは', 'はじめ', 'おわり', 70, 115], ['👘 ゆかたに きがえたのは', 70, 110], ['🥁 ぼんおどりは', 'はじまり', 'おわり', 95, 160], ['🎆 花火が おわるのは', 70, 95]],
+    },
+    {
+      id: 'shogatsu', icon: '🎍', name: 'お正月', months: [12, 1],
+      easy: ['🌅 初日の出を 見たのは', '🍲 おぞうにを たべたのは', '✉️ 年賀じょうが 来たのは', '⛩️ はつもうでに 行ったのは', '🍱 おせちを たべたのは', '🎴 かるたを したのは', '🍊 みかんを たべたのは',
+        ['🎁 お年玉を くばるのは', 10, 20, 30], ['🍲 すきやきが できるのは', 10, 20, 30], ['🗻 初夢を 見に ねるのは', 10, 20, 30]],
+      normal: [['🌅 初日の出が 見えるのは', 10, 15, 20, 25], ['🍲 おぞうにが できるのは', 10, 15, 20, 25], ['✉️ 年賀じょうが 来るのは', 20, 25, 30, 35], ['⛩️ おまいりの 番が くるのは', 15, 20, 25, 35], ['🔥 おもちが やけるのは', 10, 15, 20], ['📺 かくし芸が はじまるのは', 15, 20, 25, 35],
+        ['👋 お客さんが 来たのは', 10, 20, 25, 35], ['🎴 かるたを はじめたのは', 20, 25, 35, 40], ['🍣 おすしが とどいたのは', 10, 15, 25, 35], ['🛁 おふろに 入ったのは', 20, 30, 35, 45]],
+      hard: [['🏃 えきでんが はじまるのは', 70, 115], ['⛩️ 神社に つくのは', 70, 110], ['⛩️ はつもうでは', '出た', 'かえった', 70, 130], ['🍲 おぞうにを つくったのは', 70, 110], ['🍱 しんねん会は', 'はじまり', 'おわり', 110, 200], ['🎲 すごろくが おわるのは', 70, 110],
+        ['😴 おひるねは', 'ねた', 'おきた', 70, 125], ['🎴 かるたを はじめたのは', 70, 115], ['🦀 カニなべの 会は', 'はじまり', 'おわり', 95, 160], ['📺 かくし芸が おわるのは', 70, 150]],
+    },
+  ];
+
+  /** きょうのテーマ。さいきん出たものは さける。季節のもの（months）は、その月だけ 先に出る */
+  function pickTheme() {
+    const mem = Game.store.get('tokei', {});
+    const last = mem.themes || [];
+    const month = new Date().getMonth() + 1;
+    const all = THEMES.filter(function (t) { return !t.months || t.months.indexOf(month) >= 0; });
+    const fresh = all.filter(function (t) { return last.slice(-(all.length - 2)).indexOf(t.id) < 0; });
+    const season = fresh.filter(function (t) { return t.months; });
+    const t = last.length ? U.pick(season.length ? season : fresh) : THEMES[0]; // はじめては「いつもの日」
+    mem.themes = last.concat(t.id).slice(-6);
+    Game.store.set('tokei', mem);
+    return t;
+  }
+
+  let theme = THEMES[0];
+  /** n 問めの話題を1つえらぶ */
+  function topicOf(level, n) {
+    return theme[level] ? theme[level][n - 1] : U.pick(DAY[level][n - 1].slice(2));
+  }
+
   // 空：上の色、下の色、地面、太陽か月、その場所（左から%、上から%）
   const SKY = [
     ['#ffb98a', '#fff0d2', '#a9d489', '☀️', 9, 87], ['#bfe6ff', '#fff6dd', '#9ed67f', '☀️', 8, 78], ['#a5dcff', '#edf9ff', '#8fd07a', '☀️', 7, 33], ['#8ed4ff', '#e6f7ff', '#8fd07a', '☀️', 9, 25], ['#7accff', '#dff4ff', '#8fd07a', '☀️', 91, 25],
@@ -275,7 +359,7 @@
     const next = h % 12 + 1;
     return {
       kind: 'read',
-      ask: [U.pick(slot.slice(2)), 'なん時なん分？'],
+      ask: [topicOf('easy', n), 'なん時なん分？'],
       clocks: [{ t: t, cap: '' }],
       ans: t,
       list: list,
@@ -293,7 +377,7 @@
     const back = !easy && n >= 7;            // ふつう は7問めから「前」
     const cross = !easy && n > 3 && n !== 7; // ふつう は4問めから、なん時の数がかわる
     const slot = DAY[level][n - 1];
-    const topic = U.pick(slot.slice(2));
+    const topic = topicOf(level, n);
     const d = U.pick(topic.slice(1));
     const s = wrap(pickTime(slot[0], slot[1], function (v) {
       const m = v % 60;
@@ -348,7 +432,7 @@
   function makeLong(n) {
     const back = n === 4 || n === 8;
     const slot = DAY.hard[n - 1];
-    const topic = U.pick(slot.slice(2));
+    const topic = topicOf('hard', n);
     const d = long(topic.slice(1));
     const s = wrap(pickTime(slot[0], slot[1], function (v) { // なん時の数が、もう1つ かわる問題にする
       return v % 60 && (back ? v % 60 < d % 60 : v % 60 + d % 60 >= 60);
@@ -380,7 +464,7 @@
   function makeSpan(n) {
     const slot = DAY.hard[n - 1];
     const carry = n > 3; // 1回めは そのまま引ける問題、あとは くり下がりのある問題
-    const topic = U.pick(slot.slice(2));
+    const topic = topicOf('hard', n);
     const d = long(topic.slice(3), function (v) { return carry || v % 60 <= 45; });
     const s = wrap(pickTime(slot[0], slot[1], function (v) { return v % 60 && carry === (v % 60 + d % 60 >= 60); }));
     const e = s + d;
@@ -417,7 +501,7 @@
     id: 'tokei',
     emoji: '⏰',
     title: '時計のけいさん',
-    lead: '朝おきてから 夜ねるまで。時計を見て、時刻を答えます。',
+    lead: '朝から夜まで。時計を見て、時刻を答えます。きょうは どんな日？',
     rules: [
       '答えを4つからえらぶ。10問で1日がおわります。',
       '<b>やさしい</b>：時計を よむ<br><b>ふつう</b>：「20分後は？」<br><b>むずかしい</b>：「1時間半後は？」',
@@ -534,7 +618,7 @@
 
       /** 1日のおわり：答えた時刻で できた「きょうの日記」を見せる */
       function diary() {
-        card.innerHTML = '<div class="tokei-diary"><h2>📔 きょうの日記</h2><ul>' + st.diary.join('') + '</ul><p>きょうも おつかれさま 🌙</p></div>';
+        card.innerHTML = '<div class="tokei-diary"><h2>' + theme.icon + ' ' + theme.name + 'の日記</h2><ul>' + st.diary.join('') + '</ul><p>きょうも おつかれさま 🌙</p></div>';
         card.querySelectorAll('li').forEach(function (li, i) { li.style.animationDelay = i * 90 + 'ms'; });
         box.innerHTML = '';
         api.sound.pop();
@@ -613,7 +697,32 @@
         }, mid !== from ? 1700 : 1100);
       }
 
-      next();
+      /** はじまり：「きょうは ○○の日」。少し見せてから1問めへ（おすと すぐ進む） */
+      function opening() {
+        theme = pickTheme();
+        sky(0);
+        const page = document.createElement('button');
+        page.type = 'button';
+        page.className = 'tokei-open';
+        page.innerHTML = '<span>きょうは…</span><i>' + theme.icon + '</i><b>' + theme.name + '</b>';
+        card.appendChild(page);
+        card.classList.add('opening');
+        box.innerHTML = '';
+        st.btns = [0, 1, 2, 3].map(function () { return button('', ''); }); // 下の場所を とっておく
+        box.style.visibility = 'hidden';
+        api.sound.pop();
+        const go = function () {
+          if (!page.isConnected) return;
+          page.remove();
+          card.classList.remove('opening');
+          box.style.visibility = '';
+          next();
+        };
+        page.addEventListener('click', go);
+        later(go, 1900);
+      }
+
+      opening();
     },
 
     result: function (api) {
