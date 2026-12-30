@@ -3,7 +3,7 @@
  * 「まずネットから取りに行き、だめなら保存してあるものを使う」方式なので、
  * 公開しなおせば次に開いたとき自動で新しくなる。
  */
-const CACHE = 'tonton-v18';
+const CACHE = 'tonton-v19';
 const ASSETS = [
   './',
   './index.html',

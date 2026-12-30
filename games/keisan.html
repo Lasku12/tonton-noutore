@@ -25,11 +25,11 @@
   align-content: center;
   justify-content: center;
   gap: 0 3px;
-  font-size: 50px;
+  font-size: 56px;
   line-height: 1.15;
 }
-.k-parade.many { font-size: 40px; }
-.k-parade.lots { font-size: 32px; }
+.k-parade.many { font-size: 44px; }
+.k-parade.lots { font-size: 35px; }
 .k-parade i { font-style: normal; display: inline-block; transform-origin: 50% 100%; }
 .k-parade i.new { animation: k-join 0.6s ease-out; }
 .k-parade.hop i:not(.egg) { animation: k-hop 0.36s ease-out; }
@@ -46,6 +46,8 @@
   100% { transform: none; }
 }
 
+/* はじまりの数字は、答えのボタンの所に出す（説明の文字とうさぎをかくさない） */
+.screen.play .count { padding-top: 17vh; font-size: 96px; }
 .hud { font-size: 19px; height: 36px; line-height: 36px; min-height: 0; overflow: hidden; } /* 数が変わっても、下が動かないように */
 
 /* 拍の目印：ボールがたいこの上ではねる。落ちた瞬間が拍。
@@ -124,14 +126,15 @@
 
   const FRIENDS = ['🐻', '🐼', '🐱', '🐶', '🐵', '🐷', '🐸', '🐯', '🦁', '🐮', '🐔', '🐧', '🐨', '🦊', '🐭', '🐹'];
 
-  let lastText = '';
+  let recent = []; // さいきん出した式（同じ式を続けて出さない）
   function makeQuestion(lv) {
     let q, text;
+    let n = 0;
     do {
       q = KINDS[lv]();
       text = q[0] + ' ' + q[1] + ' ' + q[2];
-    } while (text === lastText);
-    lastText = text;
+    } while (recent.indexOf(text) >= 0 && ++n < 20);
+    recent = recent.concat(text).slice(-8);
     const ans = q[1] === '＋' ? q[0] + q[2] : q[1] === '－' ? q[0] - q[2] : q[0] * q[2];
     const near = shuffle([ans + 1, ans - 1, ans + 2, ans - 2, ans + 10, ans - 10].filter(function (v) { return v >= 0; }));
     return { text: text, answer: ans, choices: shuffle([ans, near[0], near[1]]) };
@@ -179,7 +182,7 @@
       stage.innerHTML =
         '<div class="q-card">' +
         '<div class="k-parade" id="ks"><i>🐰</i></div>' +
-        '<div class="q-text small" id="q">たいこをたたくと、うさぎも はねるよ</div>' +
+        '<div class="q-text small" id="q">たいこをたたくと、<br>うさぎも はねるよ</div>' +
         '<div class="q-timer"><i id="qt"></i></div>' +
         '</div>' +
         '<div class="choices">' +
@@ -403,7 +406,7 @@
       const beatRate = st.beatHits / api.total;
       const calcRate = st.asked ? st.correct / st.asked : 0;
       const word =
-        st.both ? (st.asked && st.both === st.asked ? 'ぜんぶ 両方できました！' : '仲間が ' + (st.friends.length - 1) + 'ひき ふえました') +
+        st.both ? (st.asked && st.both === st.asked ? 'ぜんぶ 両方できました！' : '仲間が ' + (st.friends.length - 1) + '匹 ふえました') +
           '<br><span class="k-line">' + st.friends.join('') + '</span>' :
         st.correct ? '🧮 けいさんは ばっちり' :
         '🥁 まずは、たいこだけでも<br>だいじょうぶ';

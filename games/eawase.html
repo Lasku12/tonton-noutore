@@ -77,7 +77,7 @@
   place-items: center;
   font-style: normal;
   font-weight: 800;
-  font-size: calc(var(--fs) * 0.42);
+  font-size: calc(var(--fs) * 0.32);
   line-height: 1;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.93);
@@ -92,7 +92,7 @@
   line-height: 1;
 }
 
-.ew-clock { width: 1.3em; height: 1.3em; display: block; }
+.ew-clock { width: 1.04em; height: 1.04em; display: block; }
 
 .ew-card.done .ew-front {
   border-color: var(--ok);
@@ -111,7 +111,7 @@
   left: 50%;
   top: 6%;
   z-index: 2;
-  font-size: calc(var(--fs) * 0.7);
+  font-size: calc(var(--fs) * 0.55);
   line-height: 1;
   pointer-events: none;
   animation: ew-spark 0.8s ease-out both;
@@ -131,6 +131,7 @@
   font-weight: 800;
   text-align: center;
   line-height: 1.25;
+  white-space: pre-line;
 }
 
 .ew-note.good { color: var(--ok); }
@@ -149,23 +150,71 @@
 
 .ew-foot [hidden] { display: none; }
 
-/* ぜんぶそろったあとの「まめちしき」 */
+/* ぜんぶそろったあと：集めた絵がならんだ「けしき」と、まめちしき */
 .ew-end {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: calc(12px + env(safe-area-inset-bottom));
-  z-index: 4;
-  padding: 14px 16px 16px;
-  background: #fffdf6;
-  border: 4px solid var(--c1);
-  border-radius: 22px;
-  box-shadow: 0 8px 30px rgba(60, 40, 10, 0.3);
-  animation: ew-up 0.35s ease-out;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
 }
 
-.ew-end h2 { margin: 0 0 4px; font-size: 19px; color: var(--c1); }
-.ew-end p { margin: 0 0 14px; font-size: 22px; font-weight: 700; line-height: 1.55; }
+.ew-scene {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  /* s1〜s2 が空（かべ）、g1〜g2 が地面（ゆか） */
+  background: linear-gradient(var(--s1), var(--s2) 56%, var(--g1) 56%, var(--g2));
+  box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.55);
+  animation: ew-fade 0.5s ease-out;
+}
+
+.ew-scene h2 {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  z-index: 3;
+  margin: 0;
+  padding: 3px 18px;
+  font-size: 19px;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 999px;
+  transform: translateX(-50%);
+}
+
+.ew-thing {
+  position: absolute;
+  left: var(--x);
+  bottom: var(--y);
+  margin-left: calc(var(--size) / -2);
+  width: var(--size);
+  text-align: center;
+  font-size: var(--size);
+  font-weight: 800;
+  line-height: 1.12;
+  color: #2a1f14;
+  filter: drop-shadow(0 4px 2px rgba(0, 0, 0, 0.22));
+  animation: ew-land 0.55s ease-out both;
+  animation-delay: calc(0.35s + var(--i) * 0.13s);
+}
+
+.ew-thing > span { display: block; animation: ew-sway 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * -0.37s); transform-origin: 50% 100%; }
+
+.ew-fact {
+  flex: none;
+  padding: 10px 16px 12px;
+  background: #fffdf6;
+  border: 3px solid var(--c1);
+  border-radius: 20px;
+}
+
+.ew-fact h3 { margin: 0; font-size: 17px; color: var(--c1); }
+.ew-fact p { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.5; }
+.ew-end .primary { flex: none; padding: 13px; margin-bottom: 6px; }
 
 @keyframes ew-deal {
   0% { opacity: 0; transform: translateY(-14px) scale(0.9); }
@@ -195,9 +244,25 @@
   100% { opacity: 0; transform: translate(-50%, -70%) scale(1); }
 }
 
-@keyframes ew-up {
-  0% { opacity: 0; transform: translateY(60px); }
+/* 字のテーマは、書き初めのように白い紙に */
+.ew-thing.paper { width: calc(var(--size) * 1.45); margin-left: calc(var(--size) * -0.725); }
+.ew-thing.paper > span { padding: 0.18em 0 0.26em; background: #fff; border-radius: 3px; }
+
+@keyframes ew-fade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes ew-land {
+  0% { opacity: 0; transform: translateY(-90px) scale(0.7); }
+  55% { opacity: 1; transform: translateY(0) scale(1.06, 0.92); }
+  75% { transform: translateY(-9px) scale(0.98, 1.03); }
   100% { opacity: 1; transform: none; }
+}
+
+@keyframes ew-sway {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(2.5deg); }
 }
 
 @keyframes ew-pop {
@@ -219,7 +284,7 @@
  * - むずかしいは、まいすうが多いうえに「にている絵」になる。
  * - ちがったときは、見くらべる時間をたっぷり取る。おぼえたら、次のカードにさわればすぐ進める。
  * - なかなかそろわないときだけ「ちらっと見る」が出る。
- * - ぜんぶそろうと、テーマにちなんだ「まめちしき」が1つ読める（facts。たしかなことだけを書く）。
+ * - ぜんぶそろうと、集めた絵が1つの「けしき」になり、テーマの「まめちしき」が1つ読める（facts。たしかなことだけを書く）。
  */
 (function () {
   'use strict';
@@ -247,30 +312,39 @@
   // 「絵:よび名」を空白でならべる。古いスマホでも出るように、2018年までの絵文字だけを使う。
   const THEMES = [
     { key: 'kudamono', title: 'くだもの', mark: '🍓', color: 'green',
+      scene: ['#bfe6ff', '#eefaff', '#93d06d', '#5fae48'],
       pics: '🍎:りんご 🍌:バナナ 🍇:ぶどう 🍊:みかん 🍓:いちご 🍉:すいか 🍑:もも 🍒:さくらんぼ 🍍:パイナップル 🍋:レモン 🥝:キウイ 🍐:なし',
       facts: ['いちごの表面の つぶつぶ。じつは あの1つ1つが、ほんとうの「実」です。', 'バナナは木ではなく、とても大きな「草」になります。'] },
     { key: 'doubutsu', title: 'どうぶつ', mark: '🐾', color: 'orange',
+      scene: ['#c9ecff', '#f3fbff', '#a9d86d', '#74b544'],
       pics: '🐶:いぬ 🐱:ねこ 🐰:うさぎ 🐼:パンダ 🐵:さる 🐷:ぶた 🐸:かえる 🐘:ぞう 🦁:ライオン 🐧:ペンギン 🐢:かめ 🐔:にわとり 🐴:うま',
       facts: ['ペンギンにも ひざがあります。羽の中に かくれているだけです。', 'ぞうの鼻には、骨がありません。ぜんぶ筋肉でできています。'] },
     { key: 'gohan', title: 'ごはん', mark: '🍚', color: 'navy',
+      scene: ['#ffe6bf', '#fff6e2', '#cf9355', '#a86d35'],
       pics: '🍙:おにぎり 🍣:おすし 🍜:ラーメン 🍛:カレー 🍤:えびフライ 🍱:おべんとう 🍞:パン 🍳:目玉やき 🍲:おなべ 🍢:おでん 🥟:ぎょうざ 🍝:スパゲッティ',
       facts: ['おでんの もとは、とうふに みそをぬった「田楽」です。', 'カレーライスは、明治のころに広まりました。'] },
     { key: 'oyatsu', title: 'おやつ', mark: '🍰', color: 'pink',
+      scene: ['#ffdbe7', '#fff5f9', '#f5bdce', '#e58fab'],
       pics: '🍡:おだんご 🍰:ケーキ 🍩:ドーナツ 🍦:ソフトクリーム 🍮:プリン 🍧:かき氷 🍘:おせんべい 🍫:チョコレート 🍬:あめ 🍪:クッキー 🍵:お茶 ☕:コーヒー',
       facts: ['「プリン」は、英語の「プディング」が なまった よび名です。', 'ソフトクリームの日は、7月3日。日本で はじめて売られた日です。'] },
     { key: 'norimono', title: 'のりもの', mark: '🚉', color: 'teal',
+      scene: ['#a9d8ff', '#e8f5ff', '#8f979f', '#666e77'], up: '✈️🚁🚀',
       pics: '🚗:車 🚌:バス 🚲:自転車 ✈️:ひこうき 🚢:船 🚁:ヘリコプター 🚀:ロケット 🚜:トラクター 🚂:きかん車 🚄:新幹線 🚑:救急車 🚒:消防車 ⛵:ヨット',
       facts: ['東海道新幹線が走りはじめたのは 1964年。東京オリンピックの年です。', '日本で はじめての鉄道は 1872年。新橋と横浜の間を走りました。'] },
     { key: 'umi', title: '海のなかま', mark: '🌊', color: 'navy',
+      scene: ['#8fdcf8', '#2f9bd6', '#ecdaa8', '#d3b87a'], up: '🐟🐡🦑🐬🐳🦈',
       pics: '🐟:さかな 🐡:ふぐ 🐙:たこ 🦑:いか 🦀:かに 🦐:えび 🐬:いるか 🐳:くじら 🐢:かめ 🐚:貝がら 🦈:さめ 🐧:ペンギン',
       facts: ['たこの心臓は、3つあります。', 'いるかは、脳を半分ずつ休ませて ねむります。'] },
     { key: 'dougu', title: '家にあるもの', mark: '🏠', color: 'teal',
+      scene: ['#fff3da', '#ffe9c4', '#c99d6e', '#a4764a'], up: '⏰💡',
       pics: '⏰:目ざまし時計 👓:めがね 🔑:かぎ ☂️:かさ ✂️:はさみ 👛:さいふ 📞:電話 📷:カメラ 💡:電球 👒:ぼうし 📻:ラジオ ✏️:えんぴつ',
       facts: ['エジソンの電球には、京都の竹が使われていました。', 'えんぴつ1本で、およそ50キロメートルの線が書けるそうです。'] },
     { key: 'wa', title: '日本のもの', mark: '🏮', color: 'pink',
+      scene: ['#22305f', '#5563a5', '#4a8f5c', '#2b6340'], up: '🏮🎐🎏🎆',
       pics: '🏮:ちょうちん 🎐:ふうりん 🎎:おひなさま 🎏:こいのぼり ⛩️:とりい 🗻:富士山 👘:きもの 🥁:たいこ 👺:てんぐ 🏯:お城 ♨️:温泉 🎆:花火',
       facts: ['富士山の高さは 3776メートル。「みななろう」と おぼえます。', 'ふうりんは もともと、魔よけに つるすものだったと いわれます。'] },
     { key: 'hana', title: '花とみどり', mark: '🌼', color: 'purple',
+      scene: ['#d3efff', '#f4fcff', '#8fd16f', '#5da646'],
       pics: '🌸:さくら 🌻:ひまわり 🌹:ばら 🌷:チューリップ 🌵:サボテン 🍁:もみじ 🍀:クローバー 🌴:やしの木 🍄:きのこ 🌾:いね 💐:花たば',
       facts: ['ひまわりが太陽を追いかけるのは、若いうちだけです。', 'チューリップの花は、朝ひらいて、夕方に とじます。'] },
   ];
@@ -278,18 +352,23 @@
   // 季節の絵（その時期だけ出る）
   const SEASON = {
     shougatsu: { key: 'shougatsu', title: 'お正月', mark: '🎍', color: 'orange',
+      scene: ['#ff8f5e', '#ffe3a6', '#fbf7ee', '#e3d8c4'], up: '🌅🦅🏮🔔',
       pics: '🎍:かどまつ 🌅:初日の出 🗻:富士山 🦅:たか 🍆:なすび ⛩️:初もうで 🍊:みかん 🏮:ちょうちん 🦐:えび 🔔:除夜のかね 🍶:おとそ 🍵:お茶',
       facts: ['初夢に見ると よいのは「一富士、二鷹、三なすび」。', 'おせちの えびには「腰がまがるまで 長生きを」という願いが こめられています。', '除夜のかねは、108回つきます。'] },
     fuyu: { key: 'fuyu', title: '冬', mark: '⛄', color: 'navy',
+      scene: ['#3c5a8c', '#9dbbe0', '#ffffff', '#dfeaf5'], up: '❄️',
       pics: '⛄:雪だるま ❄️:雪 🍊:みかん 🧣:マフラー 🧤:手ぶくろ 🍲:おなべ 🍢:おでん 🦀:かに 🎁:プレゼント 🎿:スキー ☕:コーヒー 👹:おに',
       facts: ['雪の結晶は、どれも六角形が もとになっています。', '節分は「季節を分ける日」。むかしは、年に4回ありました。'] },
     haru: { key: 'haru', title: '春', mark: '🌸', color: 'pink',
+      scene: ['#cfeeff', '#fff0f5', '#aadb71', '#7bbd48'], up: '🐝🦋🎏',
       pics: '🌸:さくら 🌷:チューリップ 🍓:いちご 🐝:みつばち 🦋:ちょうちょ 🎎:おひなさま 🎏:こいのぼり 🍡:おだんご 🐣:ひよこ 🎒:ランドセル 🌱:ふたば 🐸:かえる',
       facts: ['ソメイヨシノは、江戸時代の おわりごろに生まれた さくらです。', 'みつばち1ぴきが一生に集める はちみつは、小さなスプーン1ぱいほどだそうです。'] },
     natsu: { key: 'natsu', title: '夏', mark: '🌻', color: 'teal',
+      scene: ['#5fc3f2', '#cdf1ff', '#f5e2ac', '#e0c06d'], up: '🎐🎆☔',
       pics: '🌻:ひまわり 🍉:すいか 🎐:ふうりん 🎆:花火 🍧:かき氷 🐚:貝がら 👒:むぎわらぼうし 🎋:七夕 ☔:雨 🐌:かたつむり 🦀:かに 🌽:とうもろこし',
       facts: ['花火の「たまや」「かぎや」は、江戸の花火屋さんの名前です。', 'かたつむりにも歯があります。それも、1万本くらい。'] },
     aki: { key: 'aki', title: '秋', mark: '🍁', color: 'orange',
+      scene: ['#ffc98a', '#fff0d2', '#db9444', '#b36b25'], up: '🍁🎑',
       pics: '🍁:もみじ 🍄:きのこ 🌰:くり 🎑:お月見 🐿️:りす 🍇:ぶどう 🍠:やきいも 🌾:いね 🐟:さんま 🍐:なし 🎃:かぼちゃ 📚:読書',
       facts: ['さんまは「秋刀魚」。秋にとれる、刀のような魚です。', 'りすが うめて わすれた木の実から、木が育つことも あります。'] },
   };
@@ -312,26 +391,33 @@
   // むずかしい用：にている絵・字
   const LOOKALIKE = [
     { key: 'kao', title: 'どうぶつの顔', mark: '🐾', color: 'orange',
+      scene: ['#c9ecff', '#f3fbff', '#a9d86d', '#74b544'],
       pics: '🐶:いぬ 🐺:おおかみ 🦊:きつね 🐻:くま 🐨:コアラ 🐼:パンダ 🐯:とら 🦁:ライオン 🐱:ねこ 🐰:うさぎ 🐹:ハムスター 🐭:ねずみ 🐮:うし 🐷:ぶた',
       facts: ['とらの しまもようは、1頭ずつ みんな ちがいます。', 'コアラの赤ちゃんは、生まれたとき 2センチほどしか ありません。'] },
     { key: 'hyoujou', title: 'いろんな顔', mark: '😊', color: 'purple',
+      scene: ['#ffec9e', '#fff9dd', '#ffb966', '#ee8c30'],
       pics: '😀:にこにこ 😂:大わらい 😍:うっとり 😴:すやすや 😎:かっこいい 😭:わんわん泣く 😡:ぷんぷん 😱:びっくり 🤔:うーん 😷:マスク 😋:おいしい 😇:天使',
       facts: ['絵文字は、日本の携帯電話から世界に広まりました。英語でも「emoji」です。'] },
     { key: 'tori', title: '鳥', mark: '🐦', color: 'teal',
+      scene: ['#7ccbff', '#e6f7ff', '#8fcf6b', '#5a9f45'], up: '🐦🦆🦅🦉🦜',
       pics: '🐔:にわとり 🐧:ペンギン 🐦:小鳥 🦆:かも 🦅:わし 🦉:ふくろう 🐤:ひよこ 🐣:生まれたて 🐓:おんどり 🦃:七面鳥 🦜:オウム 🦚:くじゃく',
       facts: ['ふくろうは、首を ぐるりと うしろまで回せます。', 'にわとりは、いちばん強い1羽から 順番に鳴くそうです。'] },
     { key: 'kuruma', title: '車', mark: '🚦', color: 'navy',
+      scene: ['#bfe0ff', '#eef7ff', '#8f979f', '#666e77'],
       pics: '🚗:じょうよう車 🚕:タクシー 🚙:ワゴン車 🚌:バス 🚓:パトカー 🚑:救急車 🚒:消防車 🚚:トラック 🚛:大きいトラック 🚜:トラクター 🏎️:レーシングカー',
       facts: ['消防車の赤は「朱色」と、きまりで決められています。'] },
     // 時計は、絵文字だと針が細くて見えにくいので、自分で描く（clock）。0.5 は半
     { key: 'tokei', title: '時計', mark: '⏰', color: 'green', draw: clock,
+      scene: ['#dcefe0', '#f6fcf7', '#a5835d', '#7a5b39'],
       pics: '1:1時 2:2時 3:3時 4:4時 5:5時 6:6時 7:7時 8:8時 9:9時 10:10時 11:11時 12:12時 1.5:1時半 3.5:3時半 5.5:5時半 7.5:7時半 9.5:9時半 11.5:11時半',
       facts: ['時計の針が右まわりなのは、日時計の かげの動きを まねたからと いわれます。', '「時の記念日」は、6月10日です。'] },
     // にている字は、かならず2つ1組で出す（いぬ と ふとい、など）
     { key: 'kanji', title: 'にている漢字', mark: '漢', color: 'pink', couples: true,
+      scene: ['#fffefb', '#fff9ec', '#d8574e', '#b0362d'],
       pics: '犬:いぬ 太:ふとい 木:き 本:ほん 日:ひ 目:め 白:しろ 百:ひゃく 貝:かい 見:みる 鳥:とり 島:しま 牛:うし 午:うま 石:いし 右:みぎ',
       facts: ['「島」は、鳥が山に とまる形から できた字と いわれます。', '「本」は、木の根もとに しるしをつけた字です。'] },
     { key: 'kana', title: 'にているひらがな', mark: 'あ', color: 'purple', couples: true,
+      scene: ['#fffefb', '#f7f1ff', '#8f7ad8', '#6a53bd'],
       pics: 'ぬ:ぬ め:め わ:わ ね:ね る:る ろ:ろ は:は ほ:ほ き:き さ:さ ら:ら ち:ち',
       facts: ['「め」は「女」、「ぬ」は「奴」という漢字を くずして できました。', '「は」は「波」、「ほ」は「保」という漢字から できました。'] },
   ];
@@ -354,8 +440,11 @@
     const day = d.getDate();
     if ((m === 12 && day >= 26) || (m === 1 && day <= 15)) {
       const year = d.getFullYear() + (m === 12 ? 1 : 0);
-      const eto = ETO[(year + 8) % 12];
-      return Object.assign({}, SEASON.shougatsu, { pics: SEASON.shougatsu.pics + ' ' + eto, must: eto.split(':')[0] });
+      const eto = ETO[(year + 8) % 12].split(':');
+      return Object.assign({}, SEASON.shougatsu, {
+        pics: SEASON.shougatsu.pics + ' ' + eto[0] + ':' + (m === 12 ? '来年' : '今年') + 'のえと・' + eto[1],
+        must: eto[0],
+      });
     }
     return m <= 2 || m === 12 ? SEASON.fuyu : m <= 5 ? SEASON.haru : m <= 8 ? SEASON.natsu : SEASON.aki;
   }
@@ -457,7 +546,7 @@
       // 絵の大きさを、カードの大きさに合わせる
       function fit() {
         if (!document.body.contains(grid)) { window.removeEventListener('resize', fit); return; }
-        grid.style.setProperty('--fs', Math.floor(Math.min(cards[0].el.clientWidth, cards[0].el.clientHeight) * 0.63) + 'px');
+        grid.style.setProperty('--fs', Math.floor(Math.min(cards[0].el.clientWidth, cards[0].el.clientHeight) * (theme.couples ? 0.7 : 0.84)) + 'px');
       }
       fit();
       window.addEventListener('resize', fit);
@@ -496,14 +585,15 @@
         api.sound.pop();
 
         // ことばは、絵の名前だけをそっと出す（声に出して読むと、場所といっしょにおぼえやすい）。
-        // 「さっき見ましたよ」は、ついさっき見た絵のときに、ときどきだけ。毎回言うと、せめているように聞こえるため。
+        // 相手がもう出ているときは、ときどきだけ知らせる。「さっき見ましたよ」のような、見た人の話にはしない
+        // （忘れたことを責めているように聞こえるため）。いつも、カードのほうの話にする。
         if (!st.first) {
           st.first = c;
           const mate = mateOf(c);
           if (!st.moves) note(c.name + '。もう1まい、めくってね');
           else if (mate.seen && st.moves - mate.seen <= 3 && st.moves - (st.told || -9) >= 4) {
             st.told = st.moves;
-            note(c.name + '。さっき見ましたよ');
+            note(c.name + 'の相手は、もう出ていますよ');
           } else note(c.name);
           return;
         }
@@ -548,10 +638,11 @@
           st.time = api.elapsed();
           note('🎉 ぜんぶ そろいました！', 'good');
           setTimeout(function () { grid.classList.add('fin'); }, 650);
-          setTimeout(ending, 1400 + cards.length * 40);
+          setTimeout(ending, 2300 + cards.length * 40); // ぜんぶ表になった所を、ゆっくり眺めてもらう
           return;
         }
-        note((st.run >= 2 ? st.run + '組つづけて！ ' : remembered ? 'おぼえてた！ ' : 'ラッキー！ ') + a.name, 'good');
+        note((st.run >= 2 ? st.run + '組つづけて！ ' : remembered ? 'おぼえてた！ ' : 'ラッキー！ ') + a.name +
+          (pairs - st.found === 1 ? '\nさあ、さいごの1組！' : ''), 'good');
       }
 
       function differ(a, c, near) {
@@ -560,21 +651,49 @@
         st.shown = [a, c];
         st.quiet = Date.now() + QUIET_MS;
         st.timer = setTimeout(closeShown, lv.show);
-        note(near ? 'おしい！ すぐ近くですよ' : a.name + ' と ' + c.name);
+        note(near ? 'おしい！ ' + a.name + 'の相手は、すぐ近く' : a.name + ' と ' + c.name);
         if (st.dry >= lv.help) offerHelp(true);
       }
 
-      // さいごのお楽しみ：テーマにちなんだ まめちしき。読みおわるまで待つ（時間はもう止まっている）
+      // さいごのお楽しみ：集めた絵が、1つの けしき になる。まめちしきを読みおわるまで待つ（時間はもう止まっている）
       function ending() {
         if (!document.body.contains(grid)) return;
+        const sc = theme.scene;
         const box = document.createElement('div');
         box.className = 'ew-end';
         box.style.setProperty('--c1', color[0]);
-        box.innerHTML = '<h2>' + theme.mark + ' ' + theme.title + 'の まめちしき</h2><p>' + pick(theme.facts) + '</p>' +
+        box.innerHTML = '<div class="ew-scene" style="--s1:' + sc[0] + ';--s2:' + sc[1] + ';--g1:' + sc[2] + ';--g2:' + sc[3] + '">' +
+          '<h2>' + (theme.couples ? '' : theme.mark + ' ') + theme.title + '、できあがり！</h2><div class="ew-things"></div></div>' +
+          '<div class="ew-fact"><h3>まめちしき</h3><p>' + pick(theme.facts) + '</p></div>' +
           '<button type="button" class="primary">けっかを見る ›</button>';
         box.querySelector('button').addEventListener('click', api.finish);
+        stage.innerHTML = '';
         stage.appendChild(box);
         api.sound.pop();
+
+        // 空をとぶもの・泳ぐもの（theme.up）は上に。残りは、うしろの列と手前の列に分ける。富士山とお城は、うしろに大きく
+        const BIG = '🗻🏯';
+        const isBig = function (p) { return BIG.indexOf(p.pic) >= 0; };
+        const up = shuffle(picks.slice()).filter(function (p) { return (theme.up || '').indexOf(p.pic) >= 0; }).slice(0, 4);
+        const rest = shuffle(picks.filter(function (p) { return up.indexOf(p) < 0; }));
+        rest.sort(function (p, q) { return isBig(q) - isBig(p); });
+        const half = Math.floor(rest.length / 2);
+        const scene = box.querySelector('.ew-scene');
+        const zoom = Math.max(1, Math.min(1.4, scene.clientHeight / 340)); // たてに長い画面では、大きく
+        let no = 0;
+        box.querySelector('.ew-things').innerHTML = [
+          { list: up, y: 57, wave: 8, size: 56 },
+          { list: shuffle(rest.slice(0, half)), y: 36, wave: 3, size: 58 },
+          { list: rest.slice(half), y: 7, wave: 5, size: 70 },
+        ].map(function (ln) {
+          const m = ln.list.length;
+          return ln.list.map(function (p, k) {
+            const x = 50 + (k - (m - 1) / 2) * Math.min(27, 78 / Math.max(1, m - 1)); // 少ないときは、まん中に寄せる
+            const size = Math.min(ln.size * zoom, scene.clientWidth / Math.max(m, 3)) * (theme.couples ? 0.62 : isBig(p) ? 1.45 : 1);
+            return '<div class="ew-thing' + (theme.couples ? ' paper' : '') + '" style="--i:' + no++ + ';--x:' + x.toFixed(1) + '%;--y:' + (ln.y + (k % 2) * ln.wave) +
+              '%;--size:' + size.toFixed(0) + 'px"><span>' + (theme.draw ? theme.draw(Number(p.pic)) : p.pic) + '</span></div>';
+          }).join('');
+        }).join('');
       }
 
       // おたすけ：ふせてあるカードを、すこしの間だけぜんぶ見せる

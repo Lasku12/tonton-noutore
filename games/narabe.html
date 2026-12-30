@@ -89,7 +89,7 @@
   animation: narabe-fill var(--ms, 2000ms) linear both;
 }
 @keyframes narabe-fill { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
-.narabe-spare { font-size: 17px; color: var(--muted); }
+.narabe-spare { font-size: 17px; color: var(--muted); word-break: keep-all; }
 
 /* 結果画面：きょうのことば */
 .narabe-extra { background: #fff; border: 2px solid var(--line); border-radius: var(--r); padding: 12px 16px; }
@@ -98,7 +98,7 @@
 .narabe-flower { text-align: center; margin: 0 0 8px; }
 .narabe-flower i { display: block; font-style: normal; font-size: 84px; line-height: 1.15; animation: narabe-pop 0.5s ease-out; }
 .narabe-flower b { font-size: 24px; color: var(--ng); }
-.narabe-up { margin: 0 0 8px; font-weight: 700; color: var(--a-dark); }
+.narabe-up { margin: 0 0 8px; word-break: keep-all; text-wrap: balance; font-weight: 700; color: var(--a-dark); }
 .narabe-got { display: block; font-size: 19px; font-weight: 700; }
 .narabe-open {
   display: block; width: 100%; min-height: 56px; margin-top: 10px; padding: 6px 10px; font-size: 19px; font-weight: 700; line-height: 1.4;
@@ -350,31 +350,42 @@
   Object.keys(WORDS).forEach(function (lv) {
     DATA[lv] = WORDS[lv].trim().split('\n').map(function (line) {
       const f = line.split('|');
-      return { w: f[0], icon: f[1], hint: f[2], kanji: f[3], after: f[4] || f[1] };
+      return { w: f[0], icon: f[1], hint: f[2], kanji: f[3], after: f[4] || f[1], lv: lv };
     });
   });
 
   /* さいきん出したことばをおぼえておき、ひとまわりするまで おなじことばは出さない */
   function draw(lv) {
-    const all = DATA[lv];
     const mem = Game.store.get('narabe', {}) || {};
-    const seen = mem[lv] || [];
-    const isNew = function (q) { return seen.indexOf(q.w) < 0; };
-    let pool = U.shuffle(all.filter(isNew));
-    if (pool.length < TOTAL) { // もうすぐ ひとまわり：まだ出していないことばを先に、のこりは出した中から
-      pool = pool.concat(U.shuffle(all.filter(function (q) { return !isNew(q); })));
-      mem[lv] = [];
-      Game.store.set('narabe', mem);
-    }
-    // 文字の少ないものから順に出す（だんだん むずかしく）
-    return pool.slice(0, TOTAL).sort(function (a, b) { return a.w.length - b.w.length; });
+    const lineUp = function (from, n) {
+      const seen = mem[from] || [];
+      const isNew = function (q) { return seen.indexOf(q.w) < 0; };
+      const all = U.shuffle(DATA[from].slice());
+      let pool = all.filter(isNew);
+      if (pool.length < n) { // もうすぐ ひとまわり：まだ出していないことばを先に、のこりは出した中から
+        pool = pool.concat(all.filter(function (q) { return !isNew(q); }));
+        mem[from] = [];
+      }
+      // 文字の少ないものから順に出す（だんだん むずかしく）
+      return pool.slice(0, n).sort(function (a, b) { return a.w.length - b.w.length; });
+    };
+    // やさしいは、さいごの2問だけ「ふつう」から（しめくくりに 手ごたえを）
+    const set = lv === 'easy' ? lineUp('easy', TOTAL - 2).concat(lineUp('normal', 2)) : lineUp(lv, TOTAL);
+    Game.store.set('narabe', mem);
+    return set;
   }
-  function remember(lv, w) {
+  /** おぼえておく。1回で できたことが つづいている数を返す（あそびを またいで 数える）。 */
+  function remember(q, clean, level) {
+    const lv = q.lv;
+    const w = q.w;
     const mem = Game.store.get('narabe', {}) || {};
     mem[lv] = (mem[lv] || []).concat(w);
     const g = mem.got || (mem.got = {}); // これまでに作ったことば（結果画面で数を見せる）
     g[lv] = (g[lv] || []).filter(function (x) { return x !== w; }).concat(w);
+    const run = mem.run || (mem.run = {});
+    run[level] = clean ? (run[level] || 0) + 1 : 0;
     Game.store.set('narabe', mem);
+    return run[level];
   }
   function gotCount(lv) {
     const g = ((Game.store.get('narabe', {}) || {}).got || {})[lv] || [];
@@ -448,8 +459,8 @@
       const st = api.state;
       st.n = 0;
       st.clean = 0; // 1回で できた数（まちがえず、文字のヒントも見ないで）
-      st.run = 0; // それが つづいている数
-      st.think = 0; // 考えていた時間（ミリ秒）
+      st.run = 0; // それが つづいている数（前のあそびからの つづき）
+      st.top = 0; // きょう いちばん長く つづいた数
       st.set = draw(api.level);
       st.busy = true;
       st.auto = 0;
@@ -489,9 +500,10 @@
         if (say) say.classList.remove('show'); // 前の問題の ひとことを 残さない
 
         card.className = 'narabe-card';
-        st.shade = api.level === 'easy';
+        st.shade = q.lv === 'easy'; // かげ絵と「いらない文字」は、やさしいことばだけ
         card.innerHTML = '<div class="narabe-icon' + (st.shade ? ' shade' : '') + '">' + q.icon + '</div><div class="narabe-hint">' + q.hint + '</div>' +
-          (st.shade ? '<div class="narabe-spare">（文字は 1つ あまります）</div>' : '');
+          (st.shade ? '<div class="narabe-spare">（文字は 1つ あまります）</div>'
+            : q.lv !== api.level ? '<div class="narabe-spare">（さいごの 2問は、手ごたえ あり）</div>' : '');
 
         const n = word.length;
         slotsEl.className = 'narabe-slots';
@@ -508,7 +520,7 @@
         });
 
         const letters = mix(word);
-        if (st.shade) letters.splice(U.rnd(0, n), 0, spare(q, api.level));
+        if (st.shade) letters.splice(U.rnd(0, n), 0, spare(q, q.lv));
         const per = letters.length <= 4 ? 4 : letters.length <= 6 ? 3 : 4;
         tray.className = 'narabe-tray';
         tray.style.setProperty('--tw', 'calc((100% - ' + (per - 1) * 10 + 'px) / ' + per + ')');
@@ -628,11 +640,10 @@
       }
 
       function good() {
-        st.think += Math.min(Date.now() - st.t0, 120000); // 席を立っていた時間を入れすぎない
         const q = st.q;
-        if (st.tried) st.run = 0;
-        else { st.run++; st.clean++; $('ok').textContent = st.clean; }
-        remember(api.level, q.w);
+        if (!st.tried) { st.clean++; $('ok').textContent = st.clean; }
+        st.run = remember(q, !st.tried, api.level);
+        st.top = Math.max(st.top, st.run);
         slotsEl.classList.add('done');
         tray.classList.add('done');
         card.classList.add('done');
@@ -665,7 +676,6 @@
       });
 
       function done() {
-        st.time = st.think / 1000;
         api.finish();
         const at = document.querySelector('.result .record') || document.querySelector('.result .rows');
         if (!at) return;
@@ -683,15 +693,14 @@
 
     result: function (api) {
       const st = api.state;
-      const t = Math.round(st.time || 0);
       return {
         rate: (TOTAL + st.clean) / (TOTAL * 2), // さいごまで作れれば、それだけで半分
-        // 1回でできた数が多いほど良い。同じなら早いほう。
-        record: { score: st.clean * 100000 - t, text: '1回で ' + st.clean + ' / ' + TOTAL + ' 問・' + U.time(t) },
+        // 1回でできた数が多いほど良い。おなじなら、それが つづいた数（あせらせないよう、時間は記録にしない）。
+        record: { score: st.clean * 100000 + Math.min(st.top, 9999), text: st.clean + ' / ' + TOTAL + ' 問・つづけて ' + st.top + '問' },
         rows: [
           ['作った ことば', TOTAL + ' こ'],
           ['1回で できた', st.clean + ' こ'],
-          ['考えた時間', U.time(t)],
+          ['つづけて 1回で', st.top + ' こ'],
         ],
       };
     },

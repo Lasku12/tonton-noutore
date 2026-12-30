@@ -31,13 +31,19 @@
 }
 .kotowaza-label b { font-size: 30px; font-weight: 800; line-height: 1.25; }
 .kotowaza-label i { font-style: normal; }
+.kotowaza-pic { font-size: 36px; line-height: 1.1; }
+/* えらぶボタンや ことわざ帳で、ことわざの前に置く絵 */
+.kotowaza-choices.col i,
+.kotowaza-review strong i,
+.kotowaza-page strong i { font-style: normal; font-weight: 400; margin-right: 0.35em; }
 .kotowaza-label.yes b { color: var(--ok); animation: kotowaza-pop 0.35s ease-out; }
 .kotowaza-label.no b { color: var(--a-dark); }
 
 /* 丸ゴシックには本物の太字が無く、鷹・鶴のような字がつぶれるので、ことわざは角ゴシックにする */
 .kotowaza-text,
 .kotowaza-choices button,
-.kotowaza-review strong {
+.kotowaza-review strong,
+.kotowaza-page strong {
   font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
   font-weight: 700;
 }
@@ -59,7 +65,8 @@
 .kotowaza-text .kotowaza-ph { margin: 0 0.05em; }
 .kotowaza-card rt,
 .kotowaza-choices rt,
-.kotowaza-review rt { font-size: 0.48em; font-weight: 700; }
+.kotowaza-review rt,
+.kotowaza-page rt { font-size: 0.48em; font-weight: 700; }
 .kotowaza-text.yoji rt { font-size: 0.34em; }
 
 .kotowaza-blank {
@@ -136,22 +143,69 @@
 
 .kotowaza-next { flex: none; margin: 14px 0 6px; min-height: 68px; }
 
-/* 結果画面：まちがえたことわざの見直し */
+/* 結果画面：ことわざ帳の案内と、まちがえたことわざの見直し */
+.kotowaza-rank {
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: var(--r);
+  padding: 12px 16px 14px;
+  text-align: center;
+  line-height: 1.5;
+}
+.kotowaza-rank b { display: block; font-size: 26px; font-weight: 800; color: var(--b-dark); }
+.kotowaza-rank small { display: block; font-size: 19px; color: var(--muted); }
+.kotowaza-rank .secondary { margin-top: 10px; }
+.kotowaza-rank.up { border-color: var(--gold); background: #fff3bf; }
+.kotowaza-meter { height: 14px; margin: 8px 0 4px; background: var(--bg); border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
+.kotowaza-meter i { display: block; height: 100%; background: var(--b); }
+
 .kotowaza-review { background: #fff; border: 2px solid var(--line); border-radius: var(--r); padding: 12px 16px; }
 .kotowaza-review h2 { font-size: 20px; margin: 0; }
 .kotowaza-review div { padding: 8px 0; }
 .kotowaza-review div + div { border-top: 2px dotted var(--line); }
 .kotowaza-review strong { display: block; font-size: 24px; line-height: 1.85; }
-.kotowaza-review strong em { font-style: normal; color: var(--ok); }
+.kotowaza-review em,
+.kotowaza-page em { font-style: normal; color: var(--ok); }
 .kotowaza-review p { margin: 0; font-size: 19px; line-height: 1.5; }
+
+/* ことわざ帳（画面いっぱいに重ねて出す） */
+.kotowaza-page {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.kotowaza-page > * { width: 100%; max-width: 560px; margin: 0 auto; }
+.kotowaza-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 16px calc(24px + env(safe-area-inset-bottom));
+}
+.kotowaza-page .seg { margin: 14px 0 12px; }
+.kotowaza-page .seg button { line-height: 1.3; }
+.kotowaza-page .seg small { display: block; font-size: 18px; font-weight: 700; }
+.kotowaza-page ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.kotowaza-page li { background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 8px 16px 12px; }
+.kotowaza-page strong { display: block; font-size: 24px; line-height: 1.85; }
+.kotowaza-page li p { margin: 0; font-size: 19px; line-height: 1.5; }
+.kotowaza-page li p + p { margin-top: 4px; color: var(--muted); }
+.kotowaza-rest { margin: 14px 0 0; text-align: center; color: var(--muted); }
 
 /* 縦に余裕のある画面では、文字をもう一回り大きく */
 @media (min-height: 700px) {
   .kotowaza-text { font-size: min(42px, 10.6vw); }
   .kotowaza-text.long { font-size: min(36px, 9.2vw); }
   .kotowaza-text.imi { font-size: min(29px, 7.4vw); }
-  .kotowaza-note { font-size: 23px; }
+  .kotowaza-note { font-size: 22px; }
   .kotowaza-note p + p { font-size: 20px; }
+}
+@media (min-height: 760px) {
+  .kotowaza-label { min-height: 104px; }
+  .kotowaza-pic { font-size: 62px; }
 }
 
 @media (max-height: 640px) {
@@ -196,12 +250,16 @@
   /* ---------- 問題データを使いやすい形にする ---------- */
 
   const RUBY = /\{([^|}]+)\|([^}]+)\}/g;
+  const PIC = /^[^{□ぁ-んァ-ヶ「]+/; // 本文の先頭に付けてある絵文字
 
   function ruby(s) {
     return s.replace(RUBY, '<ruby>$1<rt>$2</rt></ruby>');
   }
   function plain(s) {
     return s.replace(RUBY, '$1').replace(/ /g, '');
+  }
+  function yomi(s) {
+    return s.replace(RUBY, '$2').replace(/ /g, '');
   }
   /** 折り返してよい かたまりに分ける（まず「、」の切れ目、つぎに文節の切れ目）。□ のところには fill を入れる。 */
   function phrases(s, fill) {
@@ -212,9 +270,13 @@
     }).join('');
   }
 
-  /** ふつうの文を、「漢字＋ひらがな」のかたまりごとに折り返すようにする（ことばの途中で行が変わると読みにくいため）。 */
+  /**
+   * ふつうの文を、「漢字＋ひらがな」のかたまりごとに折り返すようにする（ことばの途中で行が変わると読みにくいため）。
+   * 「〜する｜こと」「〜した｜ほうが」のような切れ目でも折ってよい。それでも長い所は、データの側に空白を入れる。
+   */
   function sentence(s) {
     const KANJI = /[\u4e00-\u9fff々ァ-ヶー0-9]/;
+    const HEAD = /^(こと|もの|ほう|ところ|とき|ため|よう)/;
     const out = [];
     let cur = '';
     for (let i = 0; i < s.length; i++) {
@@ -222,7 +284,8 @@
       const p = s[i - 1] || '';
       const cut = c === ' ' || /[「（]/.test(c) ||
         (/[、。]/.test(p) && !/[」）]/.test(c)) ||
-        (KANJI.test(c) && !KANJI.test(p) && !/[「（]/.test(p) && cur !== 'お' && cur !== 'ご');
+        (KANJI.test(c) && !KANJI.test(p) && !/[「（]/.test(p) && cur !== 'お' && cur !== 'ご') ||
+        (cur.length >= 3 && /[ぁ-ん]/.test(p) && HEAD.test(s.slice(i, i + 3)));
       if (cut && cur) { out.push(cur); cur = ''; }
       if (c !== ' ') cur += c;
     }
@@ -233,11 +296,14 @@
   const ALL = {};
   Object.keys(KOTOWAZA).forEach(function (key) {
     ALL[key] = KOTOWAZA[key].map(function (a) {
+      const text = a[0].replace(PIC, '');
       return {
-        name: plain(a[0].replace('□', a[1])), // 記録に使う名前（問題の順番が変わっても変わらない）
-        text: a[0], answer: a[1], wrong: a[2], imi: a[3], group: a[4] || '', tip: a[5] || '',
+        name: plain(text.replace('□', a[1])), // 記録に使う名前（問題の順番が変わっても変わらない）
+        pic: (a[0].match(PIC) || [''])[0],
+        text: text, answer: a[1], wrong: a[2], imi: a[3], group: a[4] || '', tip: a[5] || '',
         yoji: key === 'yoji',
-        long: plain(a[0]).length > 13,
+        long: plain(text).length > 13,
+        same: a[2].some(function (w) { return yomi(w) === yomi(a[1]); }), // よみが同じ誤答がある（危機一髪／発 など）
       };
     });
   });
@@ -258,12 +324,16 @@
     Game.store.set(LOG_KEY, log);
   }
 
-  /** 1回ぶんの9問をえらぶ。まだ出ていないもの → 前に出てから長くたったもの の順。前にまちがえたものも2つまで まぜる。 */
+  /**
+   * 1回ぶんの9問をえらぶ。まだ出ていないもの → 前に出てから長くたったもの の順。前にまちがえたものも2つまで まぜる。
+   * よみが同じ誤答のある問題は、続くと いじわるに感じるので1問まで。
+   */
   function pickRound(level, log) {
     const usedAns = {};
     const usedGroup = {};
     const out = [];
     let again = 0;
+    let same = 0;
 
     function take(list, n) {
       const order = list.map(function (it) {
@@ -276,8 +346,9 @@
       order.forEach(function (o) {
         const it = o.it;
         if (got >= n || usedAns[it.answer] || (it.group && usedGroup[it.group])) return;
-        if (o.miss && again >= 2) return;
+        if ((o.miss && again >= 2) || (it.same && same >= 1)) return;
         if (o.miss) again++;
+        if (it.same) same++;
         usedAns[it.answer] = true;
         if (it.group) usedGroup[it.group] = true;
         out.push({ it: it, again: o.miss });
@@ -294,18 +365,127 @@
     return U.shuffle(out);
   }
 
+  /* ---------- ことわざ帳：出会ったことわざを読み返す ---------- */
+
+  const BOOK = [
+    { key: 'easy', label: 'やさしい', list: ALL.easy },
+    { key: 'normal', label: 'ふつう', list: ALL.normal },
+    { key: 'hard', label: 'むずかしい', list: ALL.hard.concat(ALL.yoji) },
+  ];
+  const ALL_COUNT = BOOK.reduce(function (n, b) { return n + b.list.length; }, 0);
+
+  // 出会った数で、よび名が変わる（1回あそぶと、多くて9つ ふえる）
+  const RANKS = [
+    [0, 'ことわざ見習い'], [20, 'ことわざ好き'], [50, 'ことわざ通'], [90, 'もの知り'],
+    [140, 'ことわざ名人'], [200, 'ことわざ博士'], [270, '生き字引'], [ALL_COUNT, 'ことわざ大明神'],
+  ];
+
+  /** 出会ったことわざの数 */
+  function metCount(log) {
+    return BOOK.reduce(function (n, b) {
+      return n + b.list.filter(function (it) { return log.d[it.name]; }).length;
+    }, 0);
+  }
+
+  /** 数 → 今のよび名と、つぎのよび名 */
+  function rankOf(n) {
+    let i = 0;
+    while (i + 1 < RANKS.length && n >= RANKS[i + 1][0]) i++;
+    const next = RANKS[i + 1];
+    return {
+      name: RANKS[i][1],
+      rate: next ? (n - RANKS[i][0]) / (next[0] - RANKS[i][0]) : 1,
+      rest: next ? 'あと ' + (next[0] - n) + ' こで「' + next[1] + '」' : 'ぜんぶ 出会いました！',
+    };
+  }
+
+  function rankHtml(n, title) {
+    const r = rankOf(n);
+    return title + '<b>' + r.name + '</b>' +
+      '<div class="kotowaza-meter"><i style="width:' + Math.round(r.rate * 100) + '%"></i></div>' +
+      '<small>' + r.rest + '</small>';
+  }
+
+  function openBook() {
+    const log = loadLog();
+    let key = Game.store.get('level.kotowaza', 'easy');
+    const page = document.createElement('div');
+    page.className = 'kotowaza-page';
+    page.setAttribute('role', 'dialog');
+    page.setAttribute('aria-label', 'ことわざ帳');
+    page.innerHTML =
+      '<header class="bar"><button type="button" class="back">‹ とじる</button><h1>📖 ことわざ帳</h1></header>' +
+      '<div class="kotowaza-scroll">' +
+      '<div class="kotowaza-rank">' + rankHtml(metCount(log), '出会った ことわざ ' + metCount(log) + ' こ') + '</div>' +
+      '<div class="seg" role="group" aria-label="むずかしさ"></div><ul></ul><p class="kotowaza-rest"></p></div>';
+    const seg = page.querySelector('.seg');
+    const ul = page.querySelector('ul');
+
+    function draw() {
+      seg.innerHTML = '';
+      BOOK.forEach(function (b) {
+        const met = b.list.filter(function (it) { return log.d[it.name]; });
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = b.key === key ? 'on' : '';
+        btn.setAttribute('aria-pressed', b.key === key);
+        btn.innerHTML = b.label + '<small>' + met.length + ' / ' + b.list.length + '</small>';
+        btn.addEventListener('click', function () { key = b.key; draw(); });
+        seg.appendChild(btn);
+        if (b.key !== key) return;
+        // 新しく出会ったものから順に
+        met.sort(function (x, y) { return log.d[y.name][0] - log.d[x.name][0]; });
+        ul.innerHTML = met.map(function (it) { return '<li>' + entryHtml(it, true) + '</li>'; }).join('');
+        page.querySelector('.kotowaza-rest').textContent = !met.length
+          ? 'まだ ありません。「' + b.label + '」であそぶと、ここに たまっていきます。'
+          : met.length < b.list.length ? 'まだ出会っていない ことわざが、あと ' + (b.list.length - met.length) + ' こ あります。' : 'ぜんぶ 出会いました！';
+      });
+    }
+    draw();
+    document.body.appendChild(page);
+
+    // スマホの「もどる」でも閉じられるように、履歴を1つ足しておく
+    history.pushState({ kotowazaBook: true }, '');
+    window.addEventListener('popstate', function close() {
+      window.removeEventListener('popstate', close);
+      page.remove();
+    });
+    page.querySelector('.back').addEventListener('click', function () {
+      this.disabled = true;
+      history.back();
+    });
+  }
+
+  /** 答えを入れたことわざと意味（ことわざ帳と、結果画面の見直しで使う） */
+  function entryHtml(it, withTip) {
+    return '<strong><i>' + it.pic + '</i>' + phrases(it.text, '<em>' + ruby(it.answer) + '</em>') + '</strong>' +
+      '<p>' + sentence(it.imi) + '</p>' +
+      (withTip && it.tip ? '<p>📖 ' + sentence(it.tip) + '</p>' : '');
+  }
+
+  // 説明画面が出るたびに、「はじめる」の下へ ことわざ帳のボタンを足す（はじめての人には出さない）
+  const app = document.getElementById('app');
+  new MutationObserver(function () {
+    const go = app.querySelector('.intro #go');
+    const n = metCount(loadLog());
+    if (go && n) go.insertAdjacentHTML('afterend', '<button type="button" class="secondary kotowaza-open">📖 ことわざ帳（' + n + ' こ）</button>');
+  }).observe(app, { childList: true });
+  app.addEventListener('click', function (e) {
+    if (e.target.closest('.kotowaza-open')) openBook();
+  });
+
   /* ---------- 画面 ---------- */
 
   Game.simple({
     id: 'kotowaza',
     emoji: '🐒',
     title: 'ことわざ穴うめ',
-    lead: 'ことわざの □ に入ることばを、4つの中からえらびます。',
+    lead: sentence('ことわざの □に入ることばを、4つの中から えらびます。'),
     rules: [
-      '「さるも □ から おちる」のように、1か所だけ かくれています。',
-      '答えると、ことわざの意味が出ます。知らなくても大丈夫。',
-      '10問あります。時間はかぎりません。',
-    ],
+      '「さるも□からおちる」なら、答えは「木」。',
+      '答えると、意味が出ます。知らなくても 大丈夫。',
+      '10問。時間は かぎりません。',
+    ].map(sentence),
 
     build: function (stage, api) {
       const st = api.state;
@@ -316,6 +496,8 @@
       st.streak = 0;
       st.ms = 0; // 考えた時間（意味を読んでいる時間は入れない）
       st.missed = [];
+      st.log = log;
+      st.met0 = metCount(log);
       st.list = pickRound(api.level, log);
 
       stage.innerHTML =
@@ -404,7 +586,7 @@
         if (st.n >= TOTAL) {
           st.time = Math.round(st.ms / 1000);
           api.finish();
-          review(st.missed);
+          addToResult(st);
           return;
         }
         st.n++;
@@ -425,7 +607,7 @@
         const it = cur.it;
         st.cur = cur;
         st.reverse = false;
-        setLabel('', cur.again ? '🔁 まえに出た ことわざだよ' : '□ に入ることばは？');
+        setLabel('', '<i class="kotowaza-pic">' + it.pic + '</i><span>' + (cur.again ? '🔁 まえに出た ことわざだよ' : '□ に入ることばは？') + '</span>');
         const blank = '<span class="kotowaza-blank">？</span>';
         const filled = '<span class="kotowaza-fill">' + ruby(it.answer) + '</span>';
         setText(it, blank);
@@ -458,7 +640,7 @@
         text.className = 'kotowaza-text imi';
         text.innerHTML = sentence('「' + target.it.imi + '」');
         hint.hidden = true;
-        setChoices(four.map(function (c) { return phrases(c.it.text, ruby(c.it.answer)); }), null, true);
+        setChoices(four.map(function (c) { return '<i>' + c.it.pic + '</i>' + phrases(c.it.text, ruby(c.it.answer)); }), null, true);
         fit([function () {}]);
       }
 
@@ -528,6 +710,7 @@
         rows: [
           ['せいかい', st.correct + ' / ' + TOTAL + ' 問'],
           ['考えた時間', U.time(st.time)],
+          ['ことわざ帳', metCount(st.log) + ' こ（＋' + (metCount(st.log) - st.met0) + '）'],
         ],
       };
     },
@@ -540,14 +723,19 @@
     return n + rest.length;
   }
 
-  /** 結果画面に、まちがえたことわざの見直しを足す。 */
-  function review(missed) {
-    if (!missed.length) return;
-    const html = '<section class="kotowaza-review"><h2>📖 もういちど 見ておこう</h2>' +
-      missed.map(function (it) {
-        return '<div><strong>' + phrases(it.text, '<em>' + ruby(it.answer) + '</em>') + '</strong><p>' + sentence(it.imi) + '</p></div>';
-      }).join('') + '</section>';
-    document.querySelector('#app .fb').insertAdjacentHTML('beforebegin', html);
+  /** 結果画面に、よび名・ことわざ帳のボタンと、まちがえたことわざの見直しを足す。 */
+  function addToResult(st) {
+    const n = metCount(st.log);
+    const up = rankOf(n).name !== rankOf(st.met0).name;
+    const html =
+      '<section class="kotowaza-rank' + (up ? ' up' : '') + '">' +
+      rankHtml(n, up ? '🎉 よび名が 変わりました！' : 'いまの よび名') +
+      '<button type="button" class="secondary kotowaza-open">📖 ことわざ帳を ひらく</button></section>' +
+      (st.missed.length
+        ? '<section class="kotowaza-review"><h2>📖 もういちど 見ておこう</h2>' +
+          st.missed.map(function (it) { return '<div>' + entryHtml(it, false) + '</div>'; }).join('') + '</section>'
+        : '');
+    app.querySelector('.fb').insertAdjacentHTML('beforebegin', html);
   }
 })();
 </script>

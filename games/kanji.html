@@ -88,7 +88,7 @@
 .kanji-flower { text-align: center; margin: 0 0 8px; }
 .kanji-flower i { display: block; font-style: normal; font-size: 84px; line-height: 1.15; animation: kanji-pop 0.5s ease-out; }
 .kanji-flower b { font-size: 24px; color: var(--ng); }
-.kanji-up { margin: 0 0 8px; font-weight: 700; color: var(--a-dark); }
+.kanji-up { margin: 0 0 8px; word-break: keep-all; text-wrap: balance; font-weight: 700; color: var(--a-dark); }
 .kanji-got { display: block; font-size: 19px; font-weight: 700; }
 .kanji-got b { white-space: nowrap; }
 .kanji-bar { display: block; height: 12px; margin-top: 4px; background: var(--bg); border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
@@ -537,12 +537,13 @@
   /* ---- 出した漢字・まちがえた漢字を、この端末におぼえておく ----
    * seen：さいきん出した（ひとまわりするまで、おなじ漢字は出ない）
    * miss：まちがえた（つぎの回に、2つまで もういちど出す）
-   * got ：読めた（ずかんに入る） */
+   * got ：読めた（ずかんに入る）
+   * run ：つづけて せいかいした数（あそびを またいで 数える） */
   function memory() {
     const m = Game.store.get('kanji', {}) || {};
     ['easy', 'normal', 'hard'].forEach(function (lv) {
       const e = m[lv] || {};
-      m[lv] = { seen: e.seen || [], miss: e.miss || [], got: e.got || [] };
+      m[lv] = { seen: e.seen || [], miss: e.miss || [], got: e.got || [], run: e.run || 0 };
     });
     return m;
   }
@@ -586,7 +587,7 @@
     return set.concat(last.map(function (w) { return { w: w, theme: theme }; }));
   }
 
-  /** おぼえておく。はじめて読めた漢字なら true を返す。 */
+  /** おぼえておく。{ first: はじめて読めた漢字か, run: つづけて せいかいした数 } を返す。 */
   function remember(lv, w, right) {
     const m = memory();
     const e = m[lv];
@@ -595,8 +596,9 @@
     e.seen = drop(e.seen).concat(w.k);
     e.miss = right ? drop(e.miss) : drop(e.miss).concat(w.k);
     if (right) e.got = drop(e.got).concat(w.k);
+    e.run = right ? e.run + 1 : 0;
     Game.store.set('kanji', m);
-    return first;
+    return { first: first, run: e.run };
   }
 
   /* ---- 漢字ずかん ---- */
@@ -677,7 +679,7 @@
     },
     rules: [
       '読みを 4つから えらぶ。',
-      '「ヒント」で 意味が 出る。',
+      '「ヒント」は 何回でも どうぞ。',
       '10問。時間は かぎらない。',
     ],
 
@@ -685,8 +687,8 @@
       const st = api.state;
       st.n = 0;
       st.correct = 0;
-      st.clean = 0; // ヒントを見ないで 正解した数
-      st.run = 0; // つづけて正解した数
+      st.run = 0; // つづけて正解した数（前のあそびからの つづき）
+      st.top = 0; // きょう いちばん長く つづいた数
       st.missed = [];
       st.fresh = []; // きょう はじめて読めた漢字
       st.set = draw(api.level);
@@ -780,23 +782,23 @@
         yomi.textContent = (w.pic ? w.pic + ' ' : '') + w.y;
         card.classList.add(right ? 'right' : 'wrong');
         showNote(noteOf(w, true) + (w.also ? '<small>「' + w.also + '」とも 読みます</small>' : ''));
-        if (remember(api.level, w, right)) st.fresh.push(w);
+        const mem = remember(api.level, w, right);
+        if (mem.first) st.fresh.push(w);
+        st.run = mem.run;
+        st.top = Math.max(st.top, st.run);
         api.progress(st.n / TOTAL);
         foot.className = 'primary kanji-foot';
         foot.disabled = false;
         foot.textContent = st.n >= TOTAL ? 'けっかを 見る' : 'つぎへ ›';
         if (right) {
           st.correct++;
-          if (!st.hinted) st.clean++;
           $('ok').textContent = st.correct;
           api.sound.ok();
-          st.run++;
           api.say(st.q.again ? 'おぼえましたね！' : st.run >= 3 ? st.run + '問 つづけて！' : U.pick(PRAISE), 'good');
           // 正解なら、読みおわるころに自分で つぎへ進む（ヒントで読んだあとなら短く）
           goSoon(st.hinted ? 1700 : 1700 + w.note.length * 45);
         } else {
           btns[i].classList.add('wrong');
-          st.run = 0;
           st.missed.push(w);
           api.sound.ng();
           api.say('おしい！', 'miss');
@@ -851,11 +853,11 @@
       const st = api.state;
       return {
         rate: st.correct / TOTAL,
-        // ゆっくり味わうあそびなので、時間は記録にしない。正解の数、おなじなら ヒントなしで読めた数。
-        record: { score: st.correct * 100000 + st.clean * 100, text: st.correct + ' / ' + TOTAL + ' 問・ヒントなし ' + st.clean + '問' },
+        // ゆっくり味わうあそびなので、時間もヒントも記録に入れない。正解の数、おなじなら つづけて正解した数。
+        record: { score: st.correct * 100000 + Math.min(st.top, 9999), text: st.correct + ' / ' + TOTAL + ' 問・つづけて ' + st.top + '問' },
         rows: [
           ['せいかい', st.correct + ' / ' + TOTAL + ' 問'],
-          ['ヒントなしで 読めた', st.clean + ' 問'],
+          ['つづけて せいかい', st.top + ' 問'],
         ],
       };
     },
