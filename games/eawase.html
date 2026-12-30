@@ -25,22 +25,22 @@
   padding: 0;
   border: none;
   background: none;
-  perspective: 700px;
   touch-action: manipulation;
   animation: ew-deal 0.32s ease-out both;
   animation-delay: calc(var(--i) * 22ms);
 }
 
+/* めくる動き：横につぶれて、開くときに面が入れかわる。
+   立体の回転（preserve-3d）は、端末によって裏の面が消えないことがあるので使わない。 */
 .ew-in {
   position: absolute;
   inset: 0 0 4px;
-  transform-style: preserve-3d;
-  transition: transform 0.26s cubic-bezier(0.3, 0.7, 0.3, 1);
+  animation: ew-close 0.24s ease-in-out;
 }
 
 .ew-card.open .ew-in,
 .ew-card.done .ew-in,
-.ew-grid.peek .ew-in { transform: rotateY(180deg); }
+.ew-grid.peek .ew-in { animation-name: ew-open; }
 
 .ew-back,
 .ew-front {
@@ -49,9 +49,18 @@
   display: grid;
   place-items: center;
   border-radius: 16px;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
+  transition: visibility 0s linear 0.12s;
 }
+
+.ew-front { visibility: hidden; }
+
+.ew-card.open .ew-front,
+.ew-card.done .ew-front,
+.ew-grid.peek .ew-front { visibility: visible; }
+
+.ew-card.open .ew-back,
+.ew-card.done .ew-back,
+.ew-grid.peek .ew-back { visibility: hidden; }
 
 /* うら：市松もよう。色と印はテーマごとに変わる */
 .ew-back {
@@ -75,7 +84,6 @@
 }
 
 .ew-front {
-  transform: rotateY(180deg);
   background: #fff;
   border: 3px solid var(--line);
   color: var(--ink);
@@ -164,10 +172,21 @@
   100% { opacity: 1; transform: none; }
 }
 
+/* 開くときと閉じるときで名前を変えておくと、そのつど動きがやり直される */
+@keyframes ew-open {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(0.05); }
+}
+
+@keyframes ew-close {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(0.05); }
+}
+
 @keyframes ew-hop {
-  0%, 100% { transform: rotateY(180deg) translateY(0) scale(1); }
-  35% { transform: rotateY(180deg) translateY(-12px) scale(1.07); }
-  65% { transform: rotateY(180deg) translateY(2px) scale(0.98); }
+  0%, 100% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-12px) scale(1.07); }
+  65% { transform: translateY(2px) scale(0.98); }
 }
 
 @keyframes ew-spark {

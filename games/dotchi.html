@@ -10,6 +10,9 @@
 <link rel="stylesheet" href="../css/style.css">
 <style>
   /* てんびん（このあそび専用） */
+  /* --h … 見えている高さの1%。iPhone の Safari はバーが出ると 1vh より小さくなるので、使えるときは dvh を使う */
+  .scale-card { --h: 1vh; }
+  @supports (height: 1dvh) { .scale-card { --h: 1dvh; } }
   .scale-card {
     flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden;
     background: linear-gradient(#ffffff 70%, #fff3df); border: 2px solid var(--line); border-radius: 22px; margin-top: 4px;
@@ -30,10 +33,10 @@
   }
   .pan.l { left: 1%; --dy: var(--ly, 0px); }
   .pan.r { right: 1%; --dy: var(--ry, 0px); }
-  .rope { flex: none; width: 74%; height: min(14vh, 124px); }
+  .rope { flex: none; width: 74%; height: min(calc(var(--h) * 14), 124px); }
   .rope path { fill: none; stroke: #a9774a; stroke-width: 3; }
   .dish {
-    width: 100%; height: min(25vh, 204px); flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 4px;
+    width: 100%; height: min(calc(var(--h) * 25), 204px); flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 4px;
     background: #fff; border: 4px solid var(--b); border-radius: 18px 18px 46px 46px; box-shadow: 0 7px 0 var(--b); color: var(--b-dark);
     font-size: 34px; font-weight: 800; line-height: 1.25; touch-action: manipulation;
   }
@@ -41,6 +44,8 @@
   .dish .val { font-size: 0.86em; color: var(--ink); background: #fff3bf; border-radius: 10px; padding: 0 8px; visibility: hidden; }
   .dish.told .val:not(.none) { visibility: visible; }
   .dish > span { white-space: nowrap; }
+  .dish { position: relative; }
+  .maru { position: absolute; left: 10px; top: 2px; font-style: normal; font-size: 30px; line-height: 1.2; color: var(--ok); }
   .dish.right { border-color: var(--ok); box-shadow: 0 7px 0 var(--ok); background: #e6f7e9; }
   .dish.wrong { border-color: #c9a27e; box-shadow: 0 7px 0 #c9a27e; background: #fff6ec; }
 
@@ -321,6 +326,7 @@
         tilt(top ? (q.R.v - q.L.v) / top * 4 : 0);
         ids.forEach(function (x) { B[x].classList.add('told'); });
         B[q.answer].classList.add('right');
+        if (q.answer !== 'same') B[q.answer].insertAdjacentHTML('afterbegin', '<i class="maru">○</i>');
         api.progress(st.n / TOTAL);
         ask.className = 'ask';
         if (right) {

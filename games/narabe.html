@@ -16,9 +16,15 @@
 }
 .narabe-card.done { border-color: var(--ok); }
 .narabe-icon { font-size: min(84px, 21vw, 11vh); line-height: 1.12; }
+/* やさしい：絵は かげだけ見せて、できたら（か、ヒントで）色をつける */
+.narabe-icon.shade { filter: brightness(0); opacity: 0.32; }
 .narabe-hint { font-size: min(23px, 6vw); font-weight: 700; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
-.narabe-kanji { font-size: min(38px, 9.6vw); font-weight: 800; line-height: 1.3; color: var(--ok); }
-.narabe-card .pop { animation: narabe-pop 0.35s ease-out; }
+.narabe-kanji {
+  position: absolute; inset: 0 0 5px; display: grid; place-items: center; line-height: 1.1; white-space: nowrap;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif;
+  font-size: min(76px, calc(86vw / var(--kn, 4))); font-weight: 600; color: var(--ok);
+}
+.narabe-card .pop, .narabe-tray .pop { animation: narabe-pop 0.35s ease-out; }
 
 .narabe-slots { flex: none; display: flex; justify-content: center; gap: 6px; margin: 12px 0 14px; }
 .narabe-slot {
@@ -32,7 +38,7 @@
 .narabe-slots.bad .narabe-slot.on:not(.keep) { border-color: var(--ng); background: #ffe3e3; animation: tile-shake 0.3s; }
 .narabe-slots.done .narabe-slot { background: var(--ok); border: 3px solid var(--ok); color: #fff; animation: narabe-jump 0.5s ease-out both; animation-delay: calc(var(--i) * 60ms); }
 
-.narabe-tray { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.narabe-tray { flex: none; position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .narabe-tile {
   width: var(--tw, 80px); height: 80px; padding: 0; margin-bottom: 5px;
   font-size: 40px; font-weight: 800; line-height: 1; color: var(--ink);
@@ -43,7 +49,7 @@
 .narabe-tray.done .narabe-tile { visibility: hidden; }
 
 .narabe-foot { flex: none; display: flex; gap: 10px; margin-top: 12px; }
-.narabe-foot button { min-height: 62px; padding: 6px 4px; font-size: 19px; line-height: 1.3; }
+.narabe-foot button { min-height: 62px; padding: 6px 4px; font-size: 21px; line-height: 1.3; }
 .narabe-foot .primary { font-size: 24px; margin-bottom: 6px; }
 .narabe-foot button:disabled { opacity: 0.45; }
 @media (max-height: 640px) {
@@ -53,6 +59,12 @@
   .narabe-tray { gap: 8px; }
   .narabe-foot { margin-top: 8px; }
   .narabe-foot button { min-height: 56px; }
+}
+/* iPhone SE の Safari など、とくに低い画面 */
+@media (max-height: 600px) {
+  .narabe-card { padding: 4px 12px; gap: 0; margin-top: 0; }
+  .narabe-icon { font-size: 9vh; }
+  .narabe-hint { font-size: 20px; line-height: 1.4; }
 }
 @keyframes narabe-in { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
 @keyframes narabe-pop {
@@ -68,7 +80,11 @@
 /* 結果画面：きょうのことば */
 .narabe-extra { background: #fff; border: 2px solid var(--line); border-radius: var(--r); padding: 12px 16px; }
 .narabe-extra h2 { font-size: 19px; margin: 0 0 8px; }
-.narabe-extra ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.narabe-up { margin: 0 0 8px; font-weight: 700; color: var(--a-dark); }
+.narabe-got { display: block; font-size: 19px; font-weight: 700; }
+.narabe-bar { display: block; height: 12px; margin-top: 4px; background: var(--bg); border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
+.narabe-bar i { display: block; height: 100%; background: var(--gold); }
+.narabe-extra ul { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .narabe-extra li { background: var(--a-soft); border-radius: 999px; padding: 4px 14px; font-weight: 700; }
 </style>
 </head>
@@ -85,6 +101,7 @@
  * 書き方（1行に1語）：  こたえ|ヒントの絵|ヒントの文|できたときに見せる書き方|できたときの絵（任意）
  *   - こたえは、ひらがなだけ か カタカナだけ。1文字が1まいの文字になる（「ゃ」「っ」「ー」も1まい）。
  *   - ヒントの文に、こたえを書かない。
+ *   - 「やさしい」の絵は こたえそのもの。はじめは かげだけ見せる。
  *   - 「ふつう」「むずかしい」の絵は、こたえそのものにしない（なぞなぞになるように）。
  * 並べかえると別のことばになる語は ALSO に書いておくと、「それも ことばですね」と返す。
  */
@@ -217,8 +234,13 @@
 `,
   };
 
-  // 並べかえると できてしまう、ヒントとは ちがう ことば
-  const ALSO = ['けいと', 'ねつき', 'かんみ', 'まくる', 'いすか', 'きぬた'];
+  // 並べかえると できてしまう、ヒントとは ちがう ことば（作っても 失敗に数えない）
+  const ALSO = ['けいと', 'ねつき', 'いすか', 'いかす', 'かんみ', 'かみん', 'みんか', 'まくる', 'まるく', 'くらさ', 'らくさ',
+    'ごりん', 'ダンパ', 'つくした', 'ろくぶて', 'さしもの', 'とびなわ', 'ひきつな', 'ごむけし', 'あげあぶら'];
+
+  const HELP = '💡 1文字 見る';
+  const PRAISE = ['せいかい！', 'おみごと！', 'さすが！', 'そのとおり！'];
+  const UP = { easy: 'ふつう', normal: 'むずかしい' };
 
   const DATA = {};
   Object.keys(WORDS).forEach(function (lv) {
@@ -232,18 +254,30 @@
   function draw(lv) {
     const all = DATA[lv];
     const mem = Game.store.get('narabe', {}) || {};
-    let seen = mem[lv] || [];
-    let fresh = all.filter(function (q) { return seen.indexOf(q.w) < 0; });
-    if (fresh.length < TOTAL) { seen = []; fresh = all; }
-    mem[lv] = seen;
-    Game.store.set('narabe', mem);
+    const seen = mem[lv] || [];
+    const isNew = function (q) { return seen.indexOf(q.w) < 0; };
+    let pool = U.shuffle(all.filter(isNew));
+    if (pool.length < TOTAL) { // もうすぐ ひとまわり：まだ出していないことばを先に、のこりは出した中から
+      pool = pool.concat(U.shuffle(all.filter(function (q) { return !isNew(q); })));
+      mem[lv] = [];
+      Game.store.set('narabe', mem);
+    }
     // 文字の少ないものから順に出す（だんだん むずかしく）
-    return U.shuffle(fresh.slice()).slice(0, TOTAL).sort(function (a, b) { return a.w.length - b.w.length; });
+    return pool.slice(0, TOTAL).sort(function (a, b) { return a.w.length - b.w.length; });
   }
   function remember(lv, w) {
     const mem = Game.store.get('narabe', {}) || {};
     mem[lv] = (mem[lv] || []).concat(w);
+    const g = mem.got || (mem.got = {}); // これまでに作ったことば（結果画面で数を見せる）
+    g[lv] = (g[lv] || []).filter(function (x) { return x !== w; }).concat(w);
     Game.store.set('narabe', mem);
+  }
+  function gotHtml(lv) {
+    const g = ((Game.store.get('narabe', {}) || {}).got || {})[lv] || [];
+    const all = DATA[lv].length;
+    const n = DATA[lv].filter(function (q) { return g.indexOf(q.w) >= 0; }).length;
+    return '<span class="narabe-got">' + (n >= all ? '🎉 ぜんぶ 作りました！' : 'これまでに 作った ことば') + '　' + n + ' / ' + all + '</span>' +
+      '<span class="narabe-bar"><i style="width:' + (n / all * 100).toFixed(1) + '%"></i></span>';
   }
 
   function mix(word) {
@@ -257,19 +291,20 @@
 
   Game.simple({
     id: 'narabe',
-    emoji: '🔤',
+    emoji: '🧩',
     title: 'ことばならべ',
     lead: 'ばらばらの 文字を 順に おして、ことばを 作ります。',
     rules: [
       '上の絵と文が、ことばのヒントです。',
       '下の文字を、ことばになる順におす。まちがえても、もどせばだいじょうぶ。',
-      'こまったら「1文字 おしえて」。8問あります。時間はかぎりません。',
+      'こまったら 💡 のボタンが たすけてくれます。8問あります。',
     ],
 
     build: function (stage, api) {
       const st = api.state;
       st.n = 0;
-      st.clean = 0; // ヒントなし・1回で できた数
+      st.clean = 0; // 1回で できた数（まちがえず、文字のヒントも見ないで）
+      st.run = 0; // それが つづいている数
       st.think = 0; // 考えていた時間（ミリ秒）
       st.set = draw(api.level);
       st.busy = true;
@@ -305,9 +340,12 @@
         st.tried = false; // まちがえた・おしえてもらった
         word = q.w;
         $('qn').textContent = st.n;
+        const say = document.getElementById('say');
+        if (say) say.classList.remove('show'); // 前の問題の ひとことを 残さない
 
         card.className = 'narabe-card';
-        card.innerHTML = '<div class="narabe-icon">' + q.icon + '</div><div class="narabe-hint">' + q.hint + '</div>';
+        st.shade = api.level === 'easy';
+        card.innerHTML = '<div class="narabe-icon' + (st.shade ? ' shade' : '') + '">' + q.icon + '</div><div class="narabe-hint">' + q.hint + '</div>';
 
         const n = word.length;
         slotsEl.className = 'narabe-slots';
@@ -339,10 +377,22 @@
         order = [];
 
         foot.innerHTML =
-          '<button type="button" class="secondary" id="back">↩ 1文字 もどす</button>' +
-          '<button type="button" class="secondary" id="help">💡 1文字 おしえて</button>';
+          '<button type="button" class="secondary" id="back">↩ もどす</button>' +
+          '<button type="button" class="secondary" id="help">' + (st.shade ? '💡 絵を 見る' : HELP) + '</button>';
         $('back').addEventListener('click', function () { if (!st.busy && order.length) take(order[order.length - 1]); });
-        $('help').addEventListener('click', function () { if (!st.busy) help(); });
+        $('help').addEventListener('click', function () {
+          if (st.busy || Date.now() - st.t0 < 400) return; // 「つぎへ」の2度おしで、ヒントが出ないように
+          if (st.shade) { // 1つめのヒントは 絵。これは 失敗に数えない
+            st.shade = false;
+            const pic = card.querySelector('.narabe-icon');
+            pic.classList.remove('shade');
+            pic.classList.add('pop');
+            this.textContent = HELP;
+            api.sound.pop();
+          } else {
+            help();
+          }
+        });
         paint();
         api.sound.pop();
         st.t0 = Date.now();
@@ -392,13 +442,14 @@
         st.busy = true;
         const made = slots.map(function (s) { return tiles[s.tile].ch; }).join('');
         if (made === word) { later(good, 180); return; }
-        st.tried = true;
+        const other = ALSO.indexOf(made) >= 0;
+        if (!other) st.tried = true;
         slots.forEach(function (s, k) { if (tiles[s.tile].ch === word[k]) s.keep = true; });
         later(function () {
           paint();
           slotsEl.classList.add('bad');
           api.sound.ng();
-          api.say(ALSO.indexOf(made) >= 0 ? '「' + made + '」も ことば！' : 'おしい！', 'miss');
+          api.say(other ? '「' + made + '」も ことば！' : 'おしい！', 'miss');
         }, 160);
         later(function () {
           slotsEl.classList.remove('bad');
@@ -431,16 +482,18 @@
       function good() {
         st.think += Math.min(Date.now() - st.t0, 120000); // 席を立っていた時間を入れすぎない
         const q = st.q;
-        if (!st.tried) { st.clean++; $('ok').textContent = st.clean; }
+        if (st.tried) st.run = 0;
+        else { st.run++; st.clean++; $('ok').textContent = st.clean; }
         remember(api.level, q.w);
         slotsEl.classList.add('done');
         tray.classList.add('done');
         card.classList.add('done');
-        card.innerHTML = '<div class="narabe-icon pop">' + q.after + '</div>' +
-          '<div class="narabe-kanji pop">' + q.kanji + '</div><div class="narabe-hint">' + q.hint + '</div>';
+        card.innerHTML = '<div class="narabe-icon pop">' + q.after + '</div><div class="narabe-hint">' + q.hint + '</div>';
+        tray.style.setProperty('--kn', Math.max(4, q.kanji.length));
+        tray.insertAdjacentHTML('beforeend', '<div class="narabe-kanji pop">' + q.kanji + '</div>');
         api.progress(st.n / TOTAL);
         api.sound.ok();
-        api.say(st.tried ? 'できました！' : 'せいかい！', 'good');
+        api.say(st.tried ? 'できました！' : st.run >= 3 ? st.run + '問 つづけて！' : U.pick(PRAISE), 'good');
         foot.innerHTML = '<button type="button" class="primary" id="next">' + (st.n >= TOTAL ? 'けっかを 見る' : 'つぎへ ›') + '</button>';
         $('next').addEventListener('click', next);
       }
@@ -451,8 +504,11 @@
         const at = document.querySelector('.result .record') || document.querySelector('.result .rows');
         if (!at) return;
         at.insertAdjacentHTML('afterend',
-          '<section class="narabe-extra"><h2>きょう 作った ことば</h2><ul>' +
-          st.set.map(function (q) { return '<li>' + q.after + ' ' + q.kanji + '</li>'; }).join('') + '</ul></section>');
+          '<section class="narabe-extra">' +
+          (st.clean >= TOTAL - 1 && UP[api.level] ? '<p class="narabe-up">この調子なら「' + UP[api.level] + '」も いけそうです！</p>' : '') +
+          '<h2>きょう 作った ことば</h2><ul>' +
+          st.set.map(function (q) { return '<li>' + q.after + ' ' + q.kanji + '</li>'; }).join('') + '</ul>' +
+          gotHtml(api.level) + '</section>');
       }
 
       next();

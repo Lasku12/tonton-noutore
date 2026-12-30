@@ -1218,3 +1218,7 @@ body.game #app {
 /* 幅のせまい画面（360px）で「むずかしい」が2行に折れないように */
 .seg button { white-space: nowrap; font-size: min(19px, 5vw); }
 .seg.wide button, .fb-item .seg button { font-size: min(16px, 4.4vw); }
+
+/* 説明・結果の画面で、中身が画面より長いときに行が縮んで重ならないように（スクロールさせる） */
+.screen.intro > *, .screen.result > * { flex-shrink: 0; }
+.bestline b { display: inline-block; font-weight: inherit; }

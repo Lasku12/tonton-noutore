@@ -93,7 +93,7 @@
 .kw-was {
   display: flex;
   align-items: center;
-  font-size: calc(var(--fs) * 0.43);
+  font-size: var(--fs2, 28px);
 }
 
 .kw-was b { font-size: 0.62em; color: var(--ok); }
@@ -228,11 +228,11 @@
     id: 'kawatta',
     emoji: '🔍',
     title: 'どこがかわった？',
-    lead: 'いたずらねこが、お店の品物を1か所だけ かえてしまいます。',
+    lead: 'いたずらねこが、お店の品物を 1つだけ かえてしまいます。',
     rules: [
       '品物をおぼえたら「おぼえた！」をおす。',
       'シャッターが開いたら、かわった所をおす。',
-      'お店は8けん。急ぎません。',
+      'お店は8けん。ごゆっくり。',
     ],
 
     build: function (stage, api) {
@@ -241,7 +241,9 @@
       st.round = 0;
       st.correct = 0;
       st.mode = 'wait'; // look / wait / choose / answer
-      st.extra = 0;     // かかった時間に入れない分（ミリ秒）。答え合わせをゆっくり見ても、記録は悪くならない
+      // かかった時間に入れない分（ミリ秒）。答え合わせをゆっくり見ても、記録は悪くならない。
+      // ねこの動きなどで前の版より長くなった待ち時間も引いて、前の版の記録とそのまま比べられるようにする。
+      st.extra = 0;
       st.alive = true;
       st.timers = [];
       st.shops = U.shuffle(SHOPS.slice()).slice(0, TOTAL);
@@ -301,7 +303,11 @@
 
       function fit() {
         if (!document.body.contains(shelf)) { window.removeEventListener('resize', fit); return; }
-        if (cells[0]) shelf.style.setProperty('--fs', Math.floor(Math.min(cells[0].clientWidth, cells[0].clientHeight) * 0.68) + 'px');
+        if (!cells[0]) return;
+        const w = cells[0].clientWidth;
+        const h = cells[0].clientHeight;
+        shelf.style.setProperty('--fs', Math.floor(Math.min(w, h) * 0.68) + 'px');
+        shelf.style.setProperty('--fs2', Math.floor(Math.min(w * 0.3, h * 0.62)) + 'px'); // 「前 → いま」の絵
       }
       window.addEventListener('resize', fit);
 
@@ -375,6 +381,7 @@
         }, 260);
         later(prank, 500);
         later(open, 1200);
+        st.extra += 200;
       }
 
       /** ねこのいたずら：1つを別の品物にかえるか、2つの場所を入れかえる。 */
@@ -422,6 +429,7 @@
           okEl.textContent = st.correct;
           api.sound.ok();
           phase('🙀 ' + (st.round >= TOTAL ? 'さすが！ また来てニャ〜' : U.pick(FOUND)), 'good');
+          st.extra += 400;
           later(nextShop, 1700);
         } else {
           cells[i].classList.add('wrong');

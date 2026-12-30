@@ -9,7 +9,6 @@
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../css/style.css">
 <style>
-.speed .seg button { white-space: nowrap; font-size: min(19px, 5vw); }
 .okane-card { justify-content: flex-start; gap: 6px; padding: 8px; }
 .okane-ask {
   flex: none;
@@ -127,9 +126,9 @@
     1000: { w: 2.25 },
     500: { w: 1.14, edge: '#a8791a', rim: '#f3d274', face: '#e2b33c', ink: '#5a3c05' },
     100: { w: 1.0, edge: '#7b848e', rim: '#eef1f5', face: '#cfd5dc', ink: '#2f363d' },
-    50: { w: 0.96, edge: '#7b848e', rim: '#eef1f5', face: '#cfd5dc', ink: '#2f363d', hole: 13 },
+    50: { w: 0.96, edge: '#7b848e', rim: '#eef1f5', face: '#cfd5dc', ink: '#2f363d', hole: 9.5 },
     10: { w: 1.02, edge: '#7a3f16', rim: '#d98a52', face: '#bd6a31', ink: '#3b1a04' },
-    5: { w: 0.98, edge: '#94720d', rim: '#ffe48a', face: '#edc63f', ink: '#5a4300', hole: 14 },
+    5: { w: 0.98, edge: '#94720d', rim: '#ffe48a', face: '#edc63f', ink: '#5a4300', hole: 10 },
     1: { w: 0.9, edge: '#9aa3ab', rim: '#ffffff', face: '#eceff2', ink: '#495057' },
   };
   const KINDS = [1000, 500, 100, 50, 10, 5, 1];
@@ -160,7 +159,7 @@
       ? '<circle cx="50" cy="50" r="' + (m.hole + 3) + '" fill="' + m.rim + '" stroke="' + m.edge + '" stroke-width="2"/><circle cx="50" cy="50" r="' + m.hole + '" fill="#1b5f67" stroke="' + m.edge + '" stroke-width="2"/>'
       : '';
     const label = m.hole
-      ? text(50, 33, v === 50 ? 31 : 32, m.ink, v) + text(50, 87, 20, m.ink, '円')
+      ? text(50, 35, v === 50 ? 36 : 39, m.ink, v) + text(50, 87, 23, m.ink, '円')
       : v === 1 ? text(50, 64, 56, m.ink, 1) : v === 10 ? text(50, 66, 50, m.ink, 10) : text(50, 64, v === 500 ? 43 : 42, m.ink, v);
     return '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="' + m.edge + '"/><circle cx="50" cy="50" r="46" fill="' + m.rim + '"/>' +
       '<circle cx="50" cy="50" r="' + (v === 500 ? 39 : 41) + '" fill="' + m.face + '"/>' + art + hole + label + '</svg>';
@@ -187,7 +186,7 @@
       return { 500: [0, 2], 100: [1, 4], 50: [0, 2], 10: [1, 4], 5: [0, 1], 1: [1, 3] };
     }
     if (n <= 3) return { 1000: [1, 1], 500: [1, 2], 100: [2, 4], 50: [1, 2], 10: [1, 4], 1: [0, 2] };
-    return { 1000: [1, 3], 500: [1, 2], 100: [2, 4], 50: [1, 3], 10: [2, 4], 5: [1, 2], 1: [1, 4] };
+    return { 1000: [1, 2], 500: [1, 2], 100: [2, 4], 50: [1, 3], 10: [2, 4], 5: [1, 2], 1: [1, 4] };
   }
   const COUNT = { easy: [3, 7], normal: [6, 10], hard: [9, 12] };
 
@@ -245,6 +244,12 @@
     const choices = wrong.concat([{ v: ans }]).sort(function (a, b) { return a.v - b.v; });
     return { list: list, ans: ans, choices: choices, place: U.pick(PLACES[level === 'hard' ? 'big' : 'small']) };
   }
+
+  /** たまったお金で買えるもの（結果画面の おたのしみ） */
+  const BUY = [
+    [500, '🍡 おだんご'], [1000, '🍰 ケーキ'], [1500, '🍜 ラーメン'], [2200, '💐 花たば'], [3000, '🍣 おすし'], [4500, '🧣 マフラー'], [6000, '🥩 すきやき'],
+    [8500, '🎭 おしばい'], [12000, '👗 あたらしい服'], [17000, '♨️ おんせん'], [22000, '🚄 りょこう'], [Infinity, '🏯 ごうかな旅'],
+  ];
 
   /* ---------- 画面 ---------- */
 
@@ -451,8 +456,9 @@
         rows: [
           ['せいかい', st.correct + ' / ' + TOTAL + ' 問'],
           ['たまったお金', '🐷 ' + yen(st.pig)],
+        ].concat(st.pig ? [['このお金で…', BUY.filter(function (b) { return st.pig < b[0]; })[0][1] + '！']] : []).concat([
           ['かんがえた時間', U.time(t)],
-        ],
+        ]),
       };
     },
   });

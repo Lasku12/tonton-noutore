@@ -138,6 +138,76 @@
           eyes(f[2], 39, 61, 43, 4.2) + O(32, 51, 4.2, '#f7b1a6') + O(68, 51, 4.2, '#f7b1a6') + L('M46 54 Q50 58 54 54', '#c8464f', 3);
       },
     },
+    // アイス：かざり／入れもの／そえもの
+    ice: {
+      n: [3, 3, 3, 3],
+      draw: function (f) {
+        const c = [['#f7a8bd', '#fff1d8'], ['#a9dcb5', '#f7a8bd'], ['#b9a1e2', '#a9dcb5']][f[0]];
+        const cup = [P('M31 56 H69 L50 98 Z', '#e6ab62') + L('M37 68 L60 78 M42 80 L56 87 M63 68 L41 78', '#b9773a', 2.6),
+          P('M27 57 H73 L67 95 H33 Z', '#8fcfe0') + L('M31 69 H69 M33 82 H67', '#fff', 5),
+          P('M28 56 H72 Q70 80 54 83 V91 H66 V97 H34 V91 H46 V83 Q30 80 28 56 Z', '#e3f2f6')][f[2]];
+        const side = f[3] === 1 ? P('M70 50 L83 14 L93 18 L79 54 Z', '#e9b872', 2.6) + L('M77 40 L86 43 M81 29 L90 32', '#b9773a', 2.2)
+          : f[3] === 2 ? L('M27 52 L15 12', INK, 3) + P('M15 12 L36 11 L20 28 Z', '#e4575f', 2.6) : '';
+        const top = f[1] === 0 ? L('M50 12 Q54 4 63 5', '#4d8f3f', 3) + '<circle cx="50" cy="15" r="7.5" fill="#d8323f" stroke="' + INK + '" stroke-width="2.6"/>'
+          : f[1] === 1 ? L('M39 24 l5 4 M52 18 l-2 6 M60 27 l5 -3 M46 34 l6 1 M36 36 l4 -3 M61 37 l-3 -4', '#c0353f', 3.4)
+          : P('M30 31 Q30 12 50 12 Q70 12 70 31 Q66 39 62 31 Q57 43 52 32 Q46 41 42 31 Q36 40 30 31 Z', '#6a4028', 2.6);
+        return side + cup + E(38, 49, 17, 15, c[1]) + E(62, 49, 17, 15, c[1]) + '<circle cx="50" cy="31" r="20" fill="' + c[0] + '" stroke="' + INK + '" stroke-width="3"/>' + top;
+      },
+    },
+    // かさ：もよう／ふち／もち手
+    kasa: {
+      n: [3, 3, 3, 3],
+      draw: function (f) {
+        const c = [['#ec6f6f', '#fff0d6'], ['#4fa3bd', '#fff0d6'], ['#f2c14a', '#fffaf0']][f[0]];
+        const edge = ['M8 52 Q10 12 50 12 Q90 12 92 52 Q82 44 71 52 Q61 44 50 52 Q39 44 29 52 Q18 44 8 52 Z', 'M8 50 Q10 12 50 12 Q90 12 92 50 Z', 'M8 48 Q10 12 50 12 Q90 12 92 48 L78 57 L64 48 L50 57 L36 48 L22 57 Z'][f[2]];
+        const mark = f[1] === 0 ? L('M50 14 Q30 24 29 45 M50 14 Q70 24 71 45', c[1], 4.5) : f[1] === 1 ? O(29, 35, 4.6, c[1]) + O(43, 26, 4.6, c[1]) + O(50, 41, 4.6, c[1]) + O(60, 27, 4.6, c[1]) + O(72, 37, 4.6, c[1])
+          : L('M22 30 Q50 16 78 30 M14 42 Q50 26 86 42', c[1], 4.5);
+        const grip = f[3] === 0 ? 'M50 48 V84 Q50 95 60 95 Q69 95 69 86' : f[3] === 1 ? 'M50 48 V84 Q50 95 40 95 Q31 95 31 86' : 'M50 48 V90';
+        return L(grip, INK, 7) + L(grip, '#b9774a', 3) + (f[3] === 2 ? '<circle cx="50" cy="90" r="7" fill="#e6ab62" stroke="' + INK + '" stroke-width="2.6"/>' : '') + L('M50 12 V4', INK, 4) + P(edge, c[0]) + mark;
+      },
+    },
+    // ちょう：はねの形／もよう／しょっかく
+    cho: {
+      n: [3, 3, 3, 3],
+      draw: function (f) {
+        const c = [['#f6a04d', '#fff0cf'], ['#7bbbe0', '#fdfdf5'], ['#ea8fb8', '#fff0f5']][f[0]];
+        const up = ['M50 46 Q40 12 16 16 Q4 34 18 50 Q34 56 50 50 Z', 'M50 46 L22 10 L6 34 L20 52 L50 50 Z', 'M50 46 Q44 20 28 14 Q26 24 10 24 Q8 48 24 52 Q38 54 50 50 Z'][f[1]];
+        const low = ['M50 52 Q30 54 22 64 Q20 84 36 84 Q48 76 50 58 Z', 'M50 52 L22 60 L28 88 L46 74 L50 60 Z', 'M50 52 Q26 54 24 66 Q26 74 34 76 L28 94 L42 78 Q49 72 50 58 Z'][f[1]];
+        const m = f[2] === 0 ? O(25, 33, 6, c[1]) + O(33, 68, 5, c[1]) : f[2] === 1 ? L('M17 28 L36 42 M14 40 L34 47 M28 66 L42 62 M31 76 L43 68', c[1], 4) : P('M24 40 L17 32 Q18 25 24 29 Q30 25 31 32 Z', c[1], 1.6) + P('M34 74 L28 67 Q29 61 34 65 Q39 61 40 67 Z', c[1], 1.6);
+        const half = P(up, c[0]) + P(low, c[0]) + m + (f[3] === 0 ? L('M48 30 L36 5', INK, 3.4) : f[3] === 1 ? L('M48 30 Q48 6 38 7 Q30 10 35 17 Q41 18 40 12', INK, 3.2) : L('M48 30 L42 12', INK, 3.4) + O(41, 9, 6, '#e4575f') + '<circle cx="41" cy="9" r="6" fill="none" stroke="' + INK + '" stroke-width="2.4"/>');
+        return half + '<g transform="translate(100 0) scale(-1 1)">' + half + '</g>' + '<ellipse cx="50" cy="54" rx="5.5" ry="25" fill="#5b4436"/>' + O(50, 29, 7, '#5b4436');
+      },
+    },
+    // くるま：形／まど／荷物／向き
+    kuruma: {
+      n: [3, 3, 3, 3, 2],
+      draw: function (f) {
+        const c = ['#e2705c', '#4f9db3', '#f2c14a'][f[0]];
+        const body = ['M8 74 V56 L22 52 L32 34 H66 L80 52 L93 56 V74 Z', 'M8 74 V34 H84 L93 54 V74 Z', 'M8 74 V54 H42 V34 H74 L86 54 L93 57 V74 Z'][f[1]];
+        const a = f[1] === 2 ? 48 : f[1] === 1 ? 16 : 32, z = f[1] === 2 ? 74 : f[1] === 1 ? 80 : 68;
+        const g = '#d9f0f7';
+        const w = f[2] === 0 ? '<rect x="' + a + '" y="40" width="' + (z - a) + '" height="13" fill="' + g + '" stroke="' + INK + '" stroke-width="2.4"/>'
+          : f[2] === 1 ? [0, 1].map(function (i) { const x = (z - a - 4) / 2; return '<rect x="' + (a + i * (x + 4)) + '" y="40" width="' + x + '" height="13" fill="' + g + '" stroke="' + INK + '" stroke-width="2.4"/>'; }).join('')
+          : '<circle cx="' + (a + 7) + '" cy="46.5" r="6.5" fill="' + g + '" stroke="' + INK + '" stroke-width="2.4"/><circle cx="' + (z - 7) + '" cy="46.5" r="6.5" fill="' + g + '" stroke="' + INK + '" stroke-width="2.4"/>';
+        const load = f[3] === 1 ? P('M44 34 V20 H68 V34 Z', '#c98d5a', 2.6) + L('M56 20 V34', '#fff0d6', 3) : f[3] === 2 ? '<circle cx="56" cy="21" r="12" fill="#7cc36b" stroke="' + INK + '" stroke-width="2.6"/>' + L('M52 11 Q48 21 52 31 M60 11 Q64 21 60 31', '#3f7a34', 2.6) : '';
+        const wheel = function (x) { return '<circle cx="' + x + '" cy="75" r="11" fill="#4a4440" stroke="' + INK + '" stroke-width="2.4"/>' + O(x, 75, 4.6, '#e9e2d6'); };
+        const s = load + P(body, c) + w + O(88, 64, 3.6, '#fff3a8') + L('M10 64 H16', '#fff', 3) + wheel(29) + wheel(72);
+        return f[4] ? '<g transform="translate(100 0) scale(-1 1)">' + s + '</g>' : s;
+      },
+    },
+    // ことり：あたま／はね／あし・とまり木／向き
+    tori: {
+      n: [3, 3, 3, 3, 2],
+      draw: function (f) {
+        const c = [['#f7d154', '#d99a1c'], ['#8ccbe6', '#3f8fb3'], ['#f3a6bf', '#cc6a8d']][f[0]];
+        const head = f[1] === 1 ? L('M61 16 Q57 7 49 10 M64 15 Q63 6 57 4 M67 15 Q71 8 69 4', c[1], 4) : f[1] === 2 ? P('M52 17 L54 4 L61 11 L67 3 L72 11 L80 6 L79 19 Z', '#f6c63c', 2.4) : '';
+        const wing = f[2] === 0 ? P('M26 50 Q38 40 56 50 Q52 70 34 68 Q26 62 26 50 Z', c[1], 2.8) : f[2] === 1 ? P('M52 56 L20 22 L14 40 L28 60 Q42 68 52 56 Z', c[1], 2.8) : P('M28 50 H56 L50 58 L46 54 L42 63 L37 57 L33 64 Z', c[1], 2.8);
+        const leg = f[3] === 0 ? L('M42 80 V93 M35 95 L42 92 L49 95 M56 80 V93 M49 95 L56 92 L63 95', '#d9822b', 3.4) : f[3] === 1 ? L('M6 90 H94', '#8a5d36', 8) + L('M78 88 Q86 78 92 82', '#4d8f3f', 4) + L('M42 80 V90 M56 80 V90', '#d9822b', 3.4) : P('M20 84 H78 L68 98 H30 Z', '#c98d5a', 2.8) + L('M24 90 H74', '#fff0d6', 3);
+        const s = P('M20 58 L2 46 L4 66 Z', c[1], 2.8) + leg + head + P('M14 58 Q18 38 42 40 Q46 12 68 13 Q88 16 84 40 Q82 84 48 84 Q18 84 14 58 Z', c[0]) + wing +
+          P('M84 30 L98 35 L83 41 Z', '#f08a34', 2.6) + O(71, 30, 4.6, INK) + O(72.6, 28.4, 1.6, '#fff');
+        return f[4] ? '<g transform="translate(100 0) scale(-1 1)">' + s + '</g>' : s;
+      },
+    },
   };
   const NAMES = Object.keys(KIND);
 
@@ -197,12 +267,9 @@
     return { pair: pair, kind: kind, cols: size[0], rows: size[1], target: target, tiles: U.shuffle(tiles) };
   }
 
-  /** 10回ぶん。5種類の絵を2回ずつ。おなじ種類は続けない。 */
+  /** 10回ぶん。10種類の絵が1回ずつ、毎回ちがう順番で出る。 */
   function makeSet(level) {
-    const a = U.shuffle(NAMES.slice());
-    let b;
-    do { b = U.shuffle(NAMES.slice()); } while (b[0] === a[4]);
-    return a.concat(b).map(function (kind, i) { return makeRound(level, i + 1, kind); });
+    return U.shuffle(NAMES.slice()).map(function (kind, i) { return makeRound(level, i + 1, kind); });
   }
 
   function stopwatch() {

@@ -62,7 +62,8 @@
   /* 説明を出すときは、品物を1行にちぢめて場所をあける */
   .brief { font-size: 21px; font-weight: 800; line-height: 1.3; text-align: center; white-space: nowrap; }
   .brief i { font-style: normal; font-size: 30px; vertical-align: -3px; }
-  .choices4.yen button { font-variant-numeric: tabular-nums; }
+  .choices4.yen button { font-variant-numeric: tabular-nums; white-space: nowrap; padding: 0 2px; }
+  .choices4.yen button.right { font-size: min(29px, 7.4vw); }
 
   /* ぴったり はらう */
   .reg.paying { justify-content: flex-start; gap: 8px; }
@@ -87,6 +88,7 @@
   .payrow button:disabled { opacity: 0.4; }
 
   @media (max-height: 700px) {
+    .choices4.yen button { height: 76px; }
     .good i { font-size: 46px; }
     .goods.two .good i { font-size: 38px; }
     .price { font-size: 26px; }
@@ -102,6 +104,34 @@
     .reg.paying .money:not(.many) .coin { --d: 46px; }
     .brief { font-size: 19px; }
     .brief i { font-size: 24px; }
+  }
+  /* とても背の低い画面（iPhone SE の Safari で、上下のバーが出ているときなど） */
+  @media (max-height: 610px) {
+    .choices4.yen { gap: 8px; margin-top: 8px; }
+    .choices4.yen button { height: 62px; margin-bottom: 4px; }
+    .reg { gap: 4px; }
+    .good { flex-direction: row; gap: 8px; }
+    .good i { font-size: 38px; }
+    .goods.two .good { flex-direction: column; gap: 0; }
+    .goods.two .good i { font-size: 30px; }
+    .goods.two .good span { font-size: 19px; }
+    .tray { padding: 2px 8px 7px; }
+    .tray-label b { font-size: 22px; }
+    .reg .coin { --d: 36px; }
+    .reg .bill { width: 76px; height: 38px; font-size: 17px; }
+    .money { min-height: 38px; gap: 4px; }
+    .ask.yes { font-size: 24px; }
+    .hh { display: none; }
+    .nextbtn { padding: 5px; }
+    .reg.paying { gap: 4px; }
+    .reg.paying .tray { min-height: 84px; }
+    .reg.paying .money:not(.many) .coin { --d: 40px; }
+    .reg.paying .ask.yes { line-height: 1.2; }
+    .purse { gap: 6px; margin-top: 8px; }
+    .purse button { min-height: 56px; }
+    .purse .coin { --d: 42px; }
+    .payrow .primary { padding: 8px 4px; }
+    .payrow .secondary { padding: 6px 4px; }
   }
 </style>
 </head>
@@ -285,9 +315,9 @@
   function howTo(q) {
     if (q.type === 'smart') {
       const odd = q.pay - 1000;
-      return 'さきに <em>' + yen(odd) + '</em> をひくと、のこりは ' + yen(q.total - odd) + '。<br><span>1,000円 － ' + yen(q.total - odd) + ' ＝ <em>' + yen(q.ans) + '</em></span>';
+      return 'はんぱの <em>' + yen(odd) + '</em> を先にひくと…<br><span>1,000円 － ' + yen(q.total - odd) + ' ＝ <em>' + yen(q.ans) + '</em></span>';
     }
-    return 'たし算で考えると…<br>' + ladder(q.total, q.pay);
+    return '<span class="hh">たし算で考えると…<br></span>' + ladder(q.total, q.pay);
   }
 
   /** 品物を1行で：🥚298円 ＋ 🐟723円 ＝ 1,021円 */
@@ -402,7 +432,7 @@
             if (b.disabled || Date.now() < openAt || skip) return;
             e.stopPropagation();
             const right = v === q.ans;
-            btns.forEach(function (x, k) { x.disabled = true; if (q.choices[k] === q.ans) x.classList.add('right'); });
+            btns.forEach(function (x, k) { x.disabled = true; if (q.choices[k] === q.ans) { x.classList.add('right'); x.textContent = '○ ' + yen(q.ans); } });
             if (!right) b.classList.add('wrong');
             body.querySelector('#tl').innerHTML = 'おつり <b>' + yen(q.ans) + '</b>';
             body.querySelector('#tm').innerHTML = moneyHtml(toMoney(q.ans), true);
@@ -528,9 +558,9 @@
         // 正解が多いほど良い。同じなら早いほう。（1000万を足してあるのは、作りかえる前の記録と入れかわるようにするため）
         record: { score: 1e7 + st.correct * 100000 - t, text: st.correct + ' / ' + TOTAL + ' 問・' + U.time(t) },
         rows: [
-          ['せいかい', st.correct + ' / ' + TOTAL + ' 問 <span style="font-size:18px">（' + U.time(t) + '）</span>'],
-          ['買ったもの<br><small>ぜんぶで ' + yen(sum(st.set.map(function (q) { return q.total; }))) + '</small>',
-            '<span style="display:inline-block;width:176px;white-space:normal;text-align:right;font-size:23px;line-height:1.35">' +
+          ['<span style="white-space:nowrap">せいかい</span>', '<span style="font-size:22px">' + st.correct + ' / ' + TOTAL + ' 問</span><span style="font-size:18px">（' + U.time(t) + '）</span>'],
+          ['<span style="white-space:nowrap">買いもの<br><b>' + yen(sum(st.set.map(function (q) { return q.total; }))) + '</b></span>',
+            '<span style="display:inline-block;width:192px;white-space:normal;text-align:right;font-size:23px;line-height:1.3;vertical-align:middle">' +
             st.set.map(function (q) { return q.goods.map(function (g) { return g.e; }).join(''); }).join('') + '</span>'],
         ],
       };

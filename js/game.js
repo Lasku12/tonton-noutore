@@ -81,14 +81,15 @@
     const el = app.querySelector('#best');
     if (!el) return;
     const b = getBest(id, key);
-    el.textContent = b ? '🏆 いままでの最高（' + KEY_LABEL[key] + '）：' + b.text : '';
+    // 記録の部分は、数字の途中で折れないように1かたまりにする
+    el.innerHTML = b ? '🏆 いままでの最高（' + KEY_LABEL[key] + '）：<b>' + b.text + '</b>' : '';
   }
 
   function showResult(app, def, res, levelKey, onAgain) {
     const rec = res.record ? saveRecord(def.id, levelKey, res.record) : null;
     const rate = clamp01(res.rate);
     const stars = rate >= 0.85 ? 3 : rate >= 0.55 ? 2 : 1;
-    const msg = ['ナイスチャレンジ！', 'いい調子！', 'すばらしい！'][stars - 1];
+    const msg = ['よくがんばりました！', 'いい調子！', 'すばらしい！'][stars - 1];
     S.fanfare(S.now() + 0.05);
 
     const plays = store.get('plays', {});
@@ -131,6 +132,10 @@
           (rec.first ? '<small>はじめての記録です</small>' : '') +
           '</div>'
         : '') +
+      '<div class="actions">' +
+      '<button type="button" class="primary" id="again">もういちど</button>' +
+      '<a class="secondary" href="../index.html">ほかのあそびへ</a>' +
+      '</div>' +
       '<section class="fb">' +
       '<h2>このあそび、どうでしたか？</h2>' +
       group('fun', [['like', '😊 すき'], ['ok', '😐 ふつう'], ['no', '😣 にがて']]) +
@@ -138,10 +143,6 @@
       group('level', [['easy', 'かんたん'], ['fit', 'ちょうどいい'], ['hard', 'むずかしい']]) +
       '<p class="fb-saved" id="saved" hidden>✓ おぼえました。ありがとう！</p>' +
       '</section>' +
-      '<div class="actions">' +
-      '<button type="button" class="primary" id="again">もういちど</button>' +
-      '<a class="secondary" href="../index.html">ほかのあそびへ</a>' +
-      '</div>' +
       '</main>';
 
     app.querySelectorAll('.fb .seg').forEach(function (seg) {

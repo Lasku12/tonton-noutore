@@ -379,7 +379,7 @@
     id: 'keisan10',
     emoji: '🔢',
     title: 'けいさん10もん',
-    lead: 'けいさんを10問。自分のペースでどうぞ。',
+    lead: 'けいさんを10問。急がず、自分のペースでどうぞ。',
     rules: [
       '答えを、4つの中からえらぶ。',
       '時間はかぎりません。ゆっくりで大丈夫。',
@@ -489,7 +489,9 @@
                 : pick(['せいかい！', 'そのとおり！', 'おみごと！', 'さすが！']);
           if (q.chant) tipEl.textContent = '♪ ' + q.chant;
           if (all) stage.querySelector('.k10-stamps').classList.add('fin');
-          setTimeout(next, all ? 2000 : q.chant ? 1100 : 850);
+          const wait = all ? 2000 : q.chant ? 1100 : 850;
+          st.extra += wait - 800; // 前の版は0.8秒。記録の比べ方をそろえるため、のびた分は時間に入れない
+          setTimeout(next, wait);
         } else {
           st.run = 0;
           btns[i].classList.add('wrong');

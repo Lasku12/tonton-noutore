@@ -47,8 +47,11 @@
 /* 黄色＝えらんだマスの たて・よこ・太わく（空いているマスだけ、うすい黄色） */
 .suudoku-cell.band { background: #ffe27a; }
 .suudoku-cell.band.blank { background: #fff3b8; }
+/* 絵のときは白い丸をしく（バナナやひよこが、黄色の上で見えにくくならないように） */
+.suudoku-board.suudoku-pic .suudoku-cell.band:not(.blank):not(.sel):not(.clash) { background: radial-gradient(circle, #fff 0 58%, #ffd84d 60%); }
 .suudoku-cell.ring { box-shadow: inset 0 0 0 4px var(--b); }
-.suudoku-cell.sel { background: #fff; box-shadow: inset 0 0 0 5px var(--a); z-index: 2; }
+.suudoku-cell.sel,
+.suudoku-cell.band.sel { background: #fff; box-shadow: inset 0 0 0 5px var(--a); z-index: 2; }
 .suudoku-cell.sel.blank span { color: var(--a); font-size: 0.8em; }
 .suudoku-cell.cross span { color: #a8977f; font-size: 0.6em; }
 
@@ -97,7 +100,7 @@
 .suudoku-keys button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--b); }
 .suudoku-keys button { position: relative; }
 .suudoku-keys button.full { background: #f1ece2; border-color: #a9bfc4; box-shadow: 0 5px 0 #a9bfc4; color: #8b9a9d; }
-.suudoku-keys button.full::after { content: "✓"; position: absolute; right: 4px; top: 3px; font-size: 15px; color: var(--ok); }
+.suudoku-keys button.full::after { content: "✓"; position: absolute; right: 2px; top: 2px; font-size: 13px; color: var(--ok); }
 
 .suudoku-tools { flex: none; display: grid; grid-template-columns: 1fr 1.3fr 1.3fr; gap: 8px; margin-top: 8px; }
 .suudoku-tools button {
@@ -134,6 +137,7 @@
 
 /* ---- 画面の高さが足りないとき：ばんめんを大きく保つために、まわりを詰める ---- */
 @media (max-height: 700px) {
+  .suudoku-again .lead { display: none; } /* 2回目からは、「はじめる」が画面に入るほうを優先 */
   .suudoku-six .hud { display: none; } /* のこりは、上の進みぐあいの棒で分かる */
   .suudoku-rule { margin-bottom: 3px; }
   .suudoku-talk { height: 58px; margin: 4px 0 6px; border-radius: 16px; }
@@ -152,8 +156,9 @@
   .suudoku-tools button { height: 48px; font-size: 17px; }
 }
 
-/* 「むずかしい」が、幅のせまい画面で2行に折れないように */
-.screen.intro .seg button { padding: 6px 0; white-space: nowrap; }
+/* 中身が画面より長いとき、最高記録の2行目が「はじめる」の下に隠れないように */
+.screen.intro > *,
+.screen.result > * { flex-shrink: 0; }
 
 /* ---- つづきから ---- */
 .suudoku-resume { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; text-align: center; }
@@ -402,13 +407,14 @@
 
   // 絵で遊ぶときの絵。色も形もちがうものを選んである（4×4 では前の4つだけ使う）。
   // 🚢 や 🌈 は、絵そのものが途中で切れていて「見切れ」に見えるので使わない。
+  // 🌙 や ⭐ のような黄色い絵は、黄色く光ったマスの上で見えなくなるので使わない。
   const THEMES = [
     { name: 'くだもの', pics: ['🍓', '🍌', '🍇', '🍊', '🍉', '🥝'] },
     { name: 'やさい', pics: ['🥕', '🍆', '🍅', '🥦', '🌽', '🍄'] },
     { name: 'どうぶつ', pics: ['🐶', '🐸', '🐰', '🐥', '🐷', '🐼'] },
     { name: 'おやつ', pics: ['🍙', '🍵', '🍡', '🍰', '🍩', '🍦'] },
     { name: 'のりもの', pics: ['🚗', '🚲', '🚀', '⛵', '🚌', '✈️'] },
-    { name: 'おてんき', pics: ['☀️', '☂️', '⛄', '🌙', '⭐', '⚡'] },
+    { name: 'みのまわり', pics: ['⏰', '☂️', '👓', '👜', '🎈', '👟'] },
     { name: 'うみ', pics: ['🐟', '🐙', '🐢', '🐚', '🐬', '🦀'] },
   ];
 
@@ -446,8 +452,8 @@
       cells += c ? '<i' + (at >= 0 && added ? ' class="new" style="animation-delay:' + (0.7 + at * 0.22) + 's"' : '') + '>' + FLOWER[c] + '</i>' : '<i class="no"></i>';
     }
     return '<section class="suudoku-bed"><h2><span>🌱 花だん</span><span>' + (filled ? '💐 ' + filled + 'つ かんせい' : '') + '</span></h2>' +
-      '<p>' + (justFull ? '花だんが いっぱいに なりました！' : added ? added + 'りん さきました。あと ' + (start + BED - all.length) + 'りんで いっぱい。'
-        : 'さいごまで とくと、花が ふえます。') + '</p>' +
+      '<p>' + phrases(justFull ? '花だんが いっぱいに|なりました！' : added ? added + 'りん さきました。|あと ' + (start + BED - all.length) + 'りんで いっぱい。'
+        : 'さいごまで とくと、|花が ふえます。') + '</p>' +
       '<div class="suudoku-soil">' + cells + '</div></section>';
   }
 
@@ -506,7 +512,8 @@
       let alive = true;
       let timers = [];
       const watch = new MutationObserver(function () { if (!document.body.contains(stage)) close(); });
-      watch.observe(document.getElementById('app'), { childList: true });
+      const root = document.getElementById('app');
+      watch.observe(root, { childList: true });
       function later(fn, ms) {
         const id = setTimeout(function () { if (alive) fn(); }, ms);
         timers.push(id);
@@ -521,7 +528,16 @@
         window.removeEventListener('resize', layout);
         if (sizer) sizer.disconnect();
         document.removeEventListener('visibilitychange', onHide);
+        root.removeEventListener('click', onQuit, true);
       }
+
+      /** さいごまで できたあとの「やめる」は、結果へ進める（せっかくの記録が消えないように）。 */
+      function onQuit(e) {
+        if (!st.over || !e.target.closest('#quit')) return;
+        e.stopPropagation();
+        api.finish();
+      }
+      root.addEventListener('click', onQuit, true);
 
       /* ---- 時計：画面を見ていない間と、お祝いの間は数えない ---- */
 
@@ -703,6 +719,7 @@
           el.firstChild.textContent = v ? face(v) : i === sel || dead ? '？' : cross ? '✕' : '';
           el.setAttribute('aria-label', (Math.floor(i / G.n) + 1) + 'だんめの ' + (i % G.n + 1) + 'ばんめ、' + (v ? face(v) : '空き'));
         });
+        ui.board.classList.toggle('suudoku-pic', pic());
         ui.marks.forEach(function (m) { m.el.classList.toggle('on', solved(m.unit)); });
         ui.pads.forEach(function (b, k) {
           const at = B.cur.reduce(function (a, v, i) { return v === k + 1 && !bad[i] ? a + 1 : a; }, 0);
@@ -1044,6 +1061,7 @@
         tipped = {};
         clashRow = 0;
         rest = false;
+        stage.querySelectorAll('.suudoku-petal').forEach(function (p) { p.remove(); }); // 前の盤の花びらを片づける
         draw();
         paint();
         layout();
@@ -1131,7 +1149,10 @@
       intro.querySelector('.suudoku-word').textContent = pic ? '絵' : '数字';
       intro.querySelectorAll('.suudoku-ex i:not(.q)').forEach(function (el, k) { el.textContent = set[k]; });
       intro.querySelector('.suudoku-ex b').textContent = set[3];
-      if (mem.garden && !intro.querySelector('.suudoku-bed')) intro.insertAdjacentHTML('beforeend', garden(0));
+      if (mem.garden && !intro.querySelector('.suudoku-bed')) {
+        intro.classList.add('suudoku-again');
+        intro.insertAdjacentHTML('beforeend', garden(0));
+      }
     }
     if (res && !res.querySelector('.suudoku-bed')) {
       (res.querySelector('.record') || res.querySelector('.rows')).insertAdjacentHTML('afterend', garden(grown));

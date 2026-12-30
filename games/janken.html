@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="../css/style.css">
 <style>
 /* あとだしじゃんけん専用の見た目 */
+.bar h1 { font-size: min(22px, 5.7vw); white-space: nowrap; }
 
 /* --h … 見えている高さの1%。iPhone の Safari はバーが出ると 1vh より小さくなるので dvh を使う */
 .janken-card,
@@ -26,6 +27,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  position: relative;
   background: linear-gradient(#fff 55%, #fff0dc);
   border: 2px solid var(--line);
   border-radius: 22px;
@@ -67,8 +69,8 @@
 .janken-card.done .janken-bubble::after { left: 25%; }
 
 .janken-bubble.long { font-size: min(44px, 11.4vw); }
+.janken-bubble.tell { font-size: min(26px, 6.7vw); line-height: 1.35; }
 .janken-bubble.talk { font-size: min(38px, 9.8vw); }
-.janken-bubble.tell { font-size: min(27px, 6.9vw); line-height: 1.35; }
 .janken-bubble small { font-size: 0.86em; color: var(--muted); font-weight: 700; }
 .janken-bubble.pop { animation: janken-pop-s 0.25s ease-out; }
 
@@ -94,8 +96,8 @@
 .janken-card.done .janken-side.me { flex-grow: 1; opacity: 1; animation: janken-in 0.25s ease-out; }
 
 .janken-face {
-  height: clamp(44px, calc(var(--h) * 17 - 40px), 104px);
-  font-size: clamp(40px, calc(var(--h) * 15 - 36px), 90px);
+  height: clamp(48px, calc(var(--h) * 19 - 42px), 118px);
+  font-size: clamp(44px, calc(var(--h) * 17 - 38px), 104px);
   line-height: 1;
   display: grid;
   place-items: center;
@@ -153,12 +155,37 @@
 .janken-end b.lose { background: #e9dfd0; color: var(--ink); }
 .janken-end b.draw { background: var(--b-soft); color: var(--b-dark); }
 
+/* 手から上へ とんでいく バナナ */
+.janken-banana {
+  position: absolute;
+  left: 25%;
+  top: 46%;
+  margin-left: -26px;
+  font-size: 52px;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 3;
+  animation: janken-fly 0.8s ease-in forwards;
+}
+
+.janken-next { display: none; margin: 0; font-size: 16px; font-weight: 700; color: var(--muted); }
+
+@media (min-height: 620px) {
+  .janken-card.miss .janken-next { display: block; }
+}
+
+/* うその名前（むずかしいの後半） */
+.janken-name.lie { color: #6741d9; }
+
+.janken-bottom { flex: none; position: relative; margin-top: 12px; }
+.janken-go { display: none; position: absolute; left: 0; right: 0; top: 50%; margin-top: -40px; }
+.janken-bottom.talk .janken-go { display: block; }
+.janken-bottom.talk .janken-btns { visibility: hidden; }
+
 .janken-btns {
-  flex: none;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
-  margin-top: 12px;
 }
 
 .janken-btns button {
@@ -201,6 +228,13 @@
   border: 3px solid var(--ok);
 }
 
+@keyframes janken-fly {
+  0% { transform: scale(0.4); opacity: 0; }
+  25% { transform: translateY(-20px) scale(1.15); opacity: 1; }
+  45% { transform: translateY(-24px) scale(1); opacity: 1; }
+  100% { transform: translate(110px, -330px) scale(0.5); opacity: 0.2; }
+}
+
 @keyframes janken-pop {
   0% { transform: scale(0.6); }
   60% { transform: scale(1.12); }
@@ -235,12 +269,12 @@
 /*
  * あとだしじゃんけん：おさるさんの手を見てから、「かってね」「まけてね」「あいこにしてね」の
  * とおりになる手を出す。つい勝ってしまうのを がまんするところが おもしろさ。
+ * 12回のあいだに場面がひとつ変わり（ACTS）、さいごに1回だけ ほんとうのじゃんけんをする。
  */
 (function () {
   'use strict';
   const U = Util;
 
-  const TOTAL = 12;
   const HANDS = [
     { pic: '✊', name: 'グー' },
     { pic: '✌️', name: 'チョキ' },
@@ -252,7 +286,22 @@
     lose: { text: 'まけてね', add: 1, tell: 'に まけるのは' },
     draw: { text: 'あいこにしてね', add: 0, tell: 'と あいこは' },
   };
-  const LV = { easy: ['win'], normal: ['win', 'lose'], hard: ['win', 'lose', 'draw'] };
+  // 場面。talk … 場面が変わるときの おさるさんのことば（「いいよ！」をおすまで待つ）
+  const ACTS = {
+    easy: [
+      { n: 6, orders: ['win'] },
+      { n: 6, orders: ['lose'], talk: { pic: '🥺', text: 'こんどは ぼくが かちたいな', sub: '「まけてね」に かわります' } },
+    ],
+    normal: [
+      { n: 8, orders: ['win', 'lose'] },
+      { n: 4, orders: ['win', 'lose', 'draw'], talk: { pic: '🤝', text: 'あいこも まぜちゃおう！', sub: 'あいこは、おなじ手だよ' } },
+    ],
+    hard: [
+      { n: 6, orders: ['win', 'lose', 'draw'], color: true },
+      { n: 6, orders: ['win', 'lose', 'draw'], color: true, lie: true, talk: { pic: '🤥', text: 'ここから うそを つくよ！', sub: 'ことばは うそ。手の絵を 見てね' } },
+    ],
+  };
+  const TOTAL = 12;
 
   // ふつう までは、ことばと色をそろえておく。むずかしい では、わざとちがう色にする。
   const COLORS = ['#b8440a', '#0b7285', '#6741d9', '#c2255c'];
@@ -266,6 +315,8 @@
   };
   const PRAISE = { win: 'せいかい！', lose: 'まけじょうず！', draw: 'ぴったり！' };
   const OOPS = { win: 'あれ、かっちゃった？', lose: 'あれ、まけちゃった？', draw: 'あれ、あいこだね' };
+  const LABEL = { win: 'かち', lose: 'まけ', draw: 'あいこ' };
+  const OTHER = { win: 'lose', lose: 'win', draw: 'draw' };
 
   /** 自分の手 me と 相手の手 foe をくらべた、自分の結果。 */
   function judge(me, foe) {
@@ -276,31 +327,44 @@
     return (q.foe + ORDERS[q.order].add) % 3;
   }
 
-  /** 12回ぶんの出題。おねがいの種類も、相手の手も、かたよらないようにする。 */
-  function makeList(level) {
-    const orders = LV[level] || LV.easy;
+  function same(a, b) {
+    return a && b && a.order === b.order && a.foe === b.foe;
+  }
+
+  /** 1場面ぶんの出題。おねがいの種類も相手の手も かたよらず、同じ問題がつづかないようにする。 */
+  function makeAct(act, before) {
+    const kinds = act.orders.slice().reverse(); // あたらしく入った おねがいを、多めに
     const list = [];
-    while (list.length + orders.length * 3 <= TOTAL) {
-      orders.forEach(function (o) {
-        HANDS.forEach(function (h, i) { list.push({ order: o, foe: i }); });
-      });
-    }
-    // 割りきれないぶん（むずかしい）は、おねがい3種類 × ちがう手 で足す
-    for (let foes = U.shuffle([0, 1, 2]), i = 0; list.length < TOTAL; i++) {
-      list.push({ order: orders[i % orders.length], foe: foes[i % 3] });
-    }
-    // 同じ問題がつづかない・同じおねがいは2回までしかつづかない、ならびになるまで切りなおす
+    let foes = [];
+    while (foes.length < act.n) foes = foes.concat(U.shuffle([0, 1, 2]));
+    for (let i = 0; i < act.n; i++) list.push({ order: kinds[i % kinds.length], foe: foes[i], act: act });
     for (let k = 0; k < 500; k++) {
       U.shuffle(list);
-      const ok = list.every(function (q, i) {
+      const ok = !same(before, list[0]) && list.every(function (q, i) {
         const a = list[i - 1];
         const b = list[i - 2];
-        if (a && a.order === q.order && a.foe === q.foe) return false;
-        return !(orders.length > 1 && a && b && a.order === q.order && b.order === q.order);
+        if (same(a, q)) return false;
+        return !(kinds.length > 1 && a && b && a.order === q.order && b.order === q.order); // 同じおねがいは2回まで
       });
       if (ok) break;
     }
     return list;
+  }
+
+  /** 1回のあそびの進みかた：問題・場面がわり・さいごの勝負 をならべたもの。 */
+  function makeSteps(level) {
+    const steps = [];
+    let last = null;
+    (ACTS[level] || ACTS.easy).forEach(function (act) {
+      if (act.talk) steps.push({ talk: act.talk });
+      makeAct(act, last).forEach(function (q) {
+        if (act.lie) q.lie = (q.foe + U.rnd(1, 2)) % 3;
+        steps.push(q);
+        last = q;
+      });
+    });
+    steps.push({ duel: true });
+    return steps;
   }
 
   Game.simple({
@@ -309,22 +373,24 @@
     title: 'あとだしじゃんけん',
     lead: 'おさるさんの手を見てから、あとだしで手を出します。',
     rules: [
-      'おさるさんが「かってね」などと言って、手を出します。',
-      'そのとおりになる手を、下の3つからえらぶ。ゆっくり考えてだいじょうぶ。12回あります。',
-      '「ふつう」は「まけてね」も まざります。「むずかしい」は「あいこにしてね」も まざって、文字の色もかわります（色は かんけいなし）。',
+      '「かってね」なら かつ手、「まけてね」なら まける手をえらぶ。',
+      'あとから出すので、ゆっくり考えてだいじょうぶ。',
+      'うまくいくと、バナナが1本もらえます。',
     ],
 
     build: function (stage, api) {
       const st = api.state;
-      st.list = makeList(api.level);
+      st.steps = makeSteps(api.level);
+      st.at = 0;
       st.n = 0;
       st.correct = 0;
+      st.missRow = 0; // つづけてまちがえた回数
       st.think = 0; // 手が出てから答えるまでの時間の合計（ミリ秒）
       st.lose = { all: 0, ok: 0 };
-      st.open = false;
+      st.mode = '';
 
       stage.innerHTML =
-        '<div class="hud"><b id="qn">1</b> / ' + TOTAL + ' 回目　せいかい <b id="ok">0</b></div>' +
+        '<div class="hud"><b id="qn">1</b> / ' + TOTAL + ' 回目　🍌 <b id="ok">0</b> 本</div>' +
         '<div class="janken-card">' +
         '<div class="janken-bubble" id="bubble" aria-live="polite"></div>' +
         '<div class="janken-field">' +
@@ -341,15 +407,20 @@
         '<div class="janken-end" id="meend"></div>' +
         '</div>' +
         '</div>' +
+        '<p class="janken-next">さわると つぎへ ›</p>' +
         '</div>' +
+        '<div class="janken-bottom">' +
         '<div class="janken-btns off">' +
         HANDS.map(function (h) { return '<button type="button"><span>' + h.pic + '</span>' + h.name + '</button>'; }).join('') +
+        '</div>' +
+        '<button type="button" class="primary janken-go">いいよ！</button>' +
         '</div>';
       const $ = function (s) { return stage.querySelector(s); };
       const card = $('.janken-card');
       const bubble = $('#bubble');
       const face = $('#face');
       const foe = $('#foe');
+      const bottom = $('.janken-bottom');
       const box = $('.janken-btns');
       const btns = Array.prototype.slice.call(box.children);
 
@@ -374,9 +445,11 @@
       let leftAt = 0;
       function onHide() {
         if (document.hidden) leftAt = Date.now();
-        else if (leftAt && st.open) st.shownAt = Date.now() - Math.max(0, leftAt - st.shownAt);
+        else if (leftAt && st.mode === 'ask') st.shownAt = Date.now() - Math.max(0, leftAt - st.shownAt);
       }
       document.addEventListener('visibilitychange', onHide);
+
+      /* ---- 表示の部品 ---- */
 
       function pop(el) {
         el.classList.remove('pop');
@@ -384,9 +457,9 @@
         el.classList.add('pop');
       }
 
-      function say(html, cls, color) {
-        bubble.innerHTML = html;
-        bubble.className = 'janken-bubble ' + (cls || '');
+      function say(text, sub, cls, color) {
+        bubble.innerHTML = text + (sub ? '<small>' + sub + '</small>' : '');
+        bubble.className = 'janken-bubble ' + (cls || (sub ? 'tell' : ''));
         bubble.style.color = color || '';
         pop(bubble);
       }
@@ -397,94 +470,187 @@
         pop(foe);
       }
 
-      function next() {
-        clearTimeout(st.wait);
-        st.skipAt = 0;
-        if (st.n >= TOTAL) { api.finish(); return; }
-        const q = st.list[st.n];
-        st.q = q;
-        st.n++;
-        $('#qn').textContent = st.n;
-        card.classList.remove('done');
-        box.classList.remove('miss');
+      function clear() {
+        card.classList.remove('done', 'miss');
+        box.className = 'janken-btns off';
+        bottom.className = 'janken-bottom';
         btns.forEach(function (b) { b.classList.remove('right', 'wrong'); });
         ['#foename', '#foeend', '#mename', '#meend', '#me', '#mark'].forEach(function (s) { $(s).textContent = ''; });
-
-        let c = USUAL[q.order];
-        if (api.level === 'hard') {
-          do { c = U.rnd(0, COLORS.length - 1); } while (c === USUAL[q.order] || c === st.color);
-        }
-        st.color = c;
-        say(ORDERS[q.order].text, q.order === 'draw' ? 'long' : '', COLORS[c]);
-
-        // じゃん・けん・ポン！（手が出るまでは、おさるさんも目をかくしている）
-        face.textContent = '🙈';
+        $('#foename').className = 'janken-name';
         face.classList.remove('happy');
-        hand('じゃん', true);
-        api.sound.don();
-        later(function () { hand('けん', true); api.sound.ka(); }, 340);
-        later(function () {
-          face.textContent = '🐵';
-          hand(HANDS[q.foe].pic);
-          $('#foename').textContent = HANDS[q.foe].name;
-          api.sound.pop();
-          box.classList.remove('off');
-          st.open = true;
-          st.shownAt = Date.now();
-        }, 680);
+        const b = card.querySelector('.janken-banana');
+        if (b) b.remove();
       }
 
-      function answer(i) {
-        if (!st.open) return;
-        st.open = false;
-        st.think += Date.now() - st.shownAt;
-        const q = st.q;
-        const end = judge(i, q.foe);
-        const right = end === q.order;
-        const LABEL = { win: 'かち', lose: 'まけ', draw: 'あいこ' };
-        const OTHER = { win: 'lose', lose: 'win', draw: 'draw' };
-
-        box.classList.add('off');
-        btns[answerOf(q)].classList.add('right');
+      /** 2人の手と、かち・まけ をならべて見せる。 */
+      function open(i, f, end) {
         card.classList.add('done');
         $('#me').textContent = HANDS[i].pic;
         $('#mename').textContent = 'あなた：' + HANDS[i].name;
-        $('#mark').className = 'janken-face' + (right ? ' yes' : '');
-        $('#mark').innerHTML = right ? '<i>⭕</i>' + PRAISE[end] : 'おしい！';
         $('#meend').innerHTML = '<b class="' + end + '">' + LABEL[end] + '</b>';
+        $('#foename').textContent = (st.q && st.q.lie != null ? 'ほんとは ' : '') + HANDS[f].name;
+        $('#foename').className = 'janken-name';
         $('#foeend').innerHTML = '<b class="' + OTHER[end] + '">' + LABEL[OTHER[end]] + '</b>';
         face.textContent = end === 'win' ? '🙊' : '🐵';
         if (end !== 'win') face.classList.add('happy');
-
-        api.progress(st.n / TOTAL);
-        if (q.order === 'lose') st.lose.all++;
-        if (right) {
-          st.correct++;
-          if (q.order === 'lose') st.lose.ok++;
-          $('#ok').textContent = st.correct;
-          say(U.pick(REPLY[end]), 'talk');
-          api.sound.ok();
-          rest(1300, 500);
-        } else {
-          btns[i].classList.add('wrong');
-          box.classList.add('miss');
-          say(OOPS[end] + '<small>' + HANDS[q.foe].name + ORDERS[q.order].tell + ' ' + HANDS[answerOf(q)].name + '</small>', 'tell');
-          api.sound.ng();
-          rest(3000, 1000);
-        }
       }
 
-      /** 答え合わせを見せてから つぎへ。さきに進みたい人は、画面をさわれば すぐ進める。 */
+      /** しばらく見せてから つぎへ。さきに進みたい人は、画面をさわれば すぐ進める。 */
       function rest(ms, min) {
+        st.mode = 'rest';
         st.skipAt = Date.now() + min;
         st.wait = later(next, ms);
       }
       stage.addEventListener('click', function () {
-        if (st.skipAt && Date.now() > st.skipAt) next();
+        if (st.mode === 'rest' && Date.now() > st.skipAt) next();
       });
 
+      /* ---- 進みかた ---- */
+
+      function next() {
+        clearTimeout(st.wait);
+        clear();
+        const s = st.steps[st.at++];
+        if (!s) { api.finish(); return; }
+        st.q = null;
+        if (s.talk) talk(s.talk);
+        else if (s.duel) duel(true);
+        else ask(s);
+      }
+
+      function talk(t) {
+        st.mode = 'talk';
+        say(t.text, t.sub);
+        face.textContent = '🐵';
+        hand(t.pic);
+        bottom.className = 'janken-bottom talk';
+        api.sound.pop();
+      }
+
+      // じゃん・けん（手が出るまでは、おさるさんも目をかくしている）
+      function janken(then) {
+        face.textContent = '🙈';
+        hand('じゃん', true);
+        api.sound.don();
+        later(function () { hand('けん', true); api.sound.ka(); }, 270);
+        later(then, 540);
+      }
+
+      function ask(q) {
+        st.mode = 'ready';
+        st.q = q;
+        st.n++;
+        $('#qn').textContent = st.n;
+        let c = USUAL[q.order];
+        if (q.act.color) {
+          do { c = U.rnd(0, COLORS.length - 1); } while (c === USUAL[q.order] || c === st.color);
+        }
+        st.color = c;
+        say(ORDERS[q.order].text, '', q.order === 'draw' ? 'long' : 'big', COLORS[c]);
+        janken(function () {
+          face.textContent = '🐵';
+          hand(HANDS[q.foe].pic);
+          $('#foename').textContent = q.lie == null ? HANDS[q.foe].name : '「' + HANDS[q.lie].name + 'だよ」';
+          $('#foename').classList.toggle('lie', q.lie != null);
+          api.sound.pop();
+          box.classList.remove('off');
+          st.mode = 'ask';
+          st.shownAt = Date.now();
+        });
+      }
+
+      function answer(i) {
+        if (st.mode === 'duel') { duelAnswer(i); return; }
+        if (st.mode !== 'ask') return;
+        st.think += Date.now() - st.shownAt;
+        const q = st.q;
+        const end = judge(i, q.foe);
+        const right = end === q.order;
+        box.classList.add('off');
+        btns[answerOf(q)].classList.add('right');
+        open(i, q.foe, end);
+        api.progress(st.n / TOTAL);
+        if (q.order === 'lose') st.lose.all++;
+        $('#mark').className = 'janken-face' + (right ? ' yes' : '');
+        $('#mark').innerHTML = right ? '<i>⭕</i>' + PRAISE[end] : 'おしい！';
+        if (right) {
+          st.correct++;
+          st.missRow = 0;
+          if (q.order === 'lose') st.lose.ok++;
+          $('#ok').textContent = st.correct;
+          card.insertAdjacentHTML('beforeend', '<span class="janken-banana">🍌</span>');
+          say(U.pick(REPLY[end]), '', 'talk');
+          api.sound.ok();
+          rest(1000, 350);
+        } else {
+          st.missRow++;
+          btns[i].classList.add('wrong');
+          box.classList.add('miss');
+          card.classList.add('miss');
+          say(st.missRow > 1 ? 'ゆっくりで いいよ' : OOPS[end],
+            HANDS[q.foe].name + ORDERS[q.order].tell + ' ' + HANDS[answerOf(q)].name);
+          api.sound.ng();
+          if (st.missRow > 1) comfort();
+          rest(3600, 600);
+        }
+      }
+
+      /** つづけてまちがえたら、つぎは「かってね」にして、調子をもどしてもらう。 */
+      function comfort() {
+        for (let k = st.at; k < st.steps.length; k++) {
+          const s = st.steps[k];
+          if (!s.order) return; // 場面をまたいでは入れかえない
+          if (s.order === 'win' && !same(s, st.q)) {
+            st.steps[k] = st.steps[st.at];
+            st.steps[st.at] = s;
+            return;
+          }
+        }
+      }
+
+      /* ---- さいごに1回だけ、ほんとうのじゃんけん（勝っても負けても、バナナの数はかわらない） ---- */
+
+      function duel(first) {
+        clear();
+        if (first) say('さいごは ほんとの しょうぶ！', 'すきな手を 出してね');
+        else say('あいこで…', '', 'talk');
+        janken(function () {
+          hand('？', true);
+          box.classList.remove('off');
+          st.mode = 'duel';
+        });
+      }
+
+      function duelAnswer(i) {
+        const f = U.rnd(0, 2);
+        const end = judge(i, f);
+        st.mode = 'show';
+        box.classList.add('off');
+        api.sound.pop();
+        hand(HANDS[f].pic);
+        open(i, f, end);
+        if (end === 'draw') {
+          say('あいこ！', '', 'talk');
+          later(function () { duel(false); }, 1100);
+          return;
+        }
+        st.duel = end;
+        say(end === 'win' ? 'つよい！ まいった！' : 'やったー！ かった！', 'また あそぼうね');
+        $('#mark').className = 'janken-face yes';
+        $('#mark').innerHTML = end === 'win' ? '<i>🎉</i>かった！' : 'いい しょうぶ！';
+        api.sound.ok();
+        rest(2400, 700);
+      }
+
       btns.forEach(function (b, i) {
-        b.addEventListener('click', function () { answer(i); });
+        b.addEventListener('click', function (e) {
+          if (st.mode === 'ask' || st.mode === 'duel') e.stopPropagation(); // 答えたタップで、つぎへ進まないように
+          answer(i);
+        });
+      });
+      $('.janken-go').addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (st.mode === 'talk') next();
       });
       later(next, 350);
     },
@@ -492,13 +658,18 @@
     result: function (api) {
       const st = api.state;
       const avg = st.think / TOTAL / 1000;
-      const rows = [['せいかい', st.correct + ' / ' + TOTAL + ' 回']];
-      if (st.lose.all) rows.push(['じょうずに まけた', st.lose.ok + ' / ' + st.lose.all + ' 回']);
-      rows.push(['1回に かかった時間', avg.toFixed(1) + ' 秒']);
+      const perfect = st.correct === TOTAL;
+      const rows = [['もらった バナナ', '🍌 ' + st.correct + ' / ' + TOTAL + ' 本']];
+      if (st.lose.ok) rows.push(['じょうずに まけた', st.lose.ok + ' / ' + st.lose.all + ' 回']);
+      if (perfect) rows.push(['1回に かかった時間', avg.toFixed(1) + ' 秒']);
+      if (st.duel === 'win') rows.push(['さいごの しょうぶ', 'かった！']);
       return {
         rate: st.correct / TOTAL,
-        // 正解が多いほど良い。同じなら、早く出せたほう。
-        record: { score: st.correct * 100000 - Math.round(avg * 10), text: st.correct + ' / ' + TOTAL + ' 回・1回 ' + avg.toFixed(1) + '秒' },
+        // バナナが多いほど良い。時間は、ぜんぶもらえたときだけ くらべる（ゆっくり考える人を せかさないため）。
+        record: {
+          score: st.correct * 100000 - (perfect ? Math.round(avg * 10) : 0),
+          text: '🍌 ' + st.correct + ' / ' + TOTAL + ' 本' + (perfect ? '・1回 ' + avg.toFixed(1) + '秒' : ''),
+        },
         rows: rows,
       };
     },

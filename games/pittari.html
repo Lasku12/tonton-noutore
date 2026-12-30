@@ -9,7 +9,6 @@
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../css/style.css">
 <style>
-.speed .seg button { white-space: nowrap; font-size: min(19px, 5vw); }
 /* 上の式：□ ＋ □ ＝ 10。タイルをおすと □ がうまる */
 .pittari-top {
   flex: none;
@@ -97,15 +96,60 @@
 .pittari-tile.bye { pointer-events: none; z-index: 2; background: none; color: var(--ok); animation: pittari-bye 0.42s ease-in forwards; }
 .pittari-tile.bye::before { background: #d3f2d9; box-shadow: inset 0 0 0 4px var(--ok); }
 .pittari-tile.gone { visibility: hidden; }
+.pittari-tile.in { animation: pittari-in 0.3s ease-out backwards; }
+@keyframes pittari-in { from { transform: scale(0); } 70% { transform: scale(1.06); } to { transform: scale(1); } }
+.pittari-pic.blur { filter: blur(26px); transform: scale(1.2); } /* 色しか わからないくらい */
+.pittari-dice { width: min(62px, 16vw); height: min(62px, 72%); display: block; }
 @keyframes pittari-hint { 50% { transform: scale(1.07); } }
 @keyframes pittari-bye {
   30% { transform: scale(1.12); opacity: 1; }
   100% { transform: scale(0.3) rotate(8deg); opacity: 0; }
 }
 .pittari-board.clear .pittari-pic { animation: pittari-show 0.7s ease-out; }
+/* できあがった絵の、うごく部分 */
+.pittari-board.clear .pittari-a { animation: pittari-sway 1s ease-in-out infinite alternate; }
+.pittari-board.clear .drift { animation-name: pittari-drift; }
+.pittari-board.clear .swim { animation-name: pittari-swim; }
+.pittari-board.clear .bob { animation-name: pittari-bob; animation-timing-function: ease-out; }
+.pittari-board.clear .beckon { animation-name: pittari-beckon; }
+.pittari-board.clear .swing { animation-name: pittari-swing; }
+.pittari-board.clear .buzz { animation-name: pittari-buzz; }
+.pittari-board.clear .flutter { animation-name: pittari-flutter; }
+.pittari-board.clear .flap { animation-name: pittari-flap; }
+.pittari-board.clear .rise { animation-name: pittari-rise; animation-iteration-count: 1; animation-timing-function: ease-out; }
+.pittari-board.clear .fall { animation-name: pittari-fall; animation-direction: normal; animation-timing-function: linear; }
+.pittari-board.clear .up { animation-name: pittari-up; animation-direction: normal; animation-timing-function: ease-in; }
+.pittari-board.clear .spin { animation-name: pittari-spin; animation-direction: normal; animation-timing-function: linear; }
+.pittari-board.clear .blink { animation-name: pittari-blink; animation-direction: normal; }
+@keyframes pittari-sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes pittari-swing { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+@keyframes pittari-beckon { from { transform: rotate(3deg); } to { transform: rotate(-17deg); } }
+@keyframes pittari-drift { from { transform: translateX(-12px); } to { transform: translateX(22px); } }
+@keyframes pittari-swim { from { transform: translateX(8px) rotate(2deg); } to { transform: translateX(-10px) rotate(-3deg); } }
+@keyframes pittari-bob { from { transform: translateY(0); } to { transform: translateY(-16px); } }
+@keyframes pittari-buzz { from { transform: translate(6px, 6px) rotate(-8deg); } to { transform: translate(-16px, -8px) rotate(8deg); } }
+@keyframes pittari-flutter { from { transform: rotate(-4deg) scaleX(1); } to { transform: rotate(5deg) scaleX(0.96); } }
+@keyframes pittari-flap { from { transform: scaleX(1); } to { transform: scaleX(0.5); } }
+@keyframes pittari-rise { from { transform: translateY(150px); } to { transform: translateY(0); } }
+@keyframes pittari-fall { 0% { transform: translateY(-50px); opacity: 0; } 15%, 80% { opacity: 1; } 100% { transform: translateY(70px); opacity: 0; } }
+@keyframes pittari-up { 0% { transform: translateY(40px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-70px); opacity: 0; } }
+@keyframes pittari-spin { to { transform: rotate(360deg); } }
+@keyframes pittari-blink { 0%, 86%, 100% { transform: scaleY(1); } 93% { transform: scaleY(0.08); } }
+@media (prefers-reduced-motion: reduce) { .pittari-board.clear .pittari-a { animation: none; } }
 @keyframes pittari-show { 0% { transform: scale(1); } 45% { transform: scale(1.07); } 100% { transform: scale(1); } }
+/* 結果：絵のたな */
+.pittari-shelf { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; width: min(calc(100vw - 72px), 488px); }
+.pittari-shelf > * { padding: 0; border: none; border-radius: 10px; overflow: hidden; aspect-ratio: 3 / 4; background: #efe3d0; color: #b9a68c; font-style: normal; font-size: 24px; display: grid; place-items: center; }
+.pittari-shelf svg { width: 100%; height: 100%; display: block; }
+.rows div:has(.pittari-shelf) { border-top: none; padding-top: 0; gap: 0; }
+.pittari-big { position: fixed; inset: 0; z-index: 20; border: none; background: rgba(42, 31, 20, 0.86); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; }
+.pittari-big .pittari-board { flex: none; display: block; width: min(86vw, 400px); height: min(112vw, 68vh); margin: 0; }
+.pittari-big b { font-size: 30px; line-height: 1.2; }
+.pittari-big small { font-size: 17px; }
 .pittari-foot { flex: none; }
 .pittari-foot [hidden] { display: none; }
+.pittari-guess { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pittari-guess button { height: 60px; padding: 0; background: #fff; border: 3px solid var(--b); border-radius: 18px; color: var(--b-dark); font-size: min(19px, 5vw); font-weight: 800; white-space: nowrap; }
 .pittari-foot .secondary { padding: 11px 16px; }
 .pittari-foot .primary { padding: 12px 16px; margin-bottom: 6px; }
 @media (max-height: 640px) {
@@ -129,7 +173,7 @@
  * 消していくと、下にかくれている絵が出てくる。
  *
  * 行きづまらないしくみ
- *   やさしい   … 2まいで10。相手はいつも「10－その数」なので、どの順で消しても最後まで行ける。
+ *   やさしい   … 2まいで10（3まいめの絵だけ 9・11・12）。相手はいつも「10－その数」なので、どの順で消しても最後まで行ける。
  *   ふつう     … つぎの数を、のこっているタイルを見て毎回きめる（nextGoal）。だから、かならず作れる。
  *   むずかしい … 3まいで15・18・20。どの順で消しても全部消せる盤面だけを、しらみつぶしに調べて出す（safe）。
  */
@@ -139,8 +183,9 @@
 
   const TILES = 12;
   const LV = {
-    easy: { sizes: [2], goals: [10, 10, 10] },
-    normal: { sizes: [2, 3], goals: [0, 0, 0] }, // 0 ＝ 1組消すたびに、つくる数がかわる
+    // dice … 何まいめの絵で、数字の半分を「さいころの目」にするか
+    easy: { sizes: [2], goals: [10, 10, [9, 11, 12]], dice: 1 }, // ならべてあるのは、その中のどれか
+    normal: { sizes: [2, 3], goals: [0, 0, 0], dice: 1 },        // 0 ＝ 1組消すたびに、つくる数がかわる
     hard: { sizes: [3], goals: [15, 18, 20] },
   };
 
@@ -192,7 +237,7 @@
     if (level === 'easy') {
       do {
         v = [];
-        while (v.length < TILES) { const a = U.rnd(1, 9); v.push(a, 10 - a); }
+        while (v.length < TILES) { const a = U.rnd(Math.max(1, goal - 9), Math.min(9, goal - 1)); v.push(a, goal - a); }
       } while (!varied(v, 2));
     } else if (level === 'normal') {
       do {
@@ -247,6 +292,10 @@
   function T(x, y, size, f, s) {
     return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" fill="' + f + '" font-weight="800" text-anchor="middle">' + s + '</text>';
   }
+  /** できあがったときに うごく部分。kind は動き方、x・y は動きの中心、sec は1往復の半分の秒数 */
+  function A(kind, x, y, sec, s) {
+    return '<g class="pittari-a ' + kind + '" style="transform-origin:' + x + 'px ' + y + 'px;animation-duration:' + sec + 's">' + s + '</g>';
+  }
   function each(n, fn) { let s = ''; for (let i = 0; i < n; i++) s += fn(i); return s; }
   /** 上から下へ色がかわる背景 */
   let bgNo = 0;
@@ -261,8 +310,8 @@
   const PICS = [
     ['fuji', 'ふじさん', function () {
       const tree = R(-5, 0, 10, 46, '#7a4a2b', 3) + C(-22, -4, 22, '#ffb7cf') + C(20, -6, 23, '#ffc9da') + C(0, -24, 25, '#ffd6e3') + C(-2, 4, 20, '#ff9fbe');
-      return bg('#7cc4ee', '#fff0dc') + C(226, 96, 34, '#ff6243') +
-        E(62, 112, 44, 12, '#fff', 0, ' opacity=".9"') + E(86, 101, 28, 14, '#fff', 0, ' opacity=".9"') +
+      return bg('#7cc4ee', '#fff0dc') + A('rise', 226, 96, 1.8, C(226, 96, 34, '#ff6243')) +
+        A('drift', 0, 0, 2.6, E(62, 112, 44, 12, '#fff', 0, ' opacity=".9"') + E(86, 101, 28, 14, '#fff', 0, ' opacity=".9"')) +
         P('M-60 340 C50 300 92 200 126 146 Q150 130 174 146 C208 200 250 300 360 340 Z', '#4a6da8') +
         P('M126 146 Q150 130 174 146 C185 164 195 181 206 199 L190 214 L176 194 L160 224 L146 196 L131 218 L117 197 L95 199 C106 181 116 162 126 146 Z', '#fff') +
         P('M150 137 Q163 138 174 146 C185 164 195 181 206 199 L190 214 L176 194 Z', '#dbe8f7') +
@@ -274,13 +323,13 @@
       return bg('#8fd6ff', '#eafaff') + E(150, 408, 260, 52, '#7cc063') +
         L('M150 250 C156 300 144 350 150 400', '#4c9a3a', 14) +
         P('M150 340 C100 330 74 300 66 268 C108 270 142 296 150 340Z', '#5bb045') + P('M150 362 C200 352 228 324 238 290 C194 294 158 320 150 362Z', '#4c9a3a') +
-        each(16, function (i) { return E(150, 84, 19, 46, '#f59f00', 0, ' transform="rotate(' + (i * 22.5 + 11.25) + ' 150 165)"'); }) +
+        A('sway', 150, 300, 1.6, each(16, function (i) { return E(150, 84, 19, 46, '#f59f00', 0, ' transform="rotate(' + (i * 22.5 + 11.25) + ' 150 165)"'); }) +
         each(16, function (i) { return E(150, 90, 17, 44, '#ffd43b', 0, ' transform="rotate(' + i * 22.5 + ' 150 165)"'); }) +
         C(150, 165, 52, '#8a5525') + C(150, 165, 42, '#6b3f1a') +
         each(10, function (i) { return C(150, 135, 4.2, '#b87a3d', ' transform="rotate(' + i * 36 + ' 150 165)"'); }) +
-        each(6, function (i) { return C(150, 149, 4.2, '#b87a3d', ' transform="rotate(' + i * 60 + ' 150 165)"'); }) + C(150, 165, 4.2, '#b87a3d') +
-        G('translate(246 58)', E(-2, -14, 9, 14, '#fff', -24, ' opacity=".85"') + E(10, -13, 9, 14, '#fff', 24, ' opacity=".85"') +
-          E(4, 2, 19, 13, '#ffd43b') + P('M-2 -10 h7 v24 h-7Z M11 -9 h6 v22 h-6Z', '#3b2a1a') + C(-9, 0, 2.6, '#3b2a1a'));
+        each(6, function (i) { return C(150, 149, 4.2, '#b87a3d', ' transform="rotate(' + i * 60 + ' 150 165)"'); }) + C(150, 165, 4.2, '#b87a3d')) +
+        A('buzz', 246, 58, 0.7, G('translate(246 58)', E(-2, -14, 9, 14, '#fff', -24, ' opacity=".85"') + E(10, -13, 9, 14, '#fff', 24, ' opacity=".85"') +
+          E(4, 2, 19, 13, '#ffd43b') + P('M-2 -10 h7 v24 h-7Z M11 -9 h6 v22 h-6Z', '#3b2a1a') + C(-9, 0, 2.6, '#3b2a1a')));
     }],
     ['kingyo', 'きんぎょ', function () {
       const fish = P('M192 196 C222 128 280 122 290 156 C278 174 264 184 248 194 C268 204 288 222 282 248 C246 262 212 238 192 196Z', '#ff8a65') +
@@ -295,8 +344,8 @@
         L('M30 40 q22 -12 44 0 t44 0 M170 60 q22 -12 44 0 t44 0', '#fff', 5, ' opacity=".7"') +
         L('M34 420 C8 370 58 340 34 292 M62 420 C46 384 82 360 66 326', '#3f9d63', 11) + L('M262 420 C286 372 238 346 262 304 M236 420 C250 392 222 372 236 346', '#56b479', 11) +
         E(60, 402, 60, 16, '#e6d3a8') + E(180, 408, 140, 22, '#dcc698') + C(128, 392, 10, '#b9c6cc') + C(150, 396, 14, '#9fb0b8') +
-        fish + G('translate(206 262) scale(-.42 .42) translate(-150 0)', fish) +
-        C(40, 160, 9, '#fff', ' opacity=".85"') + C(28, 130, 6, '#fff', ' opacity=".85"') + C(44, 108, 4.5, '#fff', ' opacity=".85"');
+        A('swim', 150, 200, 1.1, fish) + A('swim', 206, 330, 0.8, G('translate(206 262) scale(-.42 .42) translate(-150 0)', fish)) +
+        A('up', 40, 130, 2.4, C(40, 160, 9, '#fff', ' opacity=".85"') + C(28, 130, 6, '#fff', ' opacity=".85"') + C(44, 108, 4.5, '#fff', ' opacity=".85"'));
     }],
     ['sakura', 'さくら', function () {
       const petal = 'M0 0 C-50 -26 -50 -92 -17 -108 L0 -92 L17 -108 C50 -92 50 -26 0 0Z';
@@ -305,19 +354,19 @@
           each(10, function (i) { return G('rotate(' + (i * 36 + 18) + ')', L('M0 -8 V-32', '#d6336c', 2.5) + C(0, -36, 4, '#ffd43b')); }) + C(0, 0, 9, '#c2255c');
       };
       return bg('#fff5f8', '#ffdbe7') + L('M-10 330 C60 330 120 316 170 280 C214 250 250 244 320 250', '#7a4a2b', 16) + L('M170 280 C176 250 170 236 156 220', '#7a4a2b', 9) +
-        G('translate(150 172)', flower('#ffa8c5', '#ff7fa8')) +
+        A('sway', 150, 172, 1.8, G('translate(150 172)', flower('#ffa8c5', '#ff7fa8'))) +
         G('translate(246 292) scale(.46) rotate(20)', flower('#ffc3d6', '#ff9dbb')) + G('translate(56 330) scale(.42) rotate(-14)', flower('#ffc3d6', '#ff9dbb')) +
-        [[40, 60, 20], [262, 92, -30], [246, 372, 60], [136, 372, -20], [34, 226, 70]].map(function (p) {
+        A('fall', 150, 0, 3.2, [[40, 60, 20], [262, 92, -30], [246, 372, 60], [136, 372, -20], [34, 226, 70], [120, 20, 10], [200, -30, -50], [70, -40, 80], [276, 200, 30]].map(function (p) {
           return G('translate(' + p[0] + ' ' + p[1] + ') rotate(' + p[2] + ') scale(.2)', P(petal, '#ff9dbb'));
-        }).join('');
+        }).join(''));
     }],
     ['neko', 'まねきねこ', function () {
       const edge = ' stroke="#e7cdb0" stroke-width="3"';
       return bg('#ffcf8a', '#ff9f5a') +
         each(12, function (i) { return P('M150 190 L120 -190 L180 -190Z', '#fff', ' opacity=".22" transform="rotate(' + i * 30 + ' 150 190)"'); }) +
         E(150, 402, 128, 30, '#c92a2a') + E(150, 394, 120, 22, '#e8453c') +
-        L('M214 330 C262 290 262 210 246 160', '#e7cdb0', 50) + L('M214 330 C262 290 262 210 246 160', '#fff', 44) + C(244, 146, 28, '#fff', edge) +
-        L('M233 132 v14 M245 128 v16 M257 132 v14', '#ffb3a7', 5) +
+        A('beckon', 236, 290, 0.6, L('M214 330 C262 290 262 210 246 160', '#e7cdb0', 50) + L('M214 330 C262 290 262 210 246 160', '#fff', 44) + C(244, 146, 28, '#fff', edge) +
+        L('M233 132 v14 M245 128 v16 M257 132 v14', '#ffb3a7', 5)) +
         E(150, 316, 88, 82, '#fff', 0, edge) +
         both(P('M80 150 C70 118 74 84 82 72 C100 80 120 96 130 112Z', '#fff', edge) + P('M89 128 C86 112 87 98 90 92 C100 97 110 106 116 114Z', '#ff8f80')) +
         E(150, 172, 84, 70, '#fff', 0, edge) + P('M150 103 C176 103 196 110 210 124 C196 136 172 134 158 122Z', '#f59f00') +
@@ -330,46 +379,46 @@
     ['daruma', 'だるま', function () {
       return bg('#fff3cf', '#ffd98f') + each(7, function (i) { return C(20 + (i % 4) * 90, 36 + Math.floor(i / 4) * 330 + (i % 2) * 14, 13, '#ffc65c', ' opacity=".55"'); }) +
         E(150, 366, 112, 18, '#d9a441', 0, ' opacity=".5"') +
-        P('M150 58 C236 58 272 138 270 220 C268 314 222 360 150 360 C78 360 32 314 30 220 C28 138 64 58 150 58Z', '#e03131') +
+        A('sway', 150, 360, 0.9, P('M150 58 C236 58 272 138 270 220 C268 314 222 360 150 360 C78 360 32 314 30 220 C28 138 64 58 150 58Z', '#e03131') +
         P('M92 84 C58 112 44 160 46 214 C60 170 74 124 110 92Z', '#ff6b5e', ' opacity=".8"') +
         P('M150 108 C208 108 230 144 226 188 C222 230 192 246 150 246 C108 246 78 230 74 188 C70 144 92 108 150 108Z', '#ffe9d2') +
         both(P('M88 164 C96 130 130 126 144 154 C126 148 106 152 88 164Z', '#2a1f14') + C(118, 186, 21, '#fff', ' stroke="#2a1f14" stroke-width="3.5"') + C(120, 186, 10, '#2a1f14') + C(116, 182, 3.2, '#fff') +
           P('M147 218 C128 208 104 212 92 234 C112 226 132 230 147 224Z', '#2a1f14') + L('M50 262 q14 34 46 50 M62 246 q10 22 30 36', '#ffd43b', 6)) +
-        L('M141 206 q9 8 18 0', '#c26a4a', 4.5) + L('M138 233 q12 7 24 0', '#c92a2a', 5.5) + T(150, 330, 70, '#ffd43b', '福');
+        L('M141 206 q9 8 18 0', '#c26a4a', 4.5) + L('M138 233 q12 7 24 0', '#c92a2a', 5.5) + T(150, 330, 70, '#ffd43b', '福'));
     }],
     ['suika', 'すいか', function () {
       const seed = [[92, 128], [130, 122], [170, 122], [208, 128], [110, 160], [150, 156], [190, 160], [130, 192], [170, 192]];
       return bg('#bfeaff', '#fff8df') +
-        G('translate(252 40) scale(.72)', C(0, 0, 26, '#fff', ' opacity=".85" stroke="#74c0fc" stroke-width="3"') + P('M-26 4 a26 26 0 0 0 52 0Z', '#74c0fc', ' opacity=".45"') + C(-8, -4, 5, '#ff6b6b') + C(8, 2, 5, '#ff6b6b') + L('M0 26 V52', '#5c7c99', 2.5) + R(-10, 52, 20, 40, '#ffd8a8', 3)) +
+        A('swing', 252, 20, 0.7, G('translate(252 40) scale(.72)', C(0, 0, 26, '#fff', ' opacity=".85" stroke="#74c0fc" stroke-width="3"') + P('M-26 4 a26 26 0 0 0 52 0Z', '#74c0fc', ' opacity=".45"') + C(-8, -4, 5, '#ff6b6b') + C(8, 2, 5, '#ff6b6b') + L('M0 26 V52', '#5c7c99', 2.5) + R(-10, 52, 20, 40, '#ffd8a8', 3))) +
         E(150, 350, 150, 34, '#fff') + E(150, 346, 128, 24, '#e6eef5') +
         P('M22 96 A128 128 0 0 0 278 96 Z', '#2b8a3e', ' transform="translate(0 40)"') + P('M33 96 A117 117 0 0 0 267 96 Z', '#e9f8cf', ' transform="translate(0 40)"') + P('M43 96 A107 107 0 0 0 257 96 Z', '#f03e3e', ' transform="translate(0 40)"') +
         P('M43 96 A107 107 0 0 0 60 153 A140 140 0 0 1 60 96Z', '#ff6b6b', ' transform="translate(0 40)" opacity=".8"') +
         seed.map(function (p) { return E(p[0], p[1] + 32, 5, 9, '#2a1208', (150 - p[0]) * 0.25); }).join('') +
-        G('translate(82 318)', C(0, 0, 40, '#37a04a') + L('M-20 -34 q-10 34 0 68 M2 -40 q-8 40 0 80 M22 -33 q6 33 -1 66', '#1f6b30', 7)) +
+        A('swing', 82, 358, 0.8, G('translate(82 318)', C(0, 0, 40, '#37a04a') + L('M-20 -34 q-10 34 0 68 M2 -40 q-8 40 0 80 M22 -33 q6 33 -1 66', '#1f6b30', 7))) +
         G('translate(226 326)', C(0, 0, 32, '#37a04a') + L('M-16 -27 q-8 27 0 54 M2 -32 q-6 32 0 64 M18 -26 q5 26 0 52', '#1f6b30', 6));
     }],
     ['yuki', 'ゆきだるま', function () {
       const flakes = [[30, 50, 5], [78, 96, 4], [44, 160, 5], [120, 40, 4], [262, 150, 5], [276, 230, 4], [232, 40, 4], [24, 250, 4], [186, 28, 3], [96, 20, 3], [282, 88, 3]];
       const fir = P('M0 -70 L34 -20 H16 L44 20 H-44 L-16 -20 H-34Z', '#2f6b57') + R(-7, 20, 14, 16, '#6b4a2e') + P('M0 -70 L16 -46 Q0 -38 -16 -46Z', '#fff');
       return bg('#24408e', '#7ea6e0') + P('M238 44 A32 32 0 1 0 268 92 A27 27 0 0 1 238 44Z', '#fff3bf') +
-        flakes.map(function (p) { return C(p[0], p[1], p[2], '#fff', ' opacity=".9"'); }).join('') +
+        A('fall', 150, 0, 2.8, flakes.concat([[150, -20, 4], [60, -30, 5], [210, -40, 4], [280, -20, 5]]).map(function (p) { return C(p[0], p[1], p[2], '#fff', ' opacity=".9"'); }).join('')) +
         G('translate(38 296)', fir) + G('translate(264 306) scale(.8)', fir) + E(150, 392, 260, 74, '#f4f9ff') +
         L('M78 236 L36 196 M50 210 L34 216 M222 236 L262 200 M250 211 L268 216', '#6b4a2e', 8) +
         C(150, 286, 78, '#fff', ' stroke="#d6e4f5" stroke-width="3"') + C(150, 172, 58, '#fff', ' stroke="#d6e4f5" stroke-width="3"') +
-        P('M108 126 L116 74 H184 L192 126Z', '#1c7ed6') + E(150, 74, 34, 9, '#4dabf7') + E(150, 127, 54, 11, '#1864ab') +
+        A('bob', 150, 120, 0.5, P('M108 126 L116 74 H184 L192 126Z', '#1c7ed6') + E(150, 74, 34, 9, '#4dabf7') + E(150, 127, 54, 11, '#1864ab')) +
         C(130, 164, 7, '#2a1f14') + C(170, 164, 7, '#2a1f14') + P('M148 174 L190 186 L148 190Z', '#ff922b') + L('M126 198 q22 20 46 0', '#2a1f14', 5) + C(112, 184, 8, '#ffc9c9') + C(188, 186, 0, '#ffc9c9') +
         P('M96 214 Q150 246 204 214 L206 234 Q150 264 94 234Z', '#e03131') + P('M172 240 L204 236 L212 300 L182 302Z', '#c92a2a') + L('M186 290 l2 12 M198 288 l2 12', '#ff8787', 4) +
         C(150, 280, 6, '#495057') + C(150, 306, 6, '#495057') + C(150, 332, 6, '#495057');
     }],
-    ['tsukimi', 'おつきみ うさぎ', function () {
+    ['tsukimi', 'おつきみ', function () {
       const reed = L('M0 0 C-6 -60 -4 -110 14 -160', '#c9b26b', 4) + each(7, function (i) { return L('M' + (12 - i * 2) + ' ' + (-156 + i * 12) + ' q18 -4 26 12', '#f3e6b8', 4); });
       const ball = function (x, y) { return C(x, y, 15, '#fff', ' stroke="#e0d6c8" stroke-width="2"'); };
       return bg('#16214f', '#4a5aa0') + [[34, 50], [80, 28], [262, 40], [276, 130], [22, 150], [250, 220], [40, 220]].map(function (p) { return P('M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2Z', '#fff3bf', ' transform="translate(' + p[0] + ' ' + p[1] + ')"'); }).join('') +
         C(150, 158, 112, '#ffe88a', ' opacity=".25"') + C(150, 158, 96, '#ffe066') + C(112, 122, 13, '#fcc419', ' opacity=".5"') + C(196, 190, 17, '#fcc419', ' opacity=".5"') + C(190, 104, 9, '#fcc419', ' opacity=".5"') +
         E(150, 420, 280, 84, '#2f3d72') +
         G('translate(30 372)', reed) + G('translate(56 384) scale(.8)', reed) +
-        E(118, 306, 52, 48, '#fff') + C(70, 320, 14, '#fff') + E(128, 176, 13, 44, '#fff', -8) + E(158, 178, 13, 44, '#fff', 10) + E(128, 180, 6, 32, '#ffb3c1', -8) + E(158, 182, 6, 32, '#ffb3c1', 10) +
-        E(142, 246, 42, 36, '#fff') + C(156, 240, 6, '#c2255c') + C(158, 238, 2, '#fff') + E(178, 250, 5, 4, '#ff8fa3') + C(150, 256, 7, '#ffd0d8') + L('M176 256 q-6 8 -13 3', '#8a6d6d', 3) + E(150, 336, 24, 12, '#fff', -8, ' stroke="#e6e6f0" stroke-width="2"') + E(92, 350, 34, 13, '#fff', 0, ' stroke="#e6e6f0" stroke-width="2"') +
+        A('bob', 118, 350, 0.45, E(118, 306, 52, 48, '#fff') + C(70, 320, 14, '#fff') + E(128, 176, 13, 44, '#fff', -8) + E(158, 178, 13, 44, '#fff', 10) + E(128, 180, 6, 32, '#ffb3c1', -8) + E(158, 182, 6, 32, '#ffb3c1', 10) +
+        E(142, 246, 42, 36, '#fff') + C(156, 240, 6, '#c2255c') + C(158, 238, 2, '#fff') + E(178, 250, 5, 4, '#ff8fa3') + C(150, 256, 7, '#ffd0d8') + L('M176 256 q-6 8 -13 3', '#8a6d6d', 3) + E(150, 336, 24, 12, '#fff', -8, ' stroke="#e6e6f0" stroke-width="2"') + E(92, 350, 34, 13, '#fff', 0, ' stroke="#e6e6f0" stroke-width="2"')) +
         P('M196 336 h84 l-8 14 h-68Z', '#e8b878') + P('M212 350 h52 v34 h-52Z', '#d9a05c') + C(238, 367, 7, '#a9743a') +
         ball(210, 322) + ball(238, 322) + ball(266, 322) + ball(224, 298) + ball(252, 298) + ball(238, 274);
     }],
@@ -383,8 +432,8 @@
       };
       return bg('#58b7f0', '#e8f8ff') + E(230, 62, 48, 14, '#fff') + E(206, 52, 28, 16, '#fff') + E(250, 328, 44, 12, '#fff') + E(226, 320, 26, 14, '#fff') +
         P('M-40 400 L60 330 L130 384 L210 336 L340 410 V440 H-40Z', '#7cc063') + P('M-40 440 V392 Q120 362 340 404 V440Z', '#5fa14f') +
-        R(44, 44, 9, 380, '#c98b4a', 4) + C(48.5, 40, 12, '#ffd43b') + each(8, function (i) { return P('M0 -30 L6 -14 H-6Z', i % 2 ? '#ff6b6b' : '#ffd43b', ' transform="translate(48.5 40) rotate(' + i * 45 + ')"'); }) +
-        koi(110, '#343a40', '#868e96', 1.08) + koi(196, '#e03131', '#ff8787', 0.98) + koi(276, '#1c7ed6', '#74c0fc', 0.86);
+        R(44, 44, 9, 380, '#c98b4a', 4) + C(48.5, 40, 12, '#ffd43b') + A('spin', 48.5, 40, 2, each(8, function (i) { return P('M0 -30 L6 -14 H-6Z', i % 2 ? '#ff6b6b' : '#ffd43b', ' transform="translate(48.5 40) rotate(' + i * 45 + ')"'); })) +
+        A('flutter', 64, 110, 0.8, koi(110, '#343a40', '#868e96', 1.08)) + A('flutter', 64, 196, 0.65, koi(196, '#e03131', '#ff8787', 0.98)) + A('flutter', 64, 276, 0.55, koi(276, '#1c7ed6', '#74c0fc', 0.86));
     }],
     ['chou', 'ちょうちょ', function () {
       const f = function (x, y, c, s) {
@@ -392,8 +441,8 @@
       };
       return bg('#fff7d6', '#d9f5d0') + E(150, 416, 260, 70, '#8fd07a') + f(40, 330, '#ff8fab', 1) + f(262, 322, '#b197fc', 1.1) + f(92, 358, '#fff', 0.8) + f(214, 362, '#ff8fab', 0.8) + f(150, 372, '#b197fc', 0.6) +
         G('rotate(-6 150 190)',
-          both(P('M148 176 C120 96 40 66 28 108 C18 146 62 196 148 196Z', '#ff922b', ' stroke="#3b2a1a" stroke-width="5"') + P('M148 198 C92 196 50 222 58 262 C68 300 132 276 148 206Z', '#ffc078', ' stroke="#3b2a1a" stroke-width="5"') +
-            C(64, 122, 15, '#fff3bf') + C(96, 146, 10, '#fff3bf') + C(88, 250, 12, '#ff6b6b') + C(114, 226, 7, '#fff')) +
+          A('flap', 150, 190, 0.35, both(P('M148 176 C120 96 40 66 28 108 C18 146 62 196 148 196Z', '#ff922b', ' stroke="#3b2a1a" stroke-width="5"') + P('M148 198 C92 196 50 222 58 262 C68 300 132 276 148 206Z', '#ffc078', ' stroke="#3b2a1a" stroke-width="5"') +
+            C(64, 122, 15, '#fff3bf') + C(96, 146, 10, '#fff3bf') + C(88, 250, 12, '#ff6b6b') + C(114, 226, 7, '#fff'))) +
           L('M146 146 C136 112 122 100 108 96 M154 146 C164 112 178 100 192 96', '#3b2a1a', 4.5) + C(107, 95, 5.5, '#3b2a1a') + C(193, 95, 5.5, '#3b2a1a') + E(150, 206, 9, 58, '#3b2a1a') + C(150, 146, 12, '#3b2a1a'));
     }],
     ['fukuro', 'ふくろう', function () {
@@ -403,22 +452,93 @@
         P('M150 84 C226 84 246 150 242 222 C238 296 206 334 150 334 C94 334 62 296 58 222 C54 150 74 84 150 84Z', '#9c6b3f') + both(P('M76 128 C62 104 66 78 74 66 C96 72 120 84 132 98Z', '#9c6b3f')) +
         P('M150 196 C190 196 204 228 200 262 C196 302 178 322 150 322 C122 322 104 302 100 262 C96 228 110 196 150 196Z', '#ffe8c9') +
         each(3, function (r) { return each(4 - (r === 2 ? 1 : 0), function (i) { return L('M' + (112 + i * 20 + (r === 2 ? 10 : 0)) + ' ' + (236 + r * 24) + ' q8 10 16 0', '#c68a52', 4.5); }); }) +
-        both(P('M62 196 C40 236 48 290 86 312 C96 270 92 226 78 190Z', '#7d5230') + C(112, 160, 38, '#fff3dc') + C(114, 160, 25, '#ffc93c') + C(116, 160, 15, '#2a1f14') + C(110, 153, 5.5, '#fff') + L('M116 334 v10 M128 336 v10 M104 334 v8', '#f08c00', 8)) +
+        both(P('M62 196 C40 236 48 290 86 312 C96 270 92 226 78 190Z', '#7d5230') + C(112, 160, 38, '#fff3dc') + A('blink', 114, 160, 2.2, C(114, 160, 25, '#ffc93c') + C(116, 160, 15, '#2a1f14') + C(110, 153, 5.5, '#fff')) + L('M116 334 v10 M128 336 v10 M104 334 v8', '#f08c00', 8)) +
         P('M138 176 Q150 166 162 176 L150 202Z', '#f08c00');
     }],
+    ['mochi', 'かがみもち', function () {
+      const fan = each(5, function (i) { return P('M0 0 L-15 -58 Q0 -66 15 -58Z', i % 2 ? '#fff' : '#e8453c', ' transform="rotate(' + (i * 28 - 56) + ')"'); });
+      return bg('#ffe3e0', '#fff7e6') + C(150, 176, 128, '#ff8787', ' opacity=".35"') + C(150, 176, 104, '#ff6b6b', ' opacity=".3"') +
+        A('sway', 150, 120, 1.2, G('translate(150 112)', fan)) +
+        P('M60 306 H240 L226 330 H74Z', '#e8b878') + P('M88 330 H212 V392 H88Z', '#d9a05c') + C(150, 361, 14, '#a9743a') +
+        P('M84 296 L64 348 L104 332 L118 300Z', '#fff', ' stroke="#e03131" stroke-width="4"') + P('M216 296 L236 348 L196 332 L182 300Z', '#fff', ' stroke="#e03131" stroke-width="4"') +
+        E(150, 268, 92, 42, '#fff', 0, ' stroke="#e9ddd0" stroke-width="3"') + E(150, 206, 66, 34, '#fff', 0, ' stroke="#e9ddd0" stroke-width="3"') +
+        A('bob', 150, 170, 0.6, C(150, 150, 27, '#ff922b') + E(141, 141, 8, 5, '#ffc078', -30) + L('M150 124 v-10', '#6b4a2e', 5) + P('M152 118 C166 98 192 98 204 110 C190 126 166 128 152 118Z', '#5bb045')) +
+        L('M36 60 l0 22 M25 71 l22 0 M262 52 l0 18 M253 61 l18 0 M268 214 l0 14 M261 221 l14 0 M30 208 l0 14 M23 215 l14 0', '#f59f00', 4);
+    }],
+    ['panda', 'パンダ', function () {
+      const bamboo = function (x) {
+        return each(5, function (i) { return R(x, i * 92 - 20, 24, 86, i % 2 ? '#69b04b' : '#7cc05c', 7); }) + P('M' + (x + 22) + ' 70 C' + (x + 52) + ' 44 ' + (x + 76) + ' 50 ' + (x + 88) + ' 66 C' + (x + 66) + ' 84 ' + (x + 40) + ' 84 ' + (x + 22) + ' 70Z', '#5bb045');
+      };
+      return bg('#e4f7d9', '#c5ecb5') + bamboo(12) + G('translate(300 26) scale(-1 1)', bamboo(8)) +
+        E(150, 392, 130, 24, '#8fcf7a') + E(150, 316, 84, 80, '#fff', 0, ' stroke="#e3e3e3" stroke-width="3"') +
+        both(E(84, 296, 26, 50, '#2b2b2b', 24) + E(98, 376, 34, 24, '#2b2b2b', -14) + E(96, 378, 14, 11, '#6d5b5b', -14)) +
+        A('sway', 150, 240, 1.1, both(C(82, 104, 30, '#2b2b2b') + C(82, 106, 14, '#6d5b5b')) + E(150, 168, 94, 82, '#fff', 0, ' stroke="#e3e3e3" stroke-width="3"') +
+          both(E(108, 164, 21, 28, '#2b2b2b', 28) + C(112, 162, 9.5, '#fff') + C(113, 163, 6, '#2b2b2b') + C(82, 200, 11, '#ffc9c9')) +
+          E(150, 194, 12, 8.5, '#2b2b2b') + L('M150 202 v8 M150 210 q-11 12 -22 2 M150 210 q11 12 22 2', '#2b2b2b', 4.5)) +
+        A('swing', 206, 300, 0.4, L('M196 316 L232 224', '#69b04b', 11) + P('M230 230 C240 204 262 200 276 210 C266 230 248 238 230 230Z', '#5bb045') + P('M222 250 C214 226 222 208 236 202 C242 224 236 242 222 250Z', '#7cc05c'));
+    }],
+    ['ajisai', 'あじさい', function () {
+      const bit = function (x, y, c, k) {
+        return G('translate(' + x + ' ' + y + ') rotate(' + k * 23 + ')', each(4, function (i) { return E(0, -9, 8.5, 9.5, c, 0, ' transform="rotate(' + i * 90 + ')"'); }) + C(0, 0, 3.4, '#fff9db'));
+      };
+      const ball = function (x, y, cs) {
+        let t = C(x, y, 62, cs[0]);
+        [[0, 0], [-26, -10], [26, -10], [0, -30], [-14, 26], [16, 26], [-40, 16], [40, 16], [-30, -38], [30, -38], [0, -54], [-52, -14], [52, -14], [0, 50], [-30, 44], [32, 44]].forEach(function (p, k) { t += bit(x + p[0], y + p[1], cs[1 + k % 2], k); });
+        return t;
+      };
+      const leaf = P('M0 0 C24 -44 84 -46 118 -8 C84 34 26 34 0 0Z', '#4c9a3a') + L('M8 -1 H100 M34 -2 l16 -20 M34 -2 l16 17 M62 -3 l14 -17 M62 -3 l14 15', '#3b7d2c', 4);
+      const rain = each(14, function (i) { return L('M' + (12 + (i * 67) % 286) + ' ' + (i * 53) % 380 + ' v18', '#a9c9ea', 4); });
+      return bg('#8fb3d9', '#dbe9f4') + A('fall', 150, 0, 1.3, rain) +
+        G('translate(122 306) rotate(12)', leaf) + G('translate(150 316) rotate(158)', leaf) + G('translate(150 236) rotate(-24) scale(.9)', leaf) +
+        A('sway', 150, 330, 1.8, ball(104, 178, ['#5c7cfa', '#91a7ff', '#748ffc']) + ball(202, 214, ['#9775fa', '#d0bfff', '#b197fc'])) +
+        A('bob', 92, 330, 0.7, E(92, 330, 34, 9, '#ffd8a8') + C(100, 312, 20, '#c98b4a') + L('M100 312 m-9 0 a9 9 0 1 1 9 9 a14 14 0 0 1 -12 -8', '#8a5a33', 4) + L('M64 326 q-6 -16 -10 -22 M70 324 q2 -14 -2 -22', '#ffd8a8', 5) + C(66, 330, 2.4, '#5a3a1a'));
+    }],
   ];
+  // この月には、まだ見ていなければ先に出す絵
+  const SEASON = { 1: ['mochi', 'fuji'], 2: ['yuki', 'daruma'], 3: ['sakura', 'chou'], 4: ['sakura', 'chou'], 5: ['koi'], 6: ['ajisai'], 7: ['suika', 'kingyo'], 8: ['himawari', 'suika', 'kingyo'], 9: ['tsukimi'], 10: ['tsukimi', 'fukuro'], 11: ['fukuro', 'fuji'], 12: ['mochi', 'yuki'] };
+
+  // さいころの目（3×3のどこに点を打つか。左上から 0〜8）
+  const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8], 7: [0, 2, 3, 4, 5, 6, 8], 8: [0, 1, 2, 3, 5, 6, 7, 8], 9: [0, 1, 2, 3, 4, 5, 6, 7, 8] };
+  function dice(n) {
+    return '<svg class="pittari-dice" viewBox="0 0 60 60" aria-hidden="true">' + PIPS[n].map(function (i) {
+      return C(12 + (i % 3) * 18, 12 + Math.floor(i / 3) * 18, n === 1 ? 11 : 7, n === 1 ? '#e03131' : 'currentColor');
+    }).join('') + '</svg>';
+  }
 
   function picture(p) {
     return '<svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + p[2]() + '</svg>';
   }
 
-  /** まだ見ていない絵から先に出す */
+  function seenPics() { return Game.store.get('pittari', {}).pics || []; }
+
+  /** まだ見ていない絵から先に出す（その中では、季節の絵が先） */
   function choosePics(n) {
-    const seen = Game.store.get('pittari', {}).pics || [];
-    const fresh = PICS.filter(function (p) { return seen.indexOf(p[0]) < 0; });
-    const old = PICS.filter(function (p) { return seen.indexOf(p[0]) >= 0; });
-    return U.shuffle(fresh).concat(U.shuffle(old)).slice(0, n);
+    const seen = seenPics();
+    const now = SEASON[new Date().getMonth() + 1] || [];
+    const rank = function (p) { return (seen.indexOf(p[0]) >= 0 ? 2 : 0) + (now.indexOf(p[0]) >= 0 ? 0 : 1); };
+    return U.shuffle(U.shuffle(PICS.slice()).sort(function (a, b) { return rank(a) - rank(b); }).slice(0, n));
   }
+
+  /** 絵のたな：いままでに見つけた絵を ぜんぶならべる。まだの絵は「？」。おすと大きく見られる */
+  function shelf() {
+    const seen = seenPics();
+    return '<span class="pittari-shelf">' + PICS.map(function (p, i) {
+      return seen.indexOf(p[0]) >= 0 ? '<button type="button" data-pic="' + i + '" aria-label="' + p[1] + '">' + picture(p) + '</button>' : '<i>？</i>';
+    }).join('') + '</span>';
+  }
+
+  document.addEventListener('click', function (e) {
+    const b = e.target.closest && e.target.closest('[data-pic]');
+    if (!b) return;
+    const p = PICS[b.dataset.pic];
+    const big = document.createElement('button');
+    big.type = 'button';
+    big.className = 'pittari-big';
+    big.innerHTML = '<span class="pittari-board clear"><span class="pittari-pic">' + picture(p) + '</span></span><b>' + p[1] + '</b><small>おすと もどります</small>';
+    big.addEventListener('click', function () { big.remove(); });
+    document.body.appendChild(big);
+    window.Sound.pop();
+  });
 
   function foundPic(p) {
     const box = Game.store.get('pittari', {});
@@ -458,12 +578,14 @@
       st.sets = 0;
       st.hints = 0;
       st.time = 0;
+      st.pics = pics;
+      st.guess = 0;
 
       stage.innerHTML =
         '<div class="hud"><b id="bn">1</b> / ' + lv.goals.length + ' まいめの絵　のこり <b id="left"></b> まい</div>' +
         '<div class="pittari-top"><div class="pittari-eq' + (max > 2 ? ' three' : '') + '" id="eq"></div><div class="pittari-note" id="note" aria-live="polite"></div></div>' +
         '<div class="pittari-board"><div class="pittari-pic"></div><div class="tile-grid"></div></div>' +
-        '<div class="pittari-foot"><button type="button" class="secondary" id="hint">💡 ヒント</button><button type="button" class="primary" id="next" hidden></button></div>';
+        '<div class="pittari-foot"><div class="pittari-guess" id="guess" hidden></div><button type="button" class="secondary" id="hint">💡 ヒント</button><button type="button" class="primary" id="next" hidden></button></div>';
       const $ = function (s) { return stage.querySelector(s); };
       const top = $('.pittari-top');
       const board = $('.pittari-board');
@@ -480,7 +602,7 @@
         return id;
       }
 
-      let tiles, sel, goal, hintSet, flash;
+      let tiles, sel, goal, hintSet, flash, fixed, asked;
 
       function left() { return tiles.filter(function (t) { return !t.gone; }); }
 
@@ -535,34 +657,88 @@
         $('#next').hidden = true;
         $('#next').disabled = false;
         $('#hint').hidden = false;
+        $('.pittari-pic').classList.add('blur'); // はじめに ぼんやり見せてから、タイルでふさぐ
+        later(function () { $('.pittari-pic').classList.remove('blur'); }, 1500);
         grid.innerHTML = '';
+        asked = null;
         sel = [];
         hintSet = null;
         flash = null;
-        tiles = deal(api.level, lv.goals[st.board]).map(function (v) {
+        fixed = lv.goals[st.board].length ? U.pick(lv.goals[st.board]) : lv.goals[st.board];
+        const withDice = lv.dice === st.board;
+        tiles = deal(api.level, fixed).map(function (v, i) {
           const el = document.createElement('button');
           el.type = 'button';
-          el.className = 'tile pittari-tile';
-          el.textContent = v;
+          el.className = 'tile pittari-tile in';
+          el.style.animationDelay = 450 + i * 60 + 'ms';
+          later(function () { el.classList.remove('in'); }, 900 + i * 60);
+          el.dataset.v = v;
+          el.setAttribute('aria-label', v);
+          el.innerHTML = withDice && i % 2 ? dice(v) : v; // 位置は deal でまぜてあるので、1つおきでよい
           const t = { v: v, el: el, gone: false };
           press(el, function () { choose(t); });
           grid.appendChild(el);
           return t;
         });
         $('#left').textContent = TILES;
-        goal = lv.goals[st.board] || nextGoal(tiles.map(function (t) { return t.v; }), 0);
+        goal = fixed || nextGoal(tiles.map(function (t) { return t.v; }), 0);
         top.classList.remove('good');
         drawEq([], true);
-        guide();
+        if (withDice) note('こんどは さいころも まざるよ', true);
+        else if (st.board && fixed) note('こんどは ' + goal + ' を つくろう', true);
+        else guide();
         api.sound.pop();
         st.from = Date.now();
+      }
+
+      /* 少し見えてきたら「なんの絵かな？」。こたえあわせは、ぜんぶ消えたとき。えらばずに続けてもよい */
+      function askPic() {
+        const me = pics[st.board];
+        const names = U.shuffle([me].concat(U.shuffle(PICS.filter(function (p) { return p !== me; })).slice(0, 2)));
+        asked = { open: true, pick: null };
+        $('#hint').hidden = true;
+        const box = $('#guess');
+        box.hidden = false;
+        box.innerHTML = '';
+        names.forEach(function (p) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = p[1];
+          b.addEventListener('click', function () {
+            if (!asked.open) return;
+            asked.pick = p;
+            api.sound.tick();
+            closeAsk();
+            note('さあ、どうかな？ つづけよう', true);
+          });
+          box.appendChild(b);
+        });
+        $('#eq').innerHTML = '<span>🤔 なんの絵かな？</span>';
+        note('下から えらんでね', true);
+        api.sound.pop();
+      }
+
+      function closeAsk() {
+        if (!asked || !asked.open) return;
+        asked.open = false;
+        $('#guess').hidden = true;
+        $('#hint').hidden = false;
+        show();
+        guide();
       }
 
       function choose(t) {
         if (t.gone || Date.now() - (t.at || 0) < 350) return; // つづけて2回おしたぶんは 数えない
         t.at = Date.now();
         settle();
+        closeAsk(); // 「なんの絵かな？」を とばして続けてもよい
         clearHint();
+        const last = left();
+        if (last.length <= max && !sel.length && last.length <= 3 && sum(last.map(function (x) { return x.v; })) === goal) {
+          last.forEach(function (x) { sel.push(x); }); // さいごの1組は、どれか1つおすだけで そろう
+          matched();
+          return;
+        }
         const at = sel.indexOf(t);
         if (at >= 0) { // もういちど おしたら、とりけし
           sel.splice(at, 1);
@@ -609,13 +785,16 @@
           later(cleared, 700);
           return;
         }
-        const changes = !lv.goals[st.board];
+        const changes = !fixed;
         flash = {
           end: function () {
             top.classList.remove('good');
             if (changes) goal = nextGoal(rest.map(function (t) { return t.v; }), goal);
             drawEq([], changes);
-            guide();
+            if (!asked && rest.length <= 8 && rest.length > max) askPic();
+            else if (rest.length <= max && sum(rest.map(function (t) { return t.v; })) === goal) note('さいごの1組！ どれか おしてね', true);
+            else if (changes) note('つぎは ' + goal + ' に しよう', true);
+            else guide();
           },
         };
         flash.timer = later(settle, 900);
@@ -633,6 +812,7 @@
 
       function hint() {
         settle();
+        if (asked && asked.open) return;
         const rest = left();
         if (hintSet) { // もういちど おしたら、のこりの1まいも光らせる
           hintSet.forEach(function (t) { t.el.classList.add('hint'); });
@@ -657,12 +837,13 @@
       }
 
       function cleared() {
-        const n = foundPic(pics[st.board]);
-        st.found = n;
+        st.found = foundPic(pics[st.board]);
+        const hit = asked && asked.pick === pics[st.board];
+        if (hit) st.guess++;
         board.classList.add('clear');
         api.sound.fanfare();
         top.classList.add('good');
-        $('#eq').innerHTML = '<span>🎉 ぜんぶ きえた！</span>';
+        $('#eq').innerHTML = '<span>' + (hit ? '🎯 大あたり！' : '🎉 できあがり！') + '</span>';
         note('「' + pics[st.board][1] + '」の絵でした');
         $('#next').textContent = st.board + 1 < lv.goals.length ? 'つぎの絵へ ›' : 'けっかを見る ›';
         $('#next').hidden = false;
@@ -687,11 +868,13 @@
         // 自分の力でできた割合。ヒントを使うほど少しずつさがる（時間は関係ない）
         rate: st.sets ? 1 - st.hints / st.sets : 0,
         // 早いほど良い。ヒント1回につき10秒ぶん不利にして比べる。
-        record: { score: t + st.hints * 10, text: U.time(t) + (st.hints ? '（ヒント ' + st.hints + ' 回）' : ''), low: true },
+        record: { score: t + st.hints * 10, text: U.time(t) + '・' + (st.hints ? 'ヒント ' + st.hints + ' 回' : 'ヒントなし'), low: true },
         rows: [
           ['かかった時間', U.time(t)],
           ['ヒント', st.hints ? st.hints + ' 回' : 'つかわなかった！'],
-          ['見つけた絵', st.found + ' / ' + PICS.length + ' まい'],
+          ['絵あて', st.guess + ' / ' + st.pics.length + ' あたり'],
+          ['絵のたな', st.found + ' / ' + PICS.length + ' まい'],
+          ['', shelf()],
         ],
       };
     },

@@ -9,7 +9,6 @@
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../css/style.css">
 <style>
-.speed .seg button { white-space: nowrap; font-size: min(19px, 5vw); }
 .tokei-card {
   position: relative;
   justify-content: flex-start;
@@ -39,6 +38,16 @@
   transform: translate(-50%, -50%);
   transition: left 0.9s ease-in-out, top 0.9s ease-in-out;
 }
+/* 正解した話題の絵が、丘にならぶ */
+.tokei-done { position: absolute; z-index: 1; bottom: 7px; font-size: min(24px, 6.4vw); line-height: 1; transform: translateX(-50%); }
+.tokei-done.new { animation: tokei-drop 0.75s ease-in; }
+@keyframes tokei-drop {
+  0% { transform: translate(calc(-50% + var(--dx)), var(--dy)) scale(1.4); }
+  25% { transform: translate(calc(-50% + var(--dx)), var(--dy)) scale(2.6); }
+  80% { transform: translate(-50%, 0) scale(1); }
+  90% { transform: translate(-50%, -9px) scale(1.1); }
+  100% { transform: translate(-50%, 0) scale(1); }
+}
 .tokei-star { position: absolute; color: #fff3bf; font-size: 17px; line-height: 1; }
 .tokei-ask {
   flex: none;
@@ -63,11 +72,13 @@
 .tokei-ask.told { font-size: min(20px, 5.3vw); line-height: 1.6; }
 .tokei-ask div.wait { visibility: hidden; }
 .tokei-faces { flex: 1; min-height: 0; width: 100%; position: relative; z-index: 1; display: flex; align-items: stretch; justify-content: center; }
+.tokei-faces.read { padding-bottom: 31px; } /* 下に札が無いぶん、丘の絵とかさならないように あける */
 .tokei-faces figure { flex: 1; min-width: 0; min-height: 0; margin: 0; display: flex; flex-direction: column; align-items: center; }
 .tokei-faces svg { flex: 1; min-height: 0; width: 100%; display: block; }
 .tokei-faces figcaption { flex: none; margin-top: 3px; padding: 0 16px; border-radius: 999px; background: #fff; font-size: 19px; font-weight: 800; line-height: 1.5; }
 .tokei-faces .to { flex: none; align-self: center; font-size: 26px; font-weight: 800; padding-bottom: 30px; }
 .tokei-clock text { font-size: 24px; font-weight: 800; fill: var(--ink); text-anchor: middle; }
+.tokei-day { font-size: min(17px, 4.6vw); letter-spacing: -1px; }
 .tokei-choices button { font-size: min(24px, 6.3vw); }
 .tokei-choices button b { font-size: 1.5em; font-weight: 800; }
 .tokei-choices button i { font-style: normal; font-size: 0.86em; }
@@ -93,6 +104,7 @@
  * 時計のけいさん：針の時計を見て、時刻や「なん分後」を4つの中からえらぶ。
  * 時刻はすべて「0時からの分」であつかう（0〜719。12時間で ひとまわり）。
  * 答えたあと、針がぐるっと回って答えの時刻になる。まちがえたときは、考え方を2だんかいで見せる。
+ * 正解すると、その話題の絵が 下の丘にならんでいく（きょう できたこと）。
  */
 (function () {
   'use strict';
@@ -384,6 +396,7 @@
       st.n = 0;
       st.correct = 0;
       st.time = 0;
+      st.done = [];
 
       stage.innerHTML =
         '<div class="hud"><b id="qn">1</b> / ' + TOTAL + ' もんめ　せいかい <b id="ok">0</b></div>' +
@@ -448,6 +461,7 @@
         stage.querySelector('#qn').textContent = st.n;
         ask(q.ask);
         sky(st.n - 1);
+        faces.className = 'tokei-faces ' + q.kind;
         faces.innerHTML = q.clocks.map(function (c, i) {
           return (i ? '<span class="to">→</span>' : '') + '<figure>' + clock(c.t) + (c.cap ? '<figcaption>' + c.cap + '</figcaption>' : '') + '</figure>';
         }).join('');
@@ -473,6 +487,20 @@
         if (ticks) for (let i = 0; i < ms / 220; i++) api.sound.tick(api.sound.now() + i * 0.22, false, 0.35); // 時計の「カチカチ」
       }
 
+      /** 正解：話題の絵を、問題文のところから丘へ とばす */
+      function stamp(q) {
+        const x = [5, 13.5, 22, 30.5, 39, 61, 69.5, 78, 86.5, 95][st.n - 1]; // まん中は「いま」の札のためにあけておく
+        const s = document.createElement('span');
+        s.className = 'tokei-done new';
+        s.textContent = q.ask[0].split(' ')[0];
+        s.style.left = x + '%';
+        s.style.setProperty('--dx', (50 - x) / 100 * card.clientWidth + 'px');
+        s.style.setProperty('--dy', 44 - card.clientHeight + 'px');
+        card.appendChild(s);
+        st.done.push(s.textContent);
+        later(function () { api.sound.pop(); }, 600);
+      }
+
       function caption(q) {
         const c = faces.querySelector('figcaption');
         if (c && q.clocks[0].to) c.textContent = q.clocks[0].to;
@@ -492,7 +520,8 @@
           stage.querySelector('#ok').textContent = st.correct;
           api.sound.ok();
           api.say('せいかい！', 'good');
-          if (q.kind === 'read') { later(next, 900); return; }
+          stamp(q);
+          if (q.kind === 'read') { later(next, 1200); return; }
           sweep(q.clocks[0].t, q.end, 800);
           caption(q);
           later(next, 1500);
@@ -538,7 +567,7 @@
         rows: [
           ['せいかい', st.correct + ' / ' + TOTAL + ' 問'],
           ['かんがえた時間', U.time(t)],
-        ],
+        ].concat(st.done.length ? [['できごと', '<span class="tokei-day">' + st.done.join('') + '</span>']] : []),
       };
     },
   });
