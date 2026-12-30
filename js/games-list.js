@@ -143,7 +143,7 @@ window.GAMES = [
     cat: 'calc',
     emoji: '💰',
     title: 'お金かぞえ',
-    desc: 'ポケットやひきだしから出てきたお金。ぜんぶでいくら？',
+    desc: '家のあちこちから出てきたお金を数える。正解すると貯金がふえる。',
     tag: 'お金・数える',
     href: 'games/okane.html',
     wip: true, // 作りかけ（作業者が磨いている最中）
@@ -231,7 +231,7 @@ window.GAMES = [
   {
     id: 'narabe',
     cat: 'word',
-    emoji: '🔤',
+    emoji: '💬',
     title: 'ことばならべ',
     desc: 'ばらばらの文字をならべて、ことばを作る。ヒントつき。',
     tag: 'ことば・ならべかえ',

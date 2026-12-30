@@ -865,8 +865,8 @@
       const st = api.state;
       const t = Math.round(st.time);
       return {
-        // 自分の力でできた割合。ヒントを使うほど少しずつさがる（時間は関係ない）
-        rate: st.sets ? 1 - st.hints / st.sets : 0,
+        // 自分の力でできた割合。ヒントは2回までなら満点、そのあとは少しずつさがる（時間は関係ない）
+        rate: st.sets ? 1 - Math.max(0, st.hints - 2) / st.sets : 0,
         // 早いほど良い。ヒント1回につき10秒ぶん不利にして比べる。
         record: { score: t + st.hints * 10, text: U.time(t) + '・' + (st.hints ? 'ヒント ' + st.hints + ' 回' : 'ヒントなし'), low: true },
         rows: [
