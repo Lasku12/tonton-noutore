@@ -11,10 +11,38 @@
 <style>
 /* リズムたたきだけの見た目 */
 .lanes { position: relative; }
-.lane { transition: border-color 0.3s, box-shadow 0.3s; }
+.lane { transition: border-color 0.3s, box-shadow 0.3s; touch-action: none; cursor: pointer; } /* 玉やわくを直接おしても、たたける */
 .lanes.hot .lane { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(245, 159, 0, 0.35); }
 
-.target { bottom: 16px; width: 76px; height: 76px; margin-left: -38px; }
+/* 落ちた先は「たいこの面」。おしたくなる厚みをつける */
+.target {
+  bottom: 18px;
+  width: 76px;
+  height: 76px;
+  margin-left: -38px;
+  background: radial-gradient(circle, #fffdf6 0 54%, #ffe3c2 55% 100%);
+  box-shadow: 0 6px 0 var(--a-dark);
+}
+.lane.r .target { background: radial-gradient(circle, #fbffff 0 54%, #c9ebf0 55% 100%); box-shadow: 0 6px 0 var(--b-dark); }
+
+/* さいごの一本じめは、夜まつり */
+.lane::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.9s;
+  background:
+    radial-gradient(circle at 22% 14%, #fff 0 1.6px, transparent 2.2px),
+    radial-gradient(circle at 71% 9%, #ffe9a8 0 2px, transparent 2.6px),
+    radial-gradient(circle at 48% 31%, #fff 0 1.4px, transparent 2px),
+    radial-gradient(circle at 84% 42%, #fff 0 1.6px, transparent 2.2px),
+    radial-gradient(circle at 13% 55%, #ffe9a8 0 1.6px, transparent 2.2px),
+    linear-gradient(#0f1a3a, #3a3478);
+}
+.lanes.night .lane::before { opacity: 1; }
+.lanes.night .note { box-shadow: 0 0 0 3px #fff, inset 0 -6px 0 rgba(0, 0, 0, 0.18); }
+
 .note {
   width: 64px;
   height: 64px;
@@ -29,31 +57,34 @@
 .note.r { border-radius: 16px; }
 .note.last { background: var(--gold); color: var(--ink); outline-color: #fff; }
 
-/* たたいた所のすぐ上に、ひとことを出す（落ちてくる玉をかくさない） */
+/* ひとことは、たたいたボタンの上の端に出す（落ちてくる玉と重ならない） */
 .judge {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 98px;
+  top: 7px;
   text-align: center;
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 800;
   line-height: 1.2;
+  color: #fff;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  z-index: 1;
-  text-shadow: 0 0 5px #fff, 0 0 5px #fff, 0 0 8px #fff;
 }
-.judge.show { animation: judge 0.6s ease-out; }
-.judge.perfect { color: var(--a-dark); }
-.judge.good { color: var(--ok); }
-.judge.near { color: var(--muted); font-size: 18px; }
+.judge.show { animation: judge 0.7s ease-out; }
+.judge.perfect { color: #fff3bf; }
 @keyframes judge {
-  0% { opacity: 0; transform: translateY(12px) scale(0.8); }
-  20% { opacity: 1; transform: translateY(0) scale(1.12); }
-  70% { opacity: 1; transform: translateY(-2px) scale(1); }
-  100% { opacity: 0; transform: translateY(-14px); }
+  0% { opacity: 0; transform: scale(0.7); }
+  18% { opacity: 1; transform: scale(1.15); }
+  70% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; }
+}
+.pad .pad-label { font-size: 36px; margin-top: 14px; }
+.pad.call { animation: t-call 0.35s ease-in-out infinite alternate; }
+@keyframes t-call {
+  0% { transform: rotate(-1.5deg) scale(1); }
+  100% { transform: rotate(1.5deg) scale(1.04); filter: brightness(1.25); }
 }
 
 /* ぴったりのときの火花 */
@@ -81,18 +112,19 @@
   100% { transform: scale(2.6) rotate(40deg); opacity: 0; }
 }
 
-/* 曲のくぎりごとの、つぎのリズムの名前 */
+/* 曲のくぎりごとの、つぎのリズムの名前。いちばん上の行に重ねて出す（玉をかくさない） */
+.top-row { position: relative; flex: none; }
 .banner {
   position: absolute;
   left: 50%;
-  top: 12px;
-  transform: translateX(-50%);
+  top: 50%;
+  transform: translate(-50%, -50%);
   z-index: 4;
-  padding: 6px 18px;
+  padding: 3px 18px;
   border-radius: 999px;
   background: var(--ink);
   color: #fff;
-  font-size: min(23px, 6vw);
+  font-size: min(22px, 5.8vw);
   font-weight: 800;
   white-space: nowrap;
   pointer-events: none;
@@ -100,17 +132,18 @@
 }
 .banner.show { animation: banner 2.6s ease-out; }
 @keyframes banner {
-  0% { opacity: 0; transform: translateX(-50%) scale(0.7); }
-  10% { opacity: 1; transform: translateX(-50%) scale(1.08); }
-  18%, 82% { opacity: 1; transform: translateX(-50%) scale(1); }
-  100% { opacity: 0; transform: translateX(-50%); }
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
+  10% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+  18%, 82% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%); }
 }
 
 .hud { height: 40px; line-height: 40px; min-height: 0; overflow: hidden; } /* 数が変わっても、下の枠が動かないように */
 .hud { font-size: 19px; }
-.pad-sub { font-size: 18px; }
 .hud.big b { font-size: 30px; color: var(--a-dark); }
 .lan { font-size: 21px; letter-spacing: -2px; margin-right: 8px; }
+/* はじまりの数字は、玉と色と場所を分ける */
+.screen.play .count { align-items: start; padding-top: 96px; font-size: 110px; color: var(--ink); }
 .screen.play .say { top: 21px; font-size: 28px; background: #fff3bf; } /* 「10回つづいた」は上の行に出す（落ちてくる玉をかくさない） */
 /* 結果のいちばん上は、その回だけのひとこと */
 .rows div:first-child dt { flex: 1; text-align: center; font-weight: 800; color: var(--ink); line-height: 1.5; }
@@ -119,8 +152,10 @@
 @media (max-height: 640px) { /* 小さい画面：半拍ずつ続く玉が重ならない大きさに */
   .hud { height: 34px; line-height: 34px; }
   .note { width: 50px; height: 50px; font-size: 17px; }
-  .target { bottom: 23px; width: 62px; height: 62px; margin-left: -31px; }
-  .judge { bottom: 88px; }
+  .target { bottom: 25px; width: 62px; height: 62px; margin-left: -31px; }
+  .judge { top: 4px; font-size: 19px; }
+  .pad .pad-label { font-size: 32px; }
+  .screen.play .count { padding-top: 70px; font-size: 90px; }
 }
 </style>
 </head>
@@ -140,8 +175,8 @@
    * 「さっきと同じだ」と気づくと先が読めて、リズムに乗れるようになる。
    */
   const WARM = [
+    [], // はじまりの数字を見ているうちに1つめが来ないように、最初の1小節は玉なし
     [[0, 0], [2, 0]],
-    [[0, 0], [1, 0], [2, 0], [3, 0]],
     [[0, 0], [2, 1]],
     [[0, 0], [1, 1], [2, 0], [3, 1]],
   ];
@@ -210,7 +245,7 @@
     const a = pick(LOOP[k].a);
     const b = pick(LOOP[k].b);
     const famous = (opt.ouen ? OUEN : SANSANNANA)[k === 'slow' ? 'slow' : 'fast'];
-    const warm = opt.up ? [WARM[1], WARM[3], LOOP.slow.a[0], LOOP.slow.b[0]] : WARM;
+    const warm = opt.up ? [WARM[2], WARM[3], LOOP.slow.a[0], LOOP.slow.b[0]] : WARM;
     const all = warm.concat([a, b, a, b], famous, BOTH[k], IPPON);
     const notes = [];
     all.slice(0, api.total / 4).forEach(function (pat, bar) {
@@ -259,6 +294,7 @@
     let n = 0;
     return {
       get: function () { return v; },
+      count: function () { return n; },
       add: function (d) {
         n++;
         a.push(d);
@@ -289,18 +325,17 @@
     build: function (stage, api) {
       const st = api.state;
       stage.innerHTML =
-        '<div class="hud" id="hud">玉がわくに重なったら、たたく</div>' +
+        '<div class="top-row"><div class="hud" id="hud">玉がわくに重なったら、たたく</div>' +
+        '<div class="banner" id="bn"></div></div>' +
         '<div class="lanes">' +
-        '<div class="lane l"><div class="target"></div><div class="judge"></div></div>' +
-        '<div class="lane r"><div class="target"></div><div class="judge"></div></div>' +
-        '<div class="banner" id="bn"></div>' +
+        '<div class="lane l"><div class="target"></div></div>' +
+        '<div class="lane r"><div class="target"></div></div>' +
         '</div>' +
         '<div class="pads"></div>';
 
       st.lanesEl = stage.querySelector('.lanes');
       st.lanes = Array.prototype.slice.call(stage.querySelectorAll('.lane'));
       st.targets = st.lanes.map(function (l) { return l.querySelector('.target'); });
-      st.judges = st.lanes.map(function (l) { return l.querySelector('.judge'); });
       st.hudEl = stage.querySelector('#hud');
       st.bannerEl = stage.querySelector('#bn');
       st.banner = 0;
@@ -318,6 +353,9 @@
       st.nearN = 0;
       st.combo = 0;
       st.maxCombo = 0;
+      st.missRow = 0; // 続けて見送った数
+      st.swap = 0;    // 続けて反対がわをおした数
+      st.lastNear = 0;
 
       // 10回つづくごとに、ちょうちんが1つともる。とぎれても消えない（たまっていくごほうび）
       st.lanterns = 0;
@@ -337,16 +375,56 @@
         setTimeout(function () { s.remove(); }, big ? 850 : 450);
       }
 
-      function judge(lane, g, late) {
+      // 花火。さいごの一打のあと、通り道のあちこちに上げる
+      st.fireworks = function (n) {
+        for (let i = 0; i < n; i++) {
+          setTimeout(function () {
+            const f = document.createElement('i');
+            f.className = 'spark big';
+            f.style.left = 15 + Math.random() * 70 + '%';
+            f.style.bottom = 25 + Math.random() * 60 + '%';
+            st.lanes[i % 2].appendChild(f);
+            setTimeout(function () { f.remove(); }, 850);
+          }, i * 150);
+        }
+      };
+
+      st.showBanner = function (text) {
+        st.bannerEl.textContent = text;
+        st.bannerEl.classList.remove('show');
+        void st.bannerEl.offsetWidth;
+        st.bannerEl.classList.add('show');
+      };
+
+      function judge(lane, g, e) {
         const j = st.judges[lane];
-        j.textContent = g === 'near' ? (late ? 'もう少し はやく' : 'もう少し あと') : api.gradeText(g);
+        let text = api.gradeText(g);
+        if (g === 'near') {
+          // 「はやく／あと」は、くせを合わせ終わってからも同じ向きにずれたときだけ言う。
+          // 合わせている途中で言うと、直した人が反対のことを言われてしまう
+          const dir = e > 0 ? 1 : -1;
+          text = st.kuse.count() >= 8 && st.lastNear === dir ? (dir > 0 ? 'もう少し はやく' : 'もう少し あと') : 'おしい！';
+          st.lastNear = dir;
+        }
+        j.textContent = text;
         j.className = 'judge ' + g;
         void j.offsetWidth;
         j.classList.add('show');
       }
 
+      // 反対がわをおしていないか
+      function other(lane, t) {
+        const v = st.kuse.get();
+        return st.notes.some(function (n) {
+          const e = t - n.beat * api.spb - v;
+          return !n.done && n.lane !== lane && e <= n.late && e >= -n.early;
+        });
+      }
+
       function hit(lane, t) {
         if (lane === 0) api.sound.don(); else api.sound.ka();
+        st.missRow = 0;
+        st.padEls.forEach(function (p) { p.classList.remove('call'); });
         const v = st.kuse.get();
         let best = null;
         let bestE = Infinity;
@@ -357,7 +435,14 @@
           const e = t - n.beat * api.spb - v; // ＋ならおそい（くせを差し引いたずれ）
           if (Math.abs(e) < Math.abs(bestE)) { bestE = e; best = n; }
         }
-        if (!best || bestE > best.late || bestE < -best.early) return; // 空振りは減点しない
+        if (!best || bestE > best.late || bestE < -best.early) { // 空振りは減点しない
+          if (other(lane, t) && ++st.swap >= 3) {
+            st.swap = 0;
+            st.showBanner('左が ドン、右が カッ だよ');
+          }
+          return;
+        }
+        st.swap = 0;
         st.kuse.add(bestE + v);
         const g = api.grade(bestE) || 'near';
         best.done = true;
@@ -375,15 +460,15 @@
         if (g === 'perfect') { tg.classList.add('perfect'); st.perfect++; spark(lane); }
         else if (g === 'good') st.good++;
         else st.nearN++;
-        judge(lane, g, bestE > 0);
+        judge(lane, g, bestE);
 
         st.combo++;
         st.maxCombo = Math.max(st.maxCombo, st.combo);
         if (st.combo % 10 === 0) st.lanterns++;
         st.showCombo();
-        if (best.last) { // さいごの「トン！」は、花火で終わる
-          spark(lane, true);
-          setTimeout(function () { spark(lane, true); }, 260);
+        if (best.last && !st.fired) { // さいごの「トン！」は、花火で終わる
+          st.fired = true;
+          st.fireworks(10);
           api.say('おみごと！', 'perfect');
         } else if (st.combo % 10 === 0) {
           api.say('🏮 ' + st.combo + '回 つづいた！', 'perfect');
@@ -391,8 +476,22 @@
       }
 
       const pads = stage.querySelector('.pads');
-      pads.appendChild(api.pad({ cls: 'l', label: 'ドン', sub: '左', keys: ['f', 'd'], onHit: function (t) { hit(0, t); } }));
-      pads.appendChild(api.pad({ cls: 'r', label: 'カッ', sub: '右', keys: ['j', 'k'], onHit: function (t) { hit(1, t); } }));
+      st.padEls = [
+        api.pad({ cls: 'l', label: 'ドン', keys: ['f', 'd'], onHit: function (t) { hit(0, t); } }),
+        api.pad({ cls: 'r', label: 'カッ', keys: ['j', 'k'], onHit: function (t) { hit(1, t); } }),
+      ];
+      st.judges = st.padEls.map(function (p, i) {
+        const j = document.createElement('span');
+        j.className = 'judge';
+        p.appendChild(j);
+        pads.appendChild(p);
+        // 玉やわくを直接おす人も多い。左半分はどこでもドン、右半分はどこでもカッ
+        st.lanes[i].addEventListener('pointerdown', function (e) {
+          e.preventDefault();
+          p.dispatchEvent(new PointerEvent('pointerdown', { cancelable: true }));
+        });
+        return j;
+      });
     },
 
     frame: function (b, api) {
@@ -406,11 +505,17 @@
       if (bn && b >= bn.beat) {
         st.banner++;
         if (bn.beat + 3 < api.total && (!bn.up || st.up)) {
-          st.bannerEl.textContent = bn.famous ? st.famousIcon + ' ' + st.famous + '！' : bn.text;
-          st.bannerEl.classList.remove('show');
-          void st.bannerEl.offsetWidth;
-          st.bannerEl.classList.add('show');
+          // ほとんど当たっていない人には、お祭りの名前より、おす場所を知らせる
+          const past = st.notes.filter(function (n) { return n.done && n.beat > b - 9; });
+          const lost = past.length >= 4 && past.filter(function (n) { return n.grade; }).length < past.length * 0.3;
+          st.showBanner(lost ? '👇 玉が来たら、下を ポン！' : bn.famous ? st.famousIcon + ' ' + st.famous + '！' : bn.text);
         }
+      }
+
+      // 一本じめの前に夜になる。さいごの一打をのがしても、花火は上がる
+      if (api.total >= 64) {
+        st.lanesEl.classList.toggle('night', b >= 53.8);
+        if (b >= 62.9 && !st.fired) { st.fired = true; st.fireworks(6); }
       }
 
       for (let i = 0; i < st.notes.length; i++) {
@@ -423,6 +528,10 @@
           n.done = true;
           st.combo = 0;
           st.showCombo();
+          if (++st.missRow >= 4) { // 続けて見送った人には、おす場所を教える
+            st.padEls.forEach(function (p, k) { p.classList.toggle('call', k === n.lane); });
+            st.hudEl.innerHTML = '下の <b>ドン・カッ</b> を おしてみて';
+          }
           if (n.el) n.el.classList.add('missed');
         }
         if (n.done && d < -0.9) {
@@ -455,11 +564,16 @@
       };
       const half = api.total / 2;
       const word =
-        hits === total ? '🎆 ひとつも のがしませんでした！' :
+        hits === total && st.perfect + st.good >= total * 0.6 ? '🎆 ひとつも のがしませんでした！' :
         part(32, 48) === 1 ? st.famousIcon + ' ' + st.famous + '、ばっちり！' :
         part(56, 64) === 1 ? '🎆 一本じめが きまりました！' :
         part(half, api.total) > part(0, half) + 0.05 ? '📈 後半、ぐんと合ってきました' :
         '🥁 つぎは 一本じめを ねらおう';
+
+      // ほとんど当たらなかったときは、0のならぶ表を見せず、つぎにすることを1つだけ言う（記録にもしない）
+      if (hits < total * 0.12) {
+        return { rate: rate, record: null, rows: [['つぎは、玉が重なったら<br>下の大きな <b>ドン・カッ</b> を<br>おしてみましょう', '']] };
+      }
 
       return {
         rate: rate,
@@ -469,7 +583,6 @@
           [word, ''],
           ['てんすう', score + ' 点'],
           ['たたけた玉', hits + ' / ' + total + ' こ'],
-          ['ぴったり', st.perfect + ' 回'],
           ['いちばん長く続いた', st.maxCombo + ' 回'],
         ].concat(st.lanterns ? [['ともした ちょうちん', '🏮 ' + st.lanterns + ' こ']] : []),
       };

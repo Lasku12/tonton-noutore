@@ -11,111 +11,532 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="css/style.css">
+<style>
+  /* ホーム専用の見た目（クラス名は home- で始める） */
+  .home-wrap { max-width: 560px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom)); }
+
+  /* ---- いちばん上 ---- */
+  .home-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .home-top h1 { font-size: min(27px, 7.1vw); line-height: 1.2; margin: 0; white-space: nowrap; }
+  .home-sound { flex: none; min-height: 52px; padding: 0 13px; font-size: 17px; font-weight: 700; background: #fff; border: 2px solid var(--line); border-radius: 999px; white-space: nowrap; }
+  .home-soundbox { background: #fff; border: 2px solid var(--line); border-radius: var(--r); padding: 12px 14px; margin-bottom: 12px; }
+  .home-soundbox p { margin: 0 0 8px; }
+  .home-soundbox b { white-space: nowrap; }
+  .home-soundbox .home-soundmsg { font-size: 21px; font-weight: 800; }
+  .home-soundbox div { display: flex; gap: 8px; }
+  .home-soundbox button { flex: 1; font-size: 18px; padding: 12px 4px; }
+
+  /* ---- きょうの3つ ---- */
+  .home-today { position: relative; overflow: hidden; background: #fff; border: 3px solid var(--gold); border-radius: 24px; padding: 12px; margin-bottom: 22px; }
+  .home-today-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 0 2px; }
+  .home-date { display: block; font-size: 17px; font-weight: 700; line-height: 1.3; color: var(--muted); }
+  .home-today h2 { font-size: min(27px, 6.9vw); line-height: 1.3; margin: 0; white-space: nowrap; }
+  .home-left { flex: none; font-size: min(19px, 4.9vw); font-weight: 800; line-height: 1.4; color: var(--a-dark); background: var(--a-soft); border-radius: 999px; padding: 4px 11px; margin-bottom: 3px; white-space: nowrap; }
+  .home-lead { margin: 4px 2px 0; font-size: 19px; line-height: 1.45; }
+
+  /* つぎにやる1つ（大きく） */
+  .home-hero { display: grid; grid-template-columns: 62px 1fr; gap: 0 12px; align-items: center; margin-top: 9px; padding: 11px 12px 10px; background: var(--bg); border: 2px solid var(--line); border-radius: 20px; text-decoration: none; color: inherit; }
+  .home-hero i { font-style: normal; font-size: 50px; line-height: 1.1; text-align: center; }
+  .home-hero b { display: block; font-size: min(24px, 6.4vw); font-weight: 800; line-height: 1.3; }
+  .home-hero small { display: block; font-size: 18px; line-height: 1.4; color: var(--muted); }
+  .home-hero em { grid-column: 1 / 3; font-style: normal; font-size: 24px; font-weight: 800; line-height: 1.4; text-align: center; color: #fff; background: var(--a); border-radius: 18px; padding: 11px; margin: 10px 0 5px; box-shadow: 0 5px 0 var(--a-dark); }
+  .home-hero:active em { transform: translateY(3px); box-shadow: 0 2px 0 var(--a-dark); }
+
+  /* のこりの行・できた行 */
+  .home-row { display: flex; align-items: center; gap: 10px; min-height: 60px; margin-top: 8px; padding: 3px 14px 3px 10px; background: var(--bg); border: 2px solid var(--line); border-radius: 18px; text-decoration: none; color: inherit; }
+  .home-row i { flex: none; width: 42px; font-style: normal; font-size: 33px; line-height: 1.2; text-align: center; }
+  .home-row b { flex: 1; font-size: var(--fs, 20px); font-weight: 700; line-height: 1.3; text-wrap: balance; }
+  .home-row em { flex: none; font-style: normal; font-size: 26px; font-weight: 800; line-height: 1; color: var(--muted); }
+  .home-row.done { background: #e6f4e8; border-color: #bfe0c5; }
+  .home-row.done em { font-size: 19px; color: var(--ok); }
+  .home-row.just em { animation: home-pop 0.6s ease-out 0.25s both; }
+
+  /* 1週間の花 */
+  .home-week { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 11px; text-align: center; }
+  .home-week span { font-size: 17px; font-weight: 700; line-height: 1.3; color: var(--muted); }
+  .home-week em { display: grid; place-items: center; width: 40px; height: 40px; margin: 2px auto 0; border-radius: 50%; border: 2px solid transparent; background: #f7efe3; font-style: normal; font-size: 25px; line-height: 1; }
+  .home-week .later em { background: none; border: 2px dashed var(--line); }
+  .home-week .got em { background: #fff3bf; }
+  .home-week .now span { color: var(--a-dark); }
+  .home-week .now em { border: 3px solid var(--a); }
+  .home-week .grow em b { display: block; animation: home-grow 0.9s cubic-bezier(0.3, 1.7, 0.5, 1) 0.45s both; }
+  .home-note { display: flex; justify-content: center; gap: 16px; margin: 7px 0 0; font-size: 17px; font-weight: 700; line-height: 1.4; color: var(--muted); }
+  .home-note span { white-space: nowrap; }
+  .home-reclink { display: flex; align-items: center; justify-content: center; min-height: 52px; margin-top: 8px; border-top: 2px dotted var(--line); font-size: 19px; font-weight: 700; color: var(--a-dark); text-decoration: none; }
+
+  @keyframes home-pop { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes home-grow { 0% { transform: scale(0) rotate(-40deg); } 60% { transform: scale(1.45) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
+
+  /* 3つそろった時に、花びらがふる */
+  .home-petals { position: absolute; inset: 0; pointer-events: none; }
+  .home-petals i { position: absolute; top: -34px; font-style: normal; font-size: 24px; animation: home-fall 2.8s ease-in both; }
+  @keyframes home-fall { 0% { transform: translateY(0) rotate(0); opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(560px) rotate(300deg); opacity: 0; } }
+
+  /* ---- ぜんぶのあそび ---- */
+  .home-h { font-size: 24px; line-height: 1.3; margin: 0 0 8px; }
+  .home-h small { font-size: 18px; font-weight: 700; color: var(--muted); }
+  .home-cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .home-cats button { min-height: 70px; padding: 4px 0; background: #fff; border: 2px solid var(--line); border-radius: 16px; font-size: min(18px, 4.7vw); font-weight: 700; line-height: 1.3; }
+  .home-cats i { display: block; font-style: normal; font-size: 26px; line-height: 1.2; }
+  .home-cats .on { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+  .home-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .home-cat { grid-column: 1 / -1; margin: 12px 0 0; font-size: 22px; font-weight: 800; line-height: 1.3; }
+  .home-cat:first-child { margin-top: 0; }
+  .home-cat small { font-size: 17px; font-weight: 400; color: var(--muted); }
+  .home-card { position: relative; min-width: 0; min-height: 126px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 9px 4px 7px; background: #fff; border: 2px solid var(--line); border-radius: 20px; box-shadow: 0 4px 0 var(--line); text-align: center; text-decoration: none; color: inherit; }
+  .home-card:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
+  .home-card i { font-style: normal; font-size: 43px; line-height: 1.2; }
+  .home-card b { font-size: var(--fs, 18px); font-weight: 700; line-height: 1.3; margin-top: 1px; text-wrap: balance; }
+  .home-line { min-height: 24px; font-size: 16px; font-weight: 700; line-height: 24px; color: var(--muted); white-space: nowrap; }
+  .home-line .st { font-size: 19px; letter-spacing: 1px; color: #dfd0ba; }
+  .home-line .st b { font-size: 19px; line-height: 1; color: var(--gold); margin: 0; }
+  .home-line .new { color: #fff; background: #c2255c; border-radius: 999px; padding: 2px 10px; }
+  .home-like { position: absolute; right: 8px; top: 7px; font-size: 20px; line-height: 1; }
+  .home-card.here { animation: home-here 1.8s ease-out; }
+  @keyframes home-here { 0%, 45% { border-color: var(--gold); box-shadow: 0 0 0 6px rgba(245, 159, 0, 0.45); } 100% { box-shadow: 0 4px 0 var(--line); } }
+
+  /* ---- 下のほう ---- */
+  .home-up { margin-top: 16px; font-size: 19px; padding: 12px; }
+  .home-more .secondary small { display: block; font-size: 17px; font-weight: 700; color: var(--muted); line-height: 1.4; }
+  .home-more .section-title { margin-top: 30px; }
+  .home-more .note-box { font-size: 18px; }
+  .home-more .note-box summary { min-height: 50px; line-height: 50px; font-size: 19px; }
+  .home-more .note-box { padding: 6px 16px; }
+  .home-more .note-box ol { margin: 0 0 10px; }
+
+  .home-foot { margin: 28px 0 0; text-align: center; font-size: 17px; line-height: 1.6; color: var(--muted); }
+
+  .home-toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 10; background: var(--ink); color: #fff; font-size: 20px; font-weight: 700; line-height: 1.4; border-radius: 999px; padding: 12px 22px; white-space: nowrap; pointer-events: none; animation: home-toast 4s ease-out both; }
+  @keyframes home-toast { 0% { opacity: 0; transform: translate(-50%, 30px); } 8%, 88% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 0); } }
+  @media (prefers-reduced-motion: reduce) { .home-petals { display: none; } }
+</style>
 </head>
 <body>
-<div class="wrap">
-  <header class="hero">
-    <span class="badge">おためし版</span>
+<div class="home-wrap">
+  <header class="home-top">
     <h1>トントン脳トレ</h1>
-    <p>たたいて、おぼえて、けいさんして。あたまの体操。<br>気になるものから、ためしてみてください。</p>
+    <button type="button" class="home-sound" id="soundtest">🔊 音をためす</button>
   </header>
+  <div class="home-soundbox" id="soundbox" hidden>
+    <p class="home-soundmsg" id="soundmsg" aria-live="polite">じゅんび中…</p>
+    <p>聞こえないときは、<b>音量</b>を上げてください。iPhone は、本体の横の<b>消音スイッチ</b>もたしかめてね。</p>
+    <div><button type="button" class="secondary" id="soundagain">もういちど鳴らす</button><button type="button" class="secondary" id="soundclose">とじる</button></div>
+  </div>
 
-  <p style="margin:0 0 4px"><button type="button" class="secondary" id="soundtest" style="font-size:18px;padding:10px">🔊 音が出るか ためす</button></p>
-  <p class="hint" id="soundhint" style="text-align:left;margin-bottom:6px">音が出ないときは、ここをおしてください。それでも出なければ、音量と、iPhone は本体の横の消音スイッチをたしかめてね。</p>
+  <section class="home-today" id="today"></section>
 
-  <div id="cards"></div>
+  <section>
+    <h2 class="home-h">ぜんぶの あそび <small id="total"></small></h2>
+    <div class="home-cats" id="cats" role="group" aria-label="種類でえらぶ"></div>
+    <div class="home-grid" id="grid"></div>
+    <button type="button" class="secondary home-up" id="up">▲ いちばん上へ</button>
+  </section>
 
-  <h2 class="section-title">あそんだら、感想をきかせてね</h2>
-  <a class="primary" href="kansou.html">💌 感想をおくる</a>
+  <section class="home-more">
+    <h2 class="section-title">あそんだら、感想をきかせてね</h2>
+    <a class="primary" href="kansou.html">💌 感想をおくる</a>
 
-  <h2 class="section-title">たたいても「ぴったり」にならないときは</h2>
-  <a class="secondary" href="chousei.html">⏱ タイミング合わせ</a>
+    <h2 class="section-title">こまったときは</h2>
+    <a class="secondary" href="chousei.html">⏱ タイミング合わせ<small>たたいても「ぴったり」にならないとき</small></a>
 
-  <h2 class="section-title">アプリのように使うには</h2>
-  <details class="note-box">
-    <summary>iPhone・iPad の場合</summary>
-    <ol>
-      <li>このページを <b>Safari</b> で開く（LINEの中で開いたときは、右下のボタンから「Safariで開く」）。</li>
-      <li>画面の下（または上）にある <b>共有ボタン（□に↑）</b> を押す。</li>
-      <li><b>「ホーム画面に追加」</b> を押す。</li>
-    </ol>
-  </details>
-  <details class="note-box" style="margin-top:10px">
-    <summary>Android の場合</summary>
-    <ol>
-      <li>このページを <b>Chrome</b> で開く。</li>
-      <li>右上の <b>︙</b> を押す。</li>
-      <li><b>「ホーム画面に追加」</b>（または「アプリをインストール」）を押す。</li>
-    </ol>
-  </details>
+    <h2 class="section-title">アプリのように使うには</h2>
+    <details class="note-box">
+      <summary>iPhone・iPad の場合</summary>
+      <ol>
+        <li>このページを <b>Safari</b> で開く（LINEの中で開いたときは、右下のボタンから「Safariで開く」）。</li>
+        <li>画面の下（または上）にある <b>共有ボタン（□に↑）</b> を押す。</li>
+        <li><b>「ホーム画面に追加」</b> を押す。</li>
+      </ol>
+    </details>
+    <details class="note-box" style="margin-top:10px">
+      <summary>Android の場合</summary>
+      <ol>
+        <li>このページを <b>Chrome</b> で開く。</li>
+        <li>右上の <b>︙</b> を押す。</li>
+        <li><b>「ホーム画面に追加」</b>（または「アプリをインストール」）を押す。</li>
+      </ol>
+    </details>
+    <p class="home-foot">トントン脳トレ（おためし版）<br>たのしく つづける、あたまの体操です。</p>
+  </section>
 </div>
 
 <script src="js/sound.js"></script>
 <script src="js/games-list.js"></script>
 <script src="js/pwa.js"></script>
 <script>
+/*
+ * ホーム
+ *   きょうの3つ … 日付で決まる、種類のちがう3つ。つぎにやる1つだけを大きく出す。
+ *                 おすすめ以外を遊んでも、その日の1つに数える（枠がうまる）。
+ *   1週間の花   … その日に遊んだあそびの数：1つ🌱 2つ🌿 3つ🌸
+ *   ぜんぶ      … 種類で切りかえ。あそびは games-list.js から読む（足せば自動でならぶ）
+ * 保存するもの（すべて tonton.home.* ）:
+ *   pick  … { d: 日付, ids: [3つ] }   その日の3つ（途中であそびが増えても、その日は変えない）
+ *   days  … { 日付: 遊んだ数 }        花の記録（きろくのページのカレンダーでも使う）
+ *   stars … { id: 1〜3 }              いままでで一番よかった星（前より下がらない）
+ *   seen  … { id: 初めて並んだ時刻 }  「あたらしい」の印のため
+ *   back  … （sessionStorage）         あそびから戻ったときの位置
+ * 開発用：?day=2027-01-03 で、その日のつもりで表示する。
+ */
 (function () {
   'use strict';
-  let plays = {};
-  let best = {};
-  const LABEL = { slow: 'ゆっくり', normal: 'ふつう', fast: 'はやい', easy: 'やさしい', hard: 'むずかしい' };
-  try { plays = JSON.parse(localStorage.getItem('tonton.plays')) || {}; } catch (e) { /* はじめて */ }
-  try { best = JSON.parse(localStorage.getItem('tonton.best')) || {}; } catch (e) { /* 記録なし */ }
-  if (typeof best !== 'object' || Array.isArray(best)) best = {};
+  const GAMES = window.GAMES;
+  const CATS = window.GAME_CATS;
+  const byId = {};
+  GAMES.forEach(function (g) { byId[g.id] = g; });
+  // はじめて開いた人には、説明を読まなくても分かるものを出す
+  const FIRST = ['keisan10', 'eawase', 'tataki'];
+  const MARK = ['', '🌱', '🌿', '🌸'];
+  const WEEK = ['日', '月', '火', '水', '木', '金', '土'];
+  const $ = function (id) { return document.getElementById(id); };
 
-  // はやさ・むずかしさごとの最高記録（やさしい順にならべる）
-  function bestLines(id) {
-    const mine = best[id];
-    if (!mine) return '';
-    const order = ['slow', 'easy', 'normal', 'fast', 'hard'];
-    return '<div class="best-list">' + order.filter(function (k) { return mine[k]; }).map(function (k) {
-      return '<div>🏆 ' + LABEL[k] + '：' + mine[k].text + '</div>';
-    }).join('') + '</div>';
+  /* ---------- 保存（こわれた形でも落ちないように読む） ---------- */
+  function read(k) {
+    try { return JSON.parse(localStorage.getItem('tonton.' + k)); } catch (e) { return null; }
+  }
+  function obj(k) {
+    const v = read(k);
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  }
+  function write(k, v) {
+    try { localStorage.setItem('tonton.' + k, JSON.stringify(v)); } catch (e) { /* 保存できなくても使える */ }
+  }
+  function loadPlays() {
+    const raw = obj('plays');
+    const out = {};
+    GAMES.forEach(function (g) {
+      const p = raw[g.id];
+      if (!p || typeof p !== 'object') return;
+      out[g.id] = { at: Number(p.at) || 0, stars: Math.max(1, Math.min(3, Math.round(Number(p.stars)) || 1)) };
+    });
+    return out;
   }
 
-  // 音をためす：音の出口を作り直してから鳴らすので、「途中から出なくなった」ときの手当てにもなる
-  document.getElementById('soundtest').addEventListener('click', function () {
-    const b = this;
+  /* ---------- 日付 ---------- */
+  function now() {
+    const d = new Date();
+    const m = /[?&]day=(\d+)-(\d+)-(\d+)/.exec(location.search);
+    if (m) d.setFullYear(+m[1], +m[2] - 1, +m[3]);
+    return d;
+  }
+  function key(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function dayNumber(d) {
+    return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+  }
+
+  /* ---------- きょうの3つ ---------- */
+
+  /**
+   * n日めの3つ。日付だけで決まるので、家族みんな同じ3つになる。
+   * 全部のあそびを、種類がかたよらないように1列にならべ、毎日3つずつ前から配っていく（なくなったら、組み合わせをずらしてまたならべる）。
+   * 配るときは「3つとも種類がちがう」「きのうと同じものは出さない」を守り、とばしたものは次の日にまわす。
+   */
+  function pickFor(n) {
+    const lists = CATS.map(function (c) {
+      return GAMES.filter(function (g) { return g.cat === c.key && !g.wip; });
+    }).filter(function (l) { return l.length; });
+    const order = [];
+    lists.forEach(function (l, k) { l.forEach(function (g, i) { order.push({ at: (i + 0.5) / l.length, k: k, i: i }); }); });
+    order.sort(function (a, b) { return a.at - b.at || a.k - b.k; });
+    const want = Math.min(3, order.length);
+    if (!want) return [];
+
+    const START = 20788; // 2026年12月1日
+    let days = n - START;
+    if (days < 0) days = (days % 365 + 365) % 365; // 時計がくるっている端末でも動くように
+    const queue = [];
+    let turn = 0;
+    let last = [];
+    for (let d = 0; d <= days; d++) {
+      const out = [];
+      const used = {};
+      while (queue.length < order.length * 2) {
+        order.forEach(function (o) { const l = lists[o.k]; queue.push(l[(o.i + turn) % l.length]); });
+        turn++;
+      }
+      for (let loose = 0; out.length < want && loose < 3; loose++) { // あそびや種類が少ないときは、だんだん決まりをゆるめる
+        for (let i = 0; i < queue.length && out.length < want; i++) {
+          const g = queue[i];
+          if (out.indexOf(g) >= 0 || (loose < 2 && used[g.cat]) || (loose < 1 && last.indexOf(g) >= 0)) continue;
+          out.push(g);
+          used[g.cat] = 1;
+          queue.splice(i--, 1);
+        }
+      }
+      last = out;
+    }
+    return last.map(function (g) { return g.id; });
+  }
+
+  function todayPick(d, plays) {
+    const k = key(d);
+    const usable = function (id) { return byId[id] && !byId[id].wip; };
+    const saved = obj('home.pick');
+    if (saved.d === k && Array.isArray(saved.ids) && saved.ids.length && saved.ids.every(usable)) return saved.ids;
+    const first = FIRST.filter(usable);
+    const ids = !Object.keys(plays).length && first.length === 3 ? first : pickFor(dayNumber(d));
+    write('home.pick', { d: k, ids: ids });
+    return ids;
+  }
+
+  /** 日ごとの「遊んだあそびの数」を、最後に遊んだ時刻から数えなおして足す。 */
+  function updateDays(plays) {
+    const days = obj('home.days');
+    const count = {};
+    Object.keys(plays).forEach(function (id) {
+      if (!plays[id].at) return;
+      const k = key(new Date(plays[id].at));
+      count[k] = (count[k] || 0) + 1;
+    });
+    let changed = false;
+    Object.keys(count).forEach(function (k) {
+      if (!(Number(days[k]) >= count[k])) { days[k] = count[k]; changed = true; }
+    });
+    if (changed) {
+      const keys = Object.keys(days).sort();
+      while (keys.length > 400) delete days[keys.shift()]; // 1年ぶんあまりだけ残す
+      write('home.days', days);
+    }
+    return days;
+  }
+
+  function bestStars(plays) {
+    const s = obj('home.stars');
+    let changed = false;
+    Object.keys(plays).forEach(function (id) {
+      if (!(Number(s[id]) >= plays[id].stars)) { s[id] = plays[id].stars; changed = true; }
+    });
+    if (changed) write('home.stars', s);
+    return s;
+  }
+
+  /** あとから足された（または作りかけが終わった）あそびに、2週間だけ「あたらしい」を付ける。 */
+  function newGames(plays, t) {
+    const first = read('home.seen') === null;
+    const seen = obj('home.seen');
+    let changed = first;
+    GAMES.forEach(function (g) {
+      if (!g.wip && seen[g.id] == null) { seen[g.id] = first ? 0 : t; changed = true; }
+    });
+    if (changed) write('home.seen', seen);
+    return function (g) {
+      const s = Number(seen[g.id]) || 0;
+      return !g.wip && !plays[g.id] && s > 0 && t - s < 14 * 86400000;
+    };
+  }
+
+  /* ---------- 表示 ---------- */
+  let cat = 'all';
+  let shownDay = '';
+  let plays = {}, stars = {}, liked = {}, isNew = function () { return false; };
+
+  function link(g, from, cls, inner) {
+    return '<a class="' + cls + '" href="' + g.href + '" data-id="' + g.id + '" data-from="' + from + '">' + inner + '</a>';
+  }
+
+  /** 題名が1行に入る大きさ（全角を1、半角を0.55として数える） */
+  function fs(title, width, max, min) {
+    let n = 0;
+    for (const ch of title) n += ch.charCodeAt(0) < 256 ? 0.55 : 1;
+    return Math.max(min, Math.min(max, Math.floor(width / n * 10) / 10));
+  }
+
+  function renderToday(d, justId) {
+    const k = key(d);
+    const before = Math.min(3, Number(obj('home.days')[k]) || 0);
+    const days = updateDays(plays);
+    const isToday = function (id) { return plays[id] && plays[id].at && key(new Date(plays[id].at)) === k; };
+    const done = Object.keys(plays).filter(isToday).sort(function (a, b) { return plays[a].at - plays[b].at; });
+    const count = Math.min(3, Math.max(done.length, Number(days[k]) || 0));
+    const pick = todayPick(d, plays);
+
+    // 枠は3つ。おすすめ以外を遊んだら、まだやっていないおすすめと入れかえる
+    const need = 3 - Math.min(3, done.length);
+    const keep = pick.filter(function (id) { return !isToday(id); }).slice(0, need);
+    const rows = pick.filter(function (id) { return isToday(id) || keep.indexOf(id) >= 0; })
+      .concat(done.filter(function (id) { return pick.indexOf(id) < 0; })).slice(0, 3);
+    const first = !Object.keys(plays).length;
+    const grew = count > before;
+
+    let hero = false;
+    const room = $('today').clientWidth - 114; // 行の中で、絵と余白をのぞいた はば
+    const list = rows.map(function (id) {
+      const g = byId[id];
+      if (isToday(id)) {
+        return link(g, 'today', 'home-row done' + (id === justId ? ' just' : ''), '<i aria-hidden="true">' + g.emoji + '</i><b style="--fs:' + fs(g.title, room - 86, 21, 15.5) + 'px">' + g.title + '</b><em>✓ できた</em>');
+      }
+      if (!hero) {
+        hero = true;
+        return link(g, 'today', 'home-hero', '<i aria-hidden="true">' + g.emoji + '</i><span><b>' + g.title + '</b><small>' + g.desc + '</small></span><em>▶ はじめる</em>');
+      }
+      return link(g, 'today', 'home-row', '<i aria-hidden="true">' + g.emoji + '</i><b style="--fs:' + fs(g.title, room - 24, 21, 15.5) + 'px">' + g.title + '</b><em aria-hidden="true">›</em>');
+    }).join('');
+
+    // 月曜はじまりの1週間
+    const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7);
+    let week = '';
+    for (let i = 0; i < 7; i++) {
+      const x = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+      const xk = key(x);
+      const n = xk === k ? count : Math.min(3, Math.max(0, Math.floor(Number(days[xk]) || 0)));
+      const cls = [xk > k ? 'later' : '', xk === k ? 'now' : '', n ? 'got' : '', xk === k && grew ? 'grow' : ''].join(' ').trim();
+      week += '<div class="' + cls + '" aria-label="' + WEEK[x.getDay()] + '曜日 ' + (n ? n + 'つ あそんだ' : '') + '"><span>' + WEEK[x.getDay()] + '</span><em><b>' + MARK[n] + '</b></em></div>';
+    }
+
+    $('today').innerHTML =
+      '<div class="home-today-head"><div><span class="home-date">' + (d.getMonth() + 1) + '月' + d.getDate() + '日（' + WEEK[d.getDay()] + '）</span>' +
+      '<h2>' + (count >= 3 ? '🌸 花が さきました！' : 'きょうの 3つ') + '</h2></div>' +
+      (count >= 3 ? '' : '<span class="home-left">あと ' + (3 - count) + 'つで 🌸</span>') + '</div>' +
+      (count >= 3 ? '<p class="home-lead">きょうの 3つ、おつかれさまでした。もっと あそぶなら、下から すきなものを どうぞ。</p>'
+        : first ? '<p class="home-lead">まずは 1つ、やってみましょう。</p>' : '') +
+      list +
+      '<div class="home-week">' + week + '</div>' +
+      '<p class="home-note"><span>1つで 🌱</span><span>2つで 🌿</span><span>3つで 🌸</span></p>' +
+      '<a class="home-reclink" href="kiroku.html">🏆 これまでの きろくを見る ›</a>';
+
+    if (grew && count >= 3) {
+      const p = document.createElement('div');
+      p.className = 'home-petals';
+      p.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < 12; i++) p.innerHTML += '<i style="left:' + (3 + i * 8) + '%;animation-delay:' + (i * 7 % 12) * 0.13 + 's">🌸</i>';
+      $('today').appendChild(p);
+      setTimeout(function () { p.remove(); }, 5000);
+    }
+    return { grew: grew, count: count };
+  }
+
+  function catName(c) { // 「👀 見る・さがす」→ 絵と、ボタン用のみじかい名前
+    const m = c.title.split(' ');
+    return { icon: m.length > 1 ? m[0] : '', name: (m[1] || m[0]).split('・')[0] };
+  }
+
+  function renderCats() {
+    const cats = CATS.filter(function (c) { return GAMES.some(function (g) { return g.cat === c.key; }); });
+    if (cat !== 'all' && !cats.some(function (c) { return c.key === cat; })) cat = 'all';
+    const one = function (k, icon, name) {
+      return '<button type="button" data-cat="' + k + '" class="' + (k === cat ? 'on' : '') + '" aria-pressed="' + (k === cat) + '"><i>' + icon + '</i>' + name + '</button>';
+    };
+    $('cats').innerHTML = one('all', '🎲', 'ぜんぶ') + cats.map(function (c) { const n = catName(c); return one(c.key, n.icon, n.name); }).join('');
+  }
+
+  function cardHtml(g, width) {
+    const s = Math.max(0, Math.min(3, Number(stars[g.id]) || 0));
+    const line = s ? '<span class="st" aria-label="星' + s + 'つ"><b>' + '★'.repeat(s) + '</b>' + '★'.repeat(3 - s) + '</span>' : isNew(g) ? '<span class="new">あたらしい</span>'
+      : !g.wip && Object.keys(plays).length >= 3 ? 'はじめて' : ''; // いくつか遊んだ人には、まだのものが分かるように
+    return link(g, 'list', 'home-card',
+      '<i aria-hidden="true">' + g.emoji + '</i><b style="--fs:' + fs(g.title, width, 19, 15.5) + 'px">' + g.title + '</b>' + (line || !g.wip ? '<span class="home-line">' + line + '</span>' : '') + (g.wip ? '<span class="home-line">🔧 作りかけ</span>' : '') +
+      (liked[g.id] && liked[g.id].fun === 'like' ? '<span class="home-like" title="すき">😊</span>' : ''));
+  }
+
+  function renderGrid() {
+    const width = ($('grid').clientWidth - 10) / 2 - 12; // カード1まいの、文字が入るはば
+    $('grid').innerHTML = CATS.filter(function (c) { return cat === 'all' || c.key === cat; }).map(function (c) {
+      const list = GAMES.filter(function (g) { return g.cat === c.key; });
+      if (!list.length) return '';
+      // 作りかけは、おなじ種類のうしろにまとめる
+      return '<h3 class="home-cat">' + c.title + ' <small>' + c.note + '</small></h3>' +
+        list.filter(function (g) { return !g.wip; }).concat(list.filter(function (g) { return g.wip; })).map(function (g) { return cardHtml(g, width); }).join('');
+    }).join('');
+    // どの種類にも入っていないあそび（書きまちがいなど）も、見えなくならないように出す
+    const lost = GAMES.filter(function (g) { return !CATS.some(function (c) { return c.key === g.cat; }); });
+    if (cat === 'all' && lost.length) $('grid').innerHTML += '<h3 class="home-cat">そのほか</h3>' + lost.map(function (g) { return cardHtml(g, width); }).join('');
+    $('total').textContent = '（' + GAMES.length + 'こ）';
+  }
+
+  function toast(text) {
+    const t = document.createElement('div');
+    t.className = 'home-toast';
+    t.setAttribute('role', 'status');
+    t.textContent = text;
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 4100);
+  }
+
+  /** 画面をぜんぶ作る。あそびから戻ってきたときは、さっき開いたあそびの所に戻す。 */
+  function render() {
+    let back = null;
+    try {
+      back = JSON.parse(sessionStorage.getItem('tonton.home.back'));
+      sessionStorage.removeItem('tonton.home.back');
+    } catch (e) { /* 使えない端末 */ }
+    if (!back || typeof back !== 'object' || !byId[back.id]) back = null;
+
+    const d = now();
+    shownDay = key(d);
+    plays = loadPlays();
+    liked = obj('fb');
+    stars = bestStars(plays);
+    isNew = newGames(plays, d.getTime());
+    if (back) cat = typeof back.cat === 'string' ? back.cat : 'all';
+    const r = renderToday(d, back && back.id);
+    renderCats();
+    renderGrid();
+
+    if (!back) return;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; // 位置は下で決めるので、ブラウザの自動の戻しは止める
+    if (back.from !== 'list') { window.scrollTo(0, 0); return; }
+    const card = document.querySelector('.home-card[data-id="' + back.id + '"]');
+    if (!card) return;
+    const top = Math.max(0, Math.min(window.innerHeight - card.offsetHeight - 20, Number(back.top) || 0));
+    window.scrollTo(0, Math.max(0, card.getBoundingClientRect().top + window.scrollY - top));
+    card.classList.add('here');
+    // 下のほうに戻ったときは、花がふえたことを小さく知らせる
+    if (r.grew) toast(r.count >= 3 ? '🌸 花が さきました！' : MARK[r.count] + ' きょう ' + r.count + 'つめ！ あと ' + (3 - r.count) + 'つで 🌸');
+  }
+
+  // 開いた直後のタップは無視する（前の画面の「ほかのあそびへ」を2度おししたとき、下のカードが開いてしまわないように）
+  let shownAt = Date.now();
+  document.addEventListener('click', function (e) {
+    if (Date.now() - shownAt < 350) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
+  document.addEventListener('click', function (e) {
+    const a = e.target.closest && e.target.closest('a[data-id]');
+    if (a) {
+      try {
+        sessionStorage.setItem('tonton.home.back', JSON.stringify({ id: a.dataset.id, from: a.dataset.from, top: Math.round(a.getBoundingClientRect().top), cat: cat }));
+      } catch (err) { /* 覚えられなくても遊べる */ }
+      return;
+    }
+    const b = e.target.closest && e.target.closest('#cats button');
+    if (b) {
+      cat = b.dataset.cat;
+      renderCats();
+      renderGrid();
+    }
+  });
+
+  $('up').addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  document.addEventListener('touchstart', function () { /* iPhone で、おした時のへこみ（:active）が出るようにする */ }, { passive: true });
+
+  // 戻るボタンで前の画面がそのまま出たとき・日付が変わってから開いたときは、作り直す
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { shownAt = Date.now(); render(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && key(now()) !== shownDay) render(); });
+  let w = window.innerWidth;
+  window.addEventListener('resize', function () { if (window.innerWidth !== w) { w = window.innerWidth; renderGrid(); } });
+
+  /* ---------- 音をためす ---------- */
+  // 音の出口を作り直してから鳴らすので、「途中から出なくなった」ときの手当てにもなる
+  function soundTest() {
     window.Sound.refresh();
     window.Sound.init();
-    b.textContent = '🔊 じゅんび中…';
+    $('soundbox').hidden = false;
+    $('soundmsg').textContent = '🔊 じゅんび中…';
     window.Sound.ready(5000).then(function () {
       window.Sound.don();
       setTimeout(function () { window.Sound.ka(); }, 350);
-      b.textContent = '🔊 ドン・カッと聞こえた？（もういちど）';
+      $('soundmsg').textContent = '🔊 ドン・カッと聞こえましたか？';
     });
-  });
+  }
+  $('soundtest').addEventListener('click', soundTest);
+  $('soundagain').addEventListener('click', soundTest);
+  $('soundclose').addEventListener('click', function () { $('soundbox').hidden = true; });
 
-  const root = document.getElementById('cards');
-  window.GAME_CATS.forEach(function (cat) {
-    const games = window.GAMES.filter(function (g) { return g.cat === cat.key; });
-    if (!games.length) return;
-    const h = document.createElement('h2');
-    h.className = 'cat-title';
-    h.innerHTML = cat.title + ' <small>' + cat.note + '</small>';
-    root.appendChild(h);
-    const list = document.createElement('ul');
-    list.className = 'cards';
-    games.forEach(function (g) {
-      const p = plays[g.id];
-      const li = document.createElement('li');
-      li.innerHTML =
-        '<a class="card" href="' + g.href + '">' +
-        '<span class="emoji" aria-hidden="true">' + g.emoji + '</span>' +
-        '<div>' +
-        '<h2>' + g.title + '</h2>' +
-        '<p>' + g.desc + '</p>' +
-        '<span class="tag">' + g.tag + '</span> ' +
-        (g.wip ? '<span class="tag wip">🔧 作りかけ</span> ' : '') +
-        (p ? '<span class="tag done">✓ あそんだ ' + '★'.repeat(p.stars || 1) + '</span>' : '') +
-        bestLines(g.id) +
-        '</div>' +
-        '<span class="go" aria-hidden="true">›</span>' +
-        '</a>';
-      list.appendChild(li);
-    });
-    root.appendChild(list);
-  });
+  render();
+  window.__home = { pickFor: pickFor, dayNumber: dayNumber, key: key }; // 確かめ用
 })();
 </script>
 </body>

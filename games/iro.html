@@ -19,6 +19,14 @@
 .iro-card.rev { background: #f3f0ff; border-color: #b197fc; }
 .iro-card.ok { animation: iro-ok 0.5s ease-out; }
 .iro-card.oops { animation: iro-oops 0.35s ease-out; }
+/* 「ぎゃく」になる時は、札がくるっと裏返る */
+.iro-card.flip { animation: iro-flip 0.7s ease-in-out; }
+@keyframes iro-flip {
+  0% { transform: perspective(700px) rotateY(0); }
+  50% { transform: perspective(700px) rotateY(90deg); }
+  51% { transform: perspective(700px) rotateY(-90deg); }
+  100% { transform: perspective(700px) rotateY(0); }
+}
 @keyframes iro-ok {
   0% { box-shadow: inset 0 0 0 10px rgba(245, 159, 0, 0.85); }
   100% { box-shadow: inset 0 0 0 0 rgba(245, 159, 0, 0); }
@@ -29,7 +37,7 @@
   70% { transform: translateX(7px); }
 }
 
-.iro-word { font-size: min(96px, 25vw); white-space: nowrap; }
+.iro-word { font-size: min(118px, 31vw); white-space: nowrap; }
 .iro-word.in { animation: iro-in 0.18s ease-out; }
 .iro-word.wait { font-size: 27px; line-height: 1.6; text-align: center; color: var(--ink); white-space: normal; }
 .iro-word.wait b { font-size: 34px; color: var(--a-dark); }
@@ -59,6 +67,7 @@
 }
 .iro-next b { font-size: 32px; line-height: 1.3; }
 .iro-next[hidden] { display: none; }
+.iro-next.demo { font-size: 19px; font-weight: 800; color: var(--ink); border-style: solid; border-color: var(--gold); background: #fff9db; padding: 4px 16px; }
 
 /* 結果のひとことは、文字の下の決まった場所に出す（文字と重ねない） */
 .iro-msg {
@@ -82,12 +91,20 @@
   100% { opacity: 0; }
 }
 
-/* できたカードの数だけ、花がさく */
-.iro-log { flex: none; display: flex; justify-content: center; gap: 2px; height: 20px; margin-top: 8px; }
+/* せいかいのたびに、花が1つさく。5回つづくと、みんなでゆれる */
+.iro-log { flex: none; display: flex; justify-content: center; gap: 1px; height: 20px; margin-top: 8px; }
 .iro-card { margin-top: 4px; }
-.iro-log i { width: 13px; display: grid; place-items: center; font-style: normal; font-size: 13px; line-height: 1; }
+.iro-log i { flex: 0 1 15px; min-width: 0; display: grid; place-items: center; font-style: normal; font-size: 14px; line-height: 1; }
 .iro-log i::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
 .iro-log i.ok::before { content: '🌸'; width: auto; height: auto; background: none; animation: iro-bloom 0.4s ease-out; }
+.iro-log.wave i { animation: iro-wave 0.7s ease-in-out; }
+.iro-log.wave i:nth-child(3n) { animation-delay: 0.1s; }
+.iro-log.wave i:nth-child(3n + 1) { animation-delay: 0.2s; }
+@keyframes iro-wave {
+  0%, 100% { transform: none; }
+  30% { transform: translateY(-7px) rotate(-14deg); }
+  65% { transform: translateY(2px) rotate(12deg); }
+}
 @keyframes iro-bloom {
   0% { transform: scale(0); }
   70% { transform: scale(2); }
@@ -114,7 +131,7 @@
 .rows div:first-child dt { flex: 1; text-align: center; font-weight: 800; color: var(--ink); line-height: 1.5; }
 .rows dd:empty { display: none; }
 @media (max-height: 640px) {
-  .iro-word { font-size: 72px; }
+  .iro-word { font-size: 86px; }
   .iro-word.wait { font-size: 23px; }
   .cue i { height: 44px; }
   .iro-next b { font-size: 25px; }
@@ -127,67 +144,29 @@
 <script src="../js/game.js"></script>
 <script src="../js/pwa.js"></script>
 <script>
-/* ③ 色ことばリズム：文字と色が同じときだけたたく（見きわめ＋がまん）。とちゅうで決まりが「ぎゃく」になる。 */
+/*
+ * ③ 色ことばリズム：文字と色が同じときだけたたく（見きわめ＋がまん）。とちゅうで決まりが「ぎゃく」になる。
+ *
+ * 曲（64拍）の割りふり
+ *   0〜15拍   4拍で1まいの札（はじめの2回の人は、最初の2まいが「おてほん」）
+ *   16〜19拍  「すこし はやくなるよ」→ できている人だけ、2拍で1まいの札に（おてほんのある回は 24〜27拍）
+ *   40〜43拍  「ここから ぎゃく」
+ *   44拍〜    ゆっくり2まい → できている人は、また2拍の札
+ * 札は1小節ずつ、そのときの調子を見て用意する。つまずいたら、4拍の札にもどる。
+ */
 (function () {
   'use strict';
 
+  // 「あお」と「みどり」は日本語ではあいまい（青信号・青菜）なので使わない
   const COLORS = [
     { name: 'あか', css: '#d9291c' },
     { name: 'あお', css: '#1864ab' },
-    { name: 'みどり', css: '#2b8a3e' },
+    { name: 'くろ', css: '#241c15' },
   ];
-
-  /*
-   * 曲（64拍）の割りふり。len は1枚の長さ（拍）で、まん中でたたく。
-   * 4拍の札でなれる → 2拍の札でリズムに乗る → 「ぎゃく」→ 4拍 → 2拍
-   */
-  const PLAN = [
-    { at: 0, n: 5, len: 4, rev: false },
-    { at: 20, n: 10, len: 2, rev: false },
-    { at: 44, n: 2, len: 4, rev: true },
-    { at: 52, n: 6, len: 2, rev: true },
-  ];
-  // 前回ほとんど正解だった人は、なれる所を短くして、はやい札をふやす
-  const PLAN_UP = [
-    { at: 0, n: 2, len: 4, rev: false },
-    { at: 8, n: 16, len: 2, rev: false },
-    { at: 44, n: 1, len: 4, rev: true },
-    { at: 48, n: 8, len: 2, rev: true },
-  ];
-  const TURN = 40; // 「ここから ぎゃく」のお知らせ（4拍）
+  const TURN = 10; // 何小節目で「ぎゃく」になるか
 
   function rnd(n) {
     return Math.floor(Math.random() * n);
-  }
-
-  function makeCards(total, plan) {
-    const cards = [];
-    let run = 0;
-    let last = null;
-    let lastWord = -1;
-    plan.forEach(function (s) {
-      for (let i = 0; i < s.n; i++) {
-        const c = s.at + i * s.len;
-        if (c + s.len > total) return;
-        // たたく札か、がまんの札か。はじめの2枚は「たたく」「がまん」を1回ずつ
-        let hit = c === s.at ? true : i === 1 && s.len === 4 ? false : Math.random() < 0.55;
-        if (i > 0 && last === hit && run >= 2) hit = !hit; // 同じ答えが3回以上続かないように
-        run = last === hit ? run + 1 : 1;
-        last = hit;
-        const match = s.rev ? !hit : hit;
-        let w = rnd(COLORS.length);
-        if (w === lastWord) w = (w + 1 + rnd(COLORS.length - 1)) % COLORS.length;
-        lastWord = w;
-        const ink = match ? w : (w + 1 + rnd(COLORS.length - 1)) % COLORS.length;
-        cards.push({
-          c: c, len: s.len, go: c + s.len / 2, rev: s.rev,
-          from: c + (s.len === 4 ? 1.1 : 0.3), // これより早いたたきは、数えない
-          to: c + (s.len === 4 ? 3.3 : 1.85),
-          word: COLORS[w].name, ink: COLORS[ink].css, match: match, hit: hit, judged: false, right: false,
-        });
-      }
-    });
-    return cards;
   }
 
   /* たたき方のくせ（いつも少しおそい・早い）を、あそびながらおぼえて差し引く（リズムたたきと同じしくみ）。 */
@@ -215,22 +194,27 @@
     rules: [
       '<b style="color:#d9291c">あか</b> のように、文字と色が<b>おなじ</b>なら、<b>ドン</b>とたたく。',
       '<b style="color:#1864ab">あか</b> のように<b>ちがう</b>ときは、たたかずに<b>がまん</b>。',
-      'とちゅうで決まりが<b>ぎゃく</b>になるよ！',
+      'とちゅうから<b>ぎゃく</b>に。ちがうときに たたく！',
     ],
     beats: 64,
 
     build: function (stage, api) {
       const st = api.state;
-      const prev = Game.store.get('plays', {}).iro || {};
-      st.up = prev.speed === api.speed && prev.rate >= 0.95;
-      st.cards = makeCards(api.total, st.up ? PLAN_UP : PLAN);
+      const prev = Game.store.get('plays', {}).iro || { count: 0 };
+      st.up = prev.speed === api.speed && prev.rate >= 0.95; // 前回ほとんど正解なら、はやい札を早くから
+      st.demo = prev.count < 2 && !st.up;                     // はじめの2回は「おてほん」から
+      st.notice = st.up ? 2 : st.demo ? 6 : 4;                // 「はやくなるよ」の小節
+      st.fast = false;
+      st.cards = [];
+      st.filled = 0;
+
       stage.innerHTML =
         '<div class="iro-rule" id="rule"></div>' +
-        '<div class="iro-log" id="log">' + st.cards.map(function () { return '<i></i>'; }).join('') + '</div>' +
+        '<div class="iro-log" id="log"></div>' +
         '<div class="iro-card" id="card">' +
-        '<div class="iro-next" id="next" hidden>つぎ <b></b></div>' +
+        '<div class="iro-next" id="next" hidden></div>' +
         '<span class="iro-word wait" id="w">' +
-        (st.up ? '✨ 上手なので<br>札を ふやしたよ' : '「いち・に・<b>ドン</b>」の<br><b>ドン</b>で たたくよ') + '</span>' +
+        (st.up ? '✨ 上手なので<br>札を ふやしたよ' : st.demo ? 'まずは おてほん<br>見ててね' : '「いち・に・<b>ドン</b>」の<br><b>ドン</b>で たたくよ') + '</span>' +
         '<div class="iro-msg" id="msg"></div>' +
         '</div>' +
         '<div class="cue" id="cue"></div>' +
@@ -240,16 +224,71 @@
       st.cardEl = stage.querySelector('#card');
       st.wordEl = stage.querySelector('#w');
       st.nextEl = stage.querySelector('#next');
-      st.nextWord = st.nextEl.querySelector('b');
       st.msgEl = stage.querySelector('#msg');
-      st.logEls = stage.querySelectorAll('#log i');
+      st.logEl = stage.querySelector('#log');
       st.cueEl = stage.querySelector('#cue');
       st.kuse = makeKuse();
-      st.shown = -1;
-      st.nextShown = -1;
+      st.shown = '';
+      st.nextShown = '';
       st.cueState = '';
       st.row = 0;
 
+      /* ---- 札を用意する（1小節ずつ） ---- */
+      let run = 0;
+      let last = null;
+      let lastWord = -1;
+      function add(at, len, opt) {
+        // 同じ答えが3回以上続かないように
+        let hit = opt.hit != null ? opt.hit : Math.random() < 0.55;
+        if (opt.hit == null && last === hit && run >= 2) hit = !hit;
+        run = last === hit ? run + 1 : 1;
+        last = hit;
+        const match = opt.rev ? !hit : hit;
+        let w = rnd(COLORS.length);
+        if (w === lastWord) w = (w + 1 + rnd(COLORS.length - 1)) % COLORS.length;
+        lastWord = w;
+        const ink = match ? w : (w + 1 + rnd(COLORS.length - 1)) % COLORS.length;
+        st.cards.push({
+          c: at, len: len, go: at + len / 2, rev: !!opt.rev, demo: !!opt.demo, first: !!opt.first, back: !!opt.back,
+          // たたいたと認める間。2拍の札は、次の札に変わった直後（0.3拍）までは前の札の分とする
+          from: at + (len === 4 ? 1.1 : 0.3),
+          to: at + (len === 4 ? 2.9 : 2.3),
+          word: COLORS[w].name, ink: COLORS[ink].css, match: match, hit: hit, judged: false, right: false, tapped: false,
+        });
+      }
+
+      // さいきんの札が、どのくらい合っているか
+      function form(n) {
+        const done = st.cards.filter(function (c) { return c.judged && !c.demo; }).slice(-n);
+        return done.length ? done.filter(function (c) { return c.right; }).length / done.length : 1;
+      }
+
+      function fill(bar) {
+        const at = bar * 4;
+        if (at + 4 > api.total || bar === TURN) return;
+        const rev = bar > TURN;
+        if (bar === st.notice && form(4) >= 0.6) { // できていれば、4拍かけて「はやくなるよ」と知らせる
+          st.fast = true;
+          st.noticeAt = at;
+          return;
+        }
+        let back = false;
+        if (st.fast && bar > st.notice + 1 && form(4) < 0.6) { st.fast = false; back = true; } // つまずいたら、ゆっくりにもどす
+        const zone = (bar > st.notice && bar < TURN) || bar >= (st.up ? 12 : 13);
+        if (zone && st.fast) {
+          add(at, 2, { rev: rev });
+          add(at + 2, 2, { rev: rev });
+        } else {
+          add(at, 4, { rev: rev, demo: st.demo && bar < 2, hit: bar === 0 || bar === TURN + 1 ? true : bar === 1 ? false : null, first: bar === TURN + 1, back: back });
+        }
+      }
+      // n拍目までに要る札をそろえる（「つぎ」を見せるので、1小節ぶん先まで）
+      st.ensure = function (n) {
+        while (st.filled < api.total / 4 && st.filled * 4 < n + 6) fill(st.filled++);
+      };
+      st.ensure(0);
+
+      /* ---- 見せ方 ---- */
       st.setRule = function (rev) {
         st.rev = rev;
         st.ruleEl.innerHTML = rev ? '🔄 文字と色が<b>ちがう</b>なら ドン！' : '文字と色が<b>おなじ</b>なら ドン！';
@@ -275,81 +314,112 @@
         void st.msgEl.offsetWidth;
         st.msgEl.classList.add('show');
       };
+      st.hush = function () { st.msgEl.className = 'iro-msg'; }; // 前の札へのことばを、次の札にのこさない
+
+      function flower(ok) {
+        const i = document.createElement('i');
+        if (ok) i.className = 'ok';
+        st.logEl.appendChild(i);
+      }
 
       st.judge = function (card, right, text, kind) {
         card.judged = true;
         card.right = right;
-        st.cardEl.classList.remove('ok', 'oops');
+        st.cardEl.classList.remove('ok', 'oops', 'flip');
         void st.cardEl.offsetWidth;
+        flower(right);
         if (right) {
-          st.logEls[st.cards.indexOf(card)].className = 'ok';
           st.row++;
           if (card.tapped) st.cardEl.classList.add('ok');
-          if (st.row % 5 === 0) text = st.row + '回つづけて せいかい！';
+          if (st.row % 5 === 0) {
+            st.logEl.classList.remove('wave');
+            void st.logEl.offsetWidth;
+            st.logEl.classList.add('wave');
+            if (text) text = st.row + '回つづけて せいかい！';
+          }
         } else {
           st.row = 0;
           if (card.tapped) st.cardEl.classList.add('oops');
         }
-        st.msg(text, kind);
+        if (text) st.msg(text, kind);
       };
 
       function tap(t) {
         api.sound.don();
         const v = st.kuse.get();
         const b = (t - v) / api.spb;
-        const card = st.cards.filter(function (c) { return b >= c.c - 0.1 && b < c.c + c.len; })[0];
-        if (!card || card.judged) return;
-        if (b < card.from) { // 「いち・に」でもたたいてしまったとき。まちがいにはしない
-          st.msg('「ドン」まで まってね', 'miss');
+        const open = st.cards.filter(function (c) { return !c.demo && !c.judged && b >= c.from && b < c.to; })[0];
+        if (!open) {
+          // 「いち・に」でもたたいてしまったとき。まちがいにはしない
+          const early = st.cards.filter(function (c) { return !c.demo && !c.judged && c.len === 4 && b >= c.c && b < c.from; })[0];
+          if (early) st.msg('「ドン」まで まってね', 'miss');
           return;
         }
-        card.tapped = true;
-        if (!card.hit) {
+        open.tapped = true;
+        if (!open.hit) {
           api.sound.ng();
-          st.judge(card, false, card.rev ? 'おなじだから がまんだよ' : '色が ちがったよ', 'miss');
+          st.judge(open, false, open.rev ? 'おなじだから がまんだよ' : '色が ちがったよ', 'miss');
           return;
         }
         // 見きわめが主役なので、たたく時刻のずれでは まちがいにしない
-        const e = t - v - card.go * api.spb;
+        const e = t - v - open.go * api.spb;
         st.kuse.add(e + v);
-        st.judge(card, true, Math.abs(e) <= api.window.perfect ? 'ぴったり！' : 'せいかい！', 'perfect');
+        const g = Math.abs(e);
+        st.judge(open, true, g <= api.window.perfect ? 'ぴったり！' : e > 0.3 ? 'おそくても せいかい！' : 'せいかい！', 'perfect');
       }
 
       const pads = stage.querySelector('.pads');
-      pads.appendChild(api.pad({ cls: 'l', label: 'ドン', keys: ['f', 'j', ' '], onHit: tap }));
+      st.padEl = api.pad({ cls: 'l', label: 'ドン', keys: ['f', 'j', ' '], onHit: tap });
+      pads.appendChild(st.padEl);
     },
 
-    // カードが出る合図の音（「ドン」は自分でたたく）
+    // カードが出る合図の音（「ドン」は自分でたたく。おてほんの時だけ、かわりに鳴らす）
     schedule: function (n, t, api) {
       if (n < 0) return;
-      const at = api.state.cards.some(function (c) { return c.c === n; });
-      if (at || (n === TURN && api.total > TURN)) api.sound.pop(t);
+      const st = api.state;
+      st.ensure(n);
+      st.cards.forEach(function (c) {
+        if (c.c === n) api.sound.pop(t);
+        if (c.demo && c.hit && c.go === n) api.sound.don(t);
+      });
+      if (n === TURN * 4 || n === st.noticeAt) api.sound.pop(t);
     },
 
     frame: function (b, api) {
       const st = api.state;
       const late = Math.max(0, st.kuse.get()) / api.spb;
+      st.ensure(b);
 
-      // たたかなかった札の判定
+      // たたかなかった札の判定。はやい所では、次の札とことばが重ならないように、花だけで知らせる
       st.cards.forEach(function (c) {
-        if (c.judged || b < c.to + late) return;
-        if (c.hit) st.judge(c, false, c.rev ? 'ちがう色だったよ' : 'おなじ色だったよ', 'miss');
-        else st.judge(c, true, 'がまん成功！', 'good');
+        if (c.demo || c.judged || b < c.to + late) return;
+        const slow = c.len === 4;
+        if (c.hit) st.judge(c, false, slow ? (c.rev ? 'ちがう色だったよ' : 'おなじ色だったよ') : '', 'miss');
+        else st.judge(c, true, slow ? 'がまん成功！' : '', 'good');
       });
 
       // 札の出し入れ
-      let k = -1;
-      st.cards.forEach(function (c, i) { if (b >= c.c && b < c.c + (c.len === 4 ? 3.6 : 2)) k = i; });
-      const card = st.cards[k];
-      const turning = b >= TURN && b < TURN + 3.9 && api.total > TURN;
-      const want = turning ? 'turn' : k;
+      const turning = b >= TURN * 4 && b < TURN * 4 + 3.9 && api.total > TURN * 4;
+      const speeding = st.noticeAt != null && b >= st.noticeAt && b < st.noticeAt + 3.9;
+      const card = st.cards.filter(function (c) { return b >= c.c && b < c.c + c.len; })[0];
+      const want = turning ? 'turn' : speeding ? 'speed' : card ? 'c' + card.c : '';
       if (want !== st.shown) {
         st.shown = want;
+        st.hush();
         if (turning) {
           st.setRule(true);
-          st.wordEl.className = 'iro-word wait in';
+          st.setCue(4);
+          st.cardEl.classList.remove('ok', 'oops', 'flip');
+          void st.cardEl.offsetWidth;
+          st.cardEl.classList.add('flip');
+          st.wordEl.className = 'iro-word wait';
           st.wordEl.style.color = '';
           st.wordEl.innerHTML = '🔄 ここから<br><b>ぎゃく！</b><br>ちがう ときに たたく';
+        } else if (speeding) {
+          st.setCue(2);
+          st.wordEl.className = 'iro-word wait in';
+          st.wordEl.style.color = '';
+          st.wordEl.innerHTML = '🐇 いい調子！<br>すこし <b>はやく</b> なるよ';
         } else if (card) {
           if (card.rev !== st.rev) st.setRule(card.rev);
           if (card.len !== st.cueLen) st.setCue(card.len);
@@ -358,28 +428,41 @@
           st.wordEl.className = 'iro-word in';
           st.wordEl.textContent = card.word;
           st.wordEl.style.color = card.ink;
+          if (card.demo) st.msg(card.hit ? 'おなじ だから…' : 'ちがう から…', 'info');
+          else if (card.first) st.msg('色が ちがう！ → ドン', 'info');
+          else if (card.back) st.msg('ゆっくりに もどしたよ', 'info');
+          else if (st.demo && card.c === 8) st.msg('さあ、どうぞ！', 'info');
         } else if (b >= 0) {
           st.wordEl.textContent = '';
         }
       }
-
-      // つぎの札を先に見せる（2拍の札だけ）
-      const nk = st.cards.findIndex(function (c) { return c.c > b; });
-      const next = st.cards[nk];
-      const showNext = next && next.len === 2 && next.c - b <= 2 && !turning ? nk : -1;
-      if (showNext !== st.nextShown) {
-        st.nextShown = showNext;
-        st.nextEl.hidden = showNext < 0;
-        if (showNext >= 0) {
-          st.nextWord.textContent = next.word;
-          st.nextWord.style.color = next.ink;
+      // おてほん：ドンの所で、ボタンがひとりでに光る
+      if (card && card.demo && !card.played && b >= card.go) {
+        card.played = true;
+        if (card.hit) {
+          st.padEl.classList.add('demo');
+          setTimeout(function () { st.padEl.classList.remove('demo'); }, 200);
+          st.msg('ドン！', 'perfect');
+        } else {
+          st.msg('がまん。たたかないよ', 'good');
         }
       }
 
+      // 上の札：「おてほん」か「つぎ」。「つぎ」は まどわしにもなるので、ゆっくりでは出さない
+      const next = st.cards.filter(function (c) { return c.c > b; })[0];
+      const showNext = card && card.demo ? 'demo' :
+        next && next.len === 2 && next.c - b <= 2 && api.speed !== 'slow' && !turning ? 'n' + next.c : '';
+      if (showNext !== st.nextShown) {
+        st.nextShown = showNext;
+        st.nextEl.hidden = !showNext;
+        st.nextEl.className = 'iro-next' + (showNext === 'demo' ? ' demo' : '');
+        if (showNext === 'demo') st.nextEl.textContent = '👀 おてほん';
+        else if (showNext) st.nextEl.innerHTML = 'つぎ <b style="color:' + next.ink + '">' + next.word + '</b>';
+      }
+
       // 合図：いち・に・ドン（はやい所は みて・ドン）
-      const inC = card ? b - card.c : -1;
-      const step = card ? Math.min(st.cues.length - 1, Math.floor(inC + 0.06)) : -1;
-      const key = k + ':' + step;
+      const step = card ? Math.min(st.cues.length - 1, Math.floor(b - card.c + 0.06)) : -1;
+      const key = want + ':' + step;
       if (key !== st.cueState) {
         st.cueState = key;
         st.cues.forEach(function (el, i) { el.classList.toggle('on', i <= step); });
@@ -398,17 +481,18 @@
 
     result: function (api) {
       const st = api.state;
-      const count = function (f) { return st.cards.filter(f).length; };
+      const cards = st.cards.filter(function (c) { return !c.demo; });
+      const count = function (f) { return cards.filter(f).length; };
+      const all = cards.length;
       const right = count(function (c) { return c.right; });
-      const go = count(function (c) { return c.hit; });
-      const goOk = count(function (c) { return c.hit && c.right; });
       const rev = count(function (c) { return c.rev; });
       const revOk = count(function (c) { return c.rev && c.right; });
-      const all = st.cards.length;
+      const stay = count(function (c) { return !c.hit; });
+      const stayOk = count(function (c) { return !c.hit && c.right; });
       const word =
         right === all ? '🌸 ぜんぶ せいかい！ おみごと' :
-        rev && revOk === rev ? '🔄 ぎゃくになっても だまされませんでした！' :
-        right - goOk === all - go ? '✋ がまんは ばっちりです' :
+        rev && revOk === rev ? '🔄 ぎゃくになっても<br>だまされませんでした！' :
+        stayOk === stay ? '✋ がまんは ばっちりです' :
         '🎨 つぎは 花を ' + Math.min(all, right + 2) + 'こ さかせよう';
       return {
         rate: right / all,
@@ -416,9 +500,7 @@
         rows: [
           [word, ''],
           ['せいかい 🌸', right + ' / ' + all + ' 回'],
-          ['たたけた', goOk + ' / ' + go + ' 回'],
-          ['がまんできた', (right - goOk) + ' / ' + (all - go) + ' 回'],
-        ].concat(rev ? [['ぎゃくの ところ', revOk + ' / ' + rev + ' 回']] : []),
+        ].concat(rev && revOk ? [['ぎゃくの ところ', revOk + ' / ' + rev + ' 回']] : []),
       };
     },
   });

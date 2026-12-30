@@ -56,6 +56,7 @@
 .kotowaza-text.imi { font-size: min(27px, 6.8vw); line-height: 1.6; }
 .kotowaza-cl,
 .kotowaza-ph { display: inline-block; }
+.kotowaza-text .kotowaza-ph { margin: 0 0.05em; }
 .kotowaza-card rt,
 .kotowaza-choices rt,
 .kotowaza-review rt { font-size: 0.48em; font-weight: 700; }
@@ -144,6 +145,15 @@
 .kotowaza-review strong em { font-style: normal; color: var(--ok); }
 .kotowaza-review p { margin: 0; font-size: 19px; line-height: 1.5; }
 
+/* 縦に余裕のある画面では、文字をもう一回り大きく */
+@media (min-height: 700px) {
+  .kotowaza-text { font-size: min(42px, 10.6vw); }
+  .kotowaza-text.long { font-size: min(36px, 9.2vw); }
+  .kotowaza-text.imi { font-size: min(29px, 7.4vw); }
+  .kotowaza-note { font-size: 23px; }
+  .kotowaza-note p + p { font-size: 20px; }
+}
+
 @media (max-height: 640px) {
   .kotowaza-card { gap: 5px; padding: 2px 12px 8px; }
   .kotowaza-label { min-height: 65px; }
@@ -211,7 +221,7 @@
       const c = s[i];
       const p = s[i - 1] || '';
       const cut = c === ' ' || /[「（]/.test(c) ||
-        (/[、。」）]/.test(p) && !/[、。」）]/.test(c)) ||
+        (/[、。]/.test(p) && !/[」）]/.test(c)) ||
         (KANJI.test(c) && !KANJI.test(p) && !/[「（]/.test(p) && cur !== 'お' && cur !== 'ご');
       if (cut && cur) { out.push(cur); cur = ''; }
       if (c !== ' ') cur += c;
@@ -329,7 +339,9 @@
       const nextBtn = stage.querySelector('.kotowaza-next');
       let btns = [];
       let shownAt = 0;
-      let nextAt = 0; // 「つぎへ」が出た時刻（答えを連打した指で、意味を読みとばさないように）
+      // 「つぎへ」が出た時刻。答えのボタンと同じ場所に出るので、2度たたいた指が
+      // つぎの画面のボタンに当たらないよう、出てすぐは受けつけない（答えのボタンも同じ）。
+      let nextAt = 0;
 
       /** 「やめる」で画面が消えたあとは何もしない。 */
       function later(fn, ms) {
@@ -451,7 +463,7 @@
       }
 
       function answer(i) {
-        if (st.lock) return;
+        if (st.lock || Date.now() - shownAt < 300) return;
         st.lock = true;
         st.ms += Math.min(60000, Date.now() - shownAt); // 電話などで中断しても、1問1分までしか数えない
         const it = st.cur.it;
@@ -501,7 +513,7 @@
         setNote(st.cur.it, false);
       });
       nextBtn.addEventListener('click', function () {
-        if (Date.now() - nextAt > 350) next();
+        if (!nextBtn.hidden && Date.now() - nextAt > 350) next();
       });
 
       next();

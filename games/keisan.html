@@ -10,36 +10,41 @@
 <link rel="stylesheet" href="../css/style.css">
 <style>
 /* リズム＋けいさんだけの見た目 */
-.q-card { position: relative; padding-top: 44px; }
+.q-card { justify-content: flex-end; padding: 8px 12px 14px; }
 .q-text { font-size: min(64px, 17vw); }
 .q-text b { color: var(--ok); font-weight: 800; }
 .q-text.small { font-size: 25px; line-height: 1.5; }
 
-/* 1問ごとの印。両方できたら星、けいさんだけなら丸 */
-.k-stars {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  top: 8px;
-  height: 30px;
+/* 動物の行進。両方できるたびに1ぴきふえて、たいこをたたくと いっしょにはねる */
+.k-parade {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   display: flex;
+  flex-wrap: wrap;
+  align-content: center;
   justify-content: center;
-  align-items: center;
-  gap: 1px;
-  font-size: 19px;
-  line-height: 1;
-  overflow: hidden;
+  gap: 0 3px;
+  font-size: 50px;
+  line-height: 1.15;
 }
-.k-stars i { font-style: normal; animation: k-star 0.5s ease-out; }
-.k-stars i.o { width: 13px; height: 13px; margin: 0 3px; border: 4px solid var(--ok); border-radius: 50%; }
-@keyframes k-star {
-  0% { transform: scale(0); }
-  60% { transform: scale(1.9) rotate(20deg); }
-  100% { transform: scale(1); }
+.k-parade.many { font-size: 40px; }
+.k-parade.lots { font-size: 32px; }
+.k-parade i { font-style: normal; display: inline-block; transform-origin: 50% 100%; }
+.k-parade i.new { animation: k-join 0.6s ease-out; }
+.k-parade.hop i:not(.egg) { animation: k-hop 0.36s ease-out; }
+.k-parade.hop i:nth-child(even) { animation-delay: 0.05s; }
+.k-parade.wait i { transform: rotate(-9deg); transition: transform 0.4s; } /* 手が止まると、みんなで「あれ？」と首をかしげる */
+@keyframes k-hop {
+  0% { transform: scale(1.12, 0.82); }
+  40% { transform: translateY(-15px) scale(0.96, 1.06); }
+  100% { transform: none; }
 }
-
-/* ひとことは、式と重ならない高さに出す */
-.screen.play .say { top: 66px; font-size: 26px; }
+@keyframes k-join {
+  0% { transform: translateX(90px) scale(0.4); opacity: 0; }
+  60% { transform: translateY(-20px) scale(1.25); opacity: 1; }
+  100% { transform: none; }
+}
 
 .hud { font-size: 19px; height: 36px; line-height: 36px; min-height: 0; overflow: hidden; } /* 数が変わっても、下が動かないように */
 
@@ -65,16 +70,21 @@
   0% { transform: scale(1); filter: brightness(1); }
   100% { transform: scale(1.025); filter: brightness(1.22); }
 }
-.hud.call { color: var(--a-dark); font-weight: 700; }
+.hud.call, .hud.both { color: var(--a-dark); font-weight: 800; }
+.hud.right { color: var(--ok); font-weight: 800; }
+.hud.miss { color: var(--ink); font-weight: 700; }
 /* 結果のいちばん上は、その回だけのひとこと */
 .rows div:first-child dt { flex: 1; text-align: center; font-weight: 800; color: var(--ink); line-height: 1.5; }
 .rows dd:empty { display: none; }
 .record strong { font-size: 20px; }
+.k-line { font-size: 26px; line-height: 1.4; }
 @media (max-height: 640px) {
   .k-bounce { height: 52px; }
+  .k-parade { font-size: 40px; }
+  .k-parade.many { font-size: 33px; }
+  .k-parade.lots { font-size: 26px; }
   .q-text { font-size: min(52px, 14.5vw); }
   .q-text.small { font-size: 22px; }
-  .q-card { padding-top: 38px; }
 }
 </style>
 </head>
@@ -111,6 +121,8 @@
   ];
   const LEVEL = { slow: [0, 3], normal: [1, 4], fast: [2, 5] }; // [はじめ, いちばん上]
   const LIMIT = { slow: 10, normal: 10, fast: 9 };              // 1問の長さ（拍）
+
+  const FRIENDS = ['🐻', '🐼', '🐱', '🐶', '🐵', '🐷', '🐸', '🐯', '🦁', '🐮', '🐔', '🐧', '🐨', '🦊', '🐭', '🐹'];
 
   let lastText = '';
   function makeQuestion(lv) {
@@ -155,9 +167,9 @@
     title: 'リズム＋けいさん',
     lead: 'かた手でトントン、もうかた手でけいさん。同時にできるかな？',
     rules: [
-      '机に置いて、下のたいこを<b>トン・トン</b>とたたき続ける。',
-      'たたきながら、答えを3つの中からえらぶ。',
-      '<b>両方できたら ⭐</b>。いくつ集まるかな？',
+      '<b>スマホを</b>机に置く。ボールに合わせて、たいこを<b>トン・トン</b>とたたき続ける。',
+      'たたきながら、答えをえらぶ。',
+      '<b>両方できたら</b>、動物が1ぴき ふえるよ。',
     ],
     beats: 64,
     guide: 0.7, // 拍の合図をはっきり鳴らす（計算しながらでも拍を見失わないように）
@@ -166,8 +178,8 @@
       const st = api.state;
       stage.innerHTML =
         '<div class="q-card">' +
-        '<div class="k-stars" id="ks"></div>' +
-        '<div class="q-text small" id="q">まずは たいこだけ<br>トン・トン・トン…</div>' +
+        '<div class="k-parade" id="ks"><i>🐰</i></div>' +
+        '<div class="q-text small" id="q">たいこをたたくと、うさぎも はねるよ</div>' +
         '<div class="q-timer"><i id="qt"></i></div>' +
         '</div>' +
         '<div class="choices">' +
@@ -181,7 +193,8 @@
 
       st.qEl = stage.querySelector('#q');
       st.timerEl = stage.querySelector('#qt');
-      st.starsEl = stage.querySelector('#ks');
+      st.paradeEl = stage.querySelector('#ks');
+      st.friends = ['🐰'];
       st.hudEl = stage.querySelector('#hud');
       st.btns = Array.prototype.slice.call(stage.querySelectorAll('.choices button'));
       st.ballEl = stage.querySelector('#ball');
@@ -190,7 +203,6 @@
       st.hits = [];       // 何拍目をたたけたか
       st.beatHits = 0;
       st.streak = 0;      // 続けてたたけている回数
-      st.maxStreak = 0;
       st.checked = 0;     // ここまでの拍は、たたけたか確かめた
       st.lastTap = 0;     // さいごにたたいた拍
       st.kuse = makeKuse();
@@ -202,7 +214,16 @@
       st.asked = 0;
       st.correct = 0;
       st.both = 0;
-      st.calling = null;
+      st.hudKind = 'hint';
+      st.hudUntil = 0;
+
+      // ボールの上の1行。計算しながら ちらちらしないように、出したら sec 秒は変えない
+      st.tell = function (html, kind, sec) {
+        st.hudKind = kind;
+        st.hudUntil = api.time() + sec;
+        st.hudEl.innerHTML = html;
+        st.hudEl.className = 'hud ' + kind;
+      };
 
       function drum(t) {
         const v = st.kuse.get();
@@ -220,7 +241,9 @@
         st.hits[k] = true;
         st.beatHits++;
         st.streak++;
-        st.maxStreak = Math.max(st.maxStreak, st.streak);
+        st.paradeEl.classList.remove('hop', 'wait');
+        void st.paradeEl.offsetWidth;
+        st.paradeEl.classList.add('hop');
       }
 
       // 問題が出ていた間、手も動いていたか
@@ -233,10 +256,21 @@
         return n === 0 ? st.streak >= 2 : hit / n >= 0.6;
       }
 
-      function mark(kind) {
+      // 両方できたら仲間が1ぴき。けいさんだけ合ったら たまごで待っていて、つぎに両方できたとき かえる
+      function join(both) {
+        const eggs = st.paradeEl.querySelectorAll('.egg');
+        if (both) {
+          Array.prototype.forEach.call(eggs, function (e) { e.textContent = '🐥'; e.className = 'new'; st.friends.push('🐥'); });
+        }
         const i = document.createElement('i');
-        if (kind === 'star') i.textContent = '⭐'; else i.className = 'o';
-        st.starsEl.appendChild(i);
+        i.textContent = both ? FRIENDS[(st.both - 1) % FRIENDS.length] : '🥚';
+        i.className = both ? 'new' : 'new egg';
+        st.paradeEl.appendChild(i);
+        if (both) st.friends.push(i.textContent);
+        const n = st.paradeEl.children.length;
+        st.paradeEl.classList.toggle('many', n > 5 && n <= 10);
+        st.paradeEl.classList.toggle('lots', n > 10);
+        return eggs.length;
       }
 
       function close(q, nowBeat, wait) {
@@ -266,16 +300,16 @@
           api.sound.ok();
           if (kept(q, b)) {
             st.both++;
-            mark('star');
-            api.say('両方できた！', 'perfect');
+            const hatched = join(true);
+            st.tell(hatched ? '両方できた！ たまごも かえった' : '両方できた！ 仲間が ふえた', 'both', 2);
           } else {
-            mark('o');
-            api.say('せいかい！', 'good');
+            join(false);
+            st.tell('せいかい！ 手も いっしょに', 'right', 2);
           }
         } else {
           st.btns[i].classList.add('wrong');
           api.sound.ng();
-          api.say('おしい！', 'miss');
+          st.tell('おしい！ 答えは ' + q.answer, 'miss', 2);
         }
       }
       st.close = close;
@@ -307,17 +341,20 @@
         st.checked++;
       }
 
-      // 手が止まったら、やさしく声をかける
-      const calling = b > 2.5 && b - st.lastTap > 2.2 && b < api.total;
-      if (calling !== st.calling || (!calling && st.shownStreak !== st.streak)) {
-        st.calling = calling;
-        st.shownStreak = st.streak;
-        st.padEl.classList.toggle('call', calling);
-        st.hudEl.classList.toggle('call', calling);
-        st.hudEl.innerHTML = calling ? '手も いっしょに トン・トン！'
-          : st.streak >= 3 ? 'リズム つづけて <b>' + st.streak + '</b> 回'
-          : 'ボールが はねたら、トン';
+      // ボールの上の1行：手が止まったら声をかける／続いていれば回数／どちらでもなければ合図の見方
+      const now = b * api.spb;
+      const stopped = b > 2.5 && b - st.lastTap > 2.2 && b < api.total;
+      const kind = stopped ? 'call' : st.streak >= 4 ? 'streak' : 'hint';
+      if (now >= st.hudUntil) {
+        if (kind === 'streak' && (st.hudKind !== 'streak' || st.shownStreak !== st.streak)) {
+          st.shownStreak = st.streak;
+          st.tell('リズム つづけて <b>' + st.streak + '</b> 回', 'streak', 0);
+        } else if (kind !== st.hudKind && kind !== 'streak') {
+          st.tell(kind === 'call' ? '手も いっしょに トン・トン！' : 'ボールが はねたら、トン', kind, 2);
+        }
       }
+      st.padEl.classList.toggle('call', stopped);
+      if (stopped) st.paradeEl.classList.add('wait');
 
       const q = st.q;
       if (q && !q.done) {
@@ -325,7 +362,7 @@
         if (b > q.deadline) {
           st.close(q, b, 3);
           st.level(false);
-          api.say('こたえは ' + q.answer, 'miss');
+          st.tell('答えは ' + q.answer + ' でした', 'miss', 2);
         }
       }
 
@@ -352,7 +389,7 @@
           st.outro = true;
           st.qEl.classList.add('small');
           st.qEl.style.fontSize = '';
-          st.qEl.innerHTML = 'けいさんは おしまい<br>さいごまで トン・トン！';
+          st.qEl.innerHTML = 'さいごまで トン・トン！';
           st.timerEl.style.width = 0;
           st.btns.forEach(function (btn) { btn.textContent = '　'; btn.className = ''; });
         }
@@ -366,20 +403,19 @@
       const beatRate = st.beatHits / api.total;
       const calcRate = st.asked ? st.correct / st.asked : 0;
       const word =
-        st.asked && st.both === st.asked ? '⭐ ぜんぶ 両方できました！おみごと' :
-        st.both >= 3 ? '⭐ 両方いっしょに できています' :
-        st.correct > st.both ? '🧮 けいさんはばっちり。手も トン・トン！' :
-        '🥁 まずは、たいこを続けるだけで だいじょうぶ';
+        st.both ? (st.asked && st.both === st.asked ? 'ぜんぶ 両方できました！' : '仲間が ' + (st.friends.length - 1) + 'ひき ふえました') +
+          '<br><span class="k-line">' + st.friends.join('') + '</span>' :
+        st.correct ? '🧮 けいさんは ばっちり' :
+        '🥁 まずは、たいこだけでも<br>だいじょうぶ';
       return {
         rate: beatRate * 0.5 + calcRate * 0.5,
         // けいさんの正解数がいちばん、同じならリズムに合った回数で比べる
         record: { score: st.correct * 1000 + st.beatHits, text: 'けいさん ' + st.correct + '問・リズム ' + st.beatHits + '回' },
         rows: [
           [word, ''],
-          ['両方できた ⭐', st.both + ' 問'],
-          ['けいさん せいかい', st.correct + ' / ' + st.asked + ' 問'],
-          ['リズムに合った', st.beatHits + ' / ' + api.total + ' 回'],
-          ['リズムが長く続いた', st.maxStreak + ' 回'],
+          ['両方できた', st.both + ' 問'],
+          ['けいさん', st.correct + ' / ' + st.asked + ' 問'],
+          ['リズム', st.beatHits + ' / ' + api.total + ' 回'],
         ],
       };
     },

@@ -634,7 +634,7 @@
       sheet.innerHTML = got[w.k]
         ? '<p class="kanji-yomi">' + (w.pic ? w.pic + ' ' : '') + w.y + '</p><p class="kanji-word">' + w.k + '</p>' +
           '<p>' + noteOf(w, true) + (w.also ? '<br><small>「' + w.also + '」とも 読みます</small>' : '') + '</p>' +
-          (navigator.share ? '<button type="button" class="secondary kanji-share">👋 だれかに「読める？」と 出す</button>' : '') +
+          (navigator.share ? '<button type="button" class="secondary kanji-share">👋 だれかに 出題する</button>' : '') +
           '<button type="button" class="primary kanji-sheet-close">とじる</button>'
         : '<p class="kanji-word">' + w.k + '</p><p>まだ 読めて いない 漢字です。<br>あそびの 中で 出てくるのを、おたのしみに。</p>' +
           '<button type="button" class="primary kanji-sheet-close">とじる</button>';

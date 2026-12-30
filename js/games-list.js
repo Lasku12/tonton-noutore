@@ -243,7 +243,7 @@ window.GAMES = [
     cat: 'word',
     emoji: '🐒',
     title: 'ことわざ穴うめ',
-    desc: 'ことわざの □ に入ることばをえらぶ。意味もわかる。',
+    desc: 'ことわざの □ に入ることばをえらぶ。答えると、意味も分かる。',
     tag: 'ことば・ことわざ',
     href: 'games/kotowaza.html',
     wip: true,

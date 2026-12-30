@@ -23,6 +23,8 @@
 .phase small { display: block; font-size: 18px; font-weight: 700; color: var(--muted); line-height: 1.4; }
 /* 「まねして！」になってから気づくと、1つめがおくれる。1拍前に知らせる */
 .phase.soon { background: #fff3bf; border-color: var(--gold); }
+.phase.star { background: #5f3dc4; border-color: #5f3dc4; color: #fff; }
+.phase.star small { color: #fff; }
 .phase.echo { background: var(--a); border-color: var(--a); color: #fff; }
 .phase.echo small { color: #fff; }
 .phase.all { background: #ebfbee; border-color: var(--ok); color: var(--ok); animation: m-pop 0.4s ease-out; }
@@ -35,6 +37,12 @@
 .hud { height: 40px; line-height: 40px; min-height: 0; margin-top: 4px; }
 .tl { height: min(104px, 14vh); }
 .tl-label { font-size: 17px; font-weight: 700; }
+/* 1拍＝大きなマス1つ。半分の速さの音（ドドなど）は、1マスに2つ入る */
+.tl { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.tl .beat { position: relative; display: grid; grid-template-columns: 1fr 1fr; background: #fff; border: 2px solid #cdb693; border-radius: 14px; transition: background 0.15s, border-color 0.15s; }
+.tl .beat::before { content: ''; position: absolute; left: 50%; top: 22%; bottom: 22%; border-left: 2px dotted var(--line); }
+.tl .beat .cell { position: relative; border: 0; background: none; border-radius: 0; }
+.tl-box.turn #mine .beat { border-color: var(--gold); background: #fffbe6; } /* 自分の番は、自分の段を明るく */
 .tl .mark { width: 29px; height: 29px; max-width: none; animation: m-mark 0.16s ease-out; }
 .tl .mark.off { opacity: 0.3; }
 .tl .mark.hit { outline: 4px solid var(--gold); }
@@ -46,6 +54,8 @@
 }
 /* 口しょうが：太鼓のリズムを「ドン・ドド・カッ」と言葉で見せる。声に出すとおぼえやすい */
 .m-voice { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; height: 34px; margin-top: -8px; }
+.m-voice { gap: 6px; }
+.m-voice small { font-size: 15px; font-weight: 400; }
 .m-voice i { font-style: normal; font-size: 24px; font-weight: 800; line-height: 34px; text-align: center; color: var(--muted); }
 .m-voice.hide { visibility: hidden; }
 
@@ -91,6 +101,8 @@
 /*
  * ④ リズムまねっこ：お手本のリズムを聞いておぼえ、すぐあとに同じようにたたく（記憶）。
  * ぜんぶ合ったら、同じリズムに音が1こふえる（つみあげ）。合わなかったら、同じリズムをもういちど。
+ * それでも合わなければ、音をへらすか、たいこが光って教える。
+ * 音楽（64拍）が終わったあとは「あなたが先生」：好きにたたいたリズムを、アプリがまねして返す。まちがいのない回で終わる。
  */
 (function () {
   'use strict';
@@ -98,6 +110,8 @@
   const ROUND = 12;  // 1回＝12拍（4拍：きく → 4拍：まねする → 4拍：こたえあわせ・ひとやすみ）
                      // 結果の音はこの間に鳴らすので、次のお手本の最初の音と重ならない
   const HALF = 4;
+  const SOLO = 68;   // 「あなたが先生」：68〜71拍 たたいてもらう → 72〜75拍 まねして返す
+  const TOTAL = 78;
   const OVER = 0.9;  // まねし終わりが少しおくれても、ここまで受けつける（拍）
 
   function pick(a) {
@@ -142,14 +156,14 @@
     return copy(notes.filter(function (n) { return n !== drop; }));
   }
 
-  // k拍目を言葉にする。1拍に2つ入っていれば「ドド」「ドカ」、1つなら「ドン」「カッ」、休みは「・」
+  // k拍目を言葉にする。1拍に2つ入っていれば「ドド」「ドカ」、1つなら「ドン」「カッ」、何もなければ「休み」
   function voice(notes, k) {
     const on = notes.filter(function (n) { return n.pos === k; })[0];
     const off = notes.filter(function (n) { return n.pos === k + 0.5; })[0];
     const c = function (n, long) {
       return '<b class="' + (n.lane ? 'c-b' : 'c-a') + '">' + (n.lane ? 'カ' : 'ド') + (long ? (n.lane ? 'ッ' : 'ン') : '') + '</b>';
     };
-    return on && off ? c(on) + c(off) : on ? c(on, true) : off ? 'ン' + c(off) : '・';
+    return on && off ? c(on) + c(off) : on ? c(on, true) : off ? 'ン' + c(off) : '<small>休み</small>';
   }
 
   /*
@@ -181,6 +195,9 @@
     return best;
   }
 
+  // 5回ぶんが終わる拍
+  function st0(api) { return api.state.count * ROUND; }
+
   Game.run({
     id: 'mane',
     emoji: '👂',
@@ -189,25 +206,26 @@
     rules: [
       '「<b>きいてね</b>」は聞くだけ。「<b>まねして！</b>」で、同じリズムをたたく。',
       'ぜんぶ合ったら、つぎは音が<b>1こふえる</b>。',
-      'さいごは、<b>2回つづけて</b>！',
+      'さいごは、<b>あなたが先生</b>！',
     ],
-    beats: 64,
+    beats: TOTAL,
     backing: 'light',
 
     build: function (stage, api) {
       const st = api.state;
-      const cells = new Array(9).join('<div class="cell"></div>');
-      st.count = Math.floor(api.total / ROUND);
+      const cells = new Array(5).join('<div class="beat"><div class="cell"></div><div class="cell"></div></div>');
+      st.count = Math.min(5, Math.floor(api.total / ROUND));
+      st.solo = api.total >= TOTAL ? [] : null; // 先生の回でたたいたリズム
       stage.innerHTML =
-        '<div class="phase" id="ph">👂 きいてね<small>まずは 聞くだけ</small></div>' +
+        '<div class="phase" id="ph">👂 きいてね<small>いっしょに 声に出してみよう</small></div>' +
         '<div class="hud" id="rn"></div>' +
         '<div class="tl-wrap">' +
-        '<div class="tl-label">お手本</div>' +
+        '<div class="tl-label" id="la">お手本</div>' +
         '<div class="m-voice" id="voice"><i></i><i></i><i></i><i></i></div>' +
         '<div class="tl-box">' +
         '<div class="tl" id="demo">' + cells + '</div>' +
         '<div class="tl-cover" id="cover" hidden>？ 思い出して たたこう</div>' +
-        '<div class="tl-label">あなた</div>' +
+        '<div class="tl-label" id="lb">あなた</div>' +
         '<div class="tl" id="mine">' + cells + '</div>' +
         '<div class="tl-head" id="head"></div>' +
         '</div>' +
@@ -220,9 +238,13 @@
       st.voices = Array.prototype.slice.call(st.voiceEl.children);
       st.headEl = stage.querySelector('#head');
       st.coverEl = stage.querySelector('#cover');
+      st.laEl = stage.querySelector('#la');
+      st.lbEl = stage.querySelector('#lb');
       st.padsEl = stage.querySelector('.pads');
-      st.demoCells = Array.prototype.slice.call(stage.querySelector('#demo').children);
-      st.mineCells = Array.prototype.slice.call(stage.querySelector('#mine').children);
+      st.boxEl = stage.querySelector('.tl-box');
+      st.fails = 0; // 続けて合わなかった回数
+      st.demoCells = Array.prototype.slice.call(stage.querySelectorAll('#demo .cell'));
+      st.mineCells = Array.prototype.slice.call(stage.querySelectorAll('#mine .cell'));
 
       st.rounds = [];
       st.cur = -1;
@@ -238,21 +260,31 @@
         const prev = st.rounds[r - 1];
         if (prev && !prev.final) st.finalize(r - 1);
         const finale = r === st.count - 1 && r > 0;
+        const half = function (list) { return list.some(function (n) { return n.pos % 1 !== 0; }); };
         let notes;
         let kind;
         if (!prev) { notes = firstPattern(api.speed); kind = 'first'; }
+        else if (finale && !st.perfectRounds) { // まだ一度も合っていない人の最後は、いちばんやさしいリズムをいっしょに
+          notes = [{ pos: 0, lane: 0 }, { pos: 1, lane: 0 }, { pos: 2, lane: 1 }];
+          kind = 'guide';
+        }
         else if (finale) { notes = copy(prev.notes); kind = 'finale'; }
         else if (prev.all) { notes = grow(prev.notes); kind = 'grow'; }
-        else if (prev.kind === 'again' && prev.notes.length > 3) { notes = shrink(prev.notes); kind = 'less'; }
-        else { notes = copy(prev.notes); kind = 'again'; }
-        const len = finale && api.total >= (r * ROUND) + ROUND + HALF ? HALF * 2 : HALF; // さいごは2回つづけて
+        else if (st.fails === 1) { notes = copy(prev.notes); kind = 'again'; }
+        else if (prev.notes.length > 3) { notes = shrink(prev.notes); kind = 'less'; }
+        else { notes = copy(prev.notes); kind = 'guide'; } // たいこが光って教える
+        // さいごは2回つづけて
+        const len = kind === 'finale' && api.total >= (r * ROUND) + ROUND + HALF ? HALF * 2 : HALF;
+        const quick = half(notes) && !(prev && half(prev.notes)); // 「ドド」「ドカ」が はじめて出る回
         const want = copy(notes);
         if (len > HALF) copy(notes).forEach(function (n) { want.push({ pos: n.pos + HALF, lane: n.lane }); });
         const slow = api.speed === 'slow';
         const R = {
           start: r * ROUND, echo: r * ROUND + HALF, len: len, notes: notes, want: want, kind: kind,
-          // お手本を見ながらたたけるのは、ゆっくりの最初の2回と、前の回が合わなかったとき
-          hint: (slow && r < 2) || (r > 0 && !prev.all),
+          // お手本を見ながらたたけるのは、ゆっくりの最初の2回と、前の回が合わなかったとき。
+          // 新しい「ドド」が出る回も見せておく（新しいことを2つ同時に出さない）
+          hint: (slow && (r < 2 || quick)) || (r > 0 && !prev.all) || kind === 'guide',
+          quick: quick, lit: 0,
           taps: [], shown: 0, final: false, all: false,
         };
         st.rounds[r] = R;
@@ -267,8 +299,20 @@
 
       function slot(p) { return Math.max(0, Math.min(7, Math.round(p * 2))); }
 
+      // 「あなたが先生」の回：たたいた音を、半拍ずつのマスにそろえておぼえる
+      function teach(lane, b) {
+        const i = Math.round((b - SOLO) * 2);
+        if (i < 0 || i > 7) return;
+        if (!st.solo.some(function (n) { return n.pos === i / 2; })) st.solo.push({ pos: i / 2, lane: lane });
+        mark(st.mineCells[i], lane);
+      }
+
       function tap(lane, t) {
         if (lane === 0) api.sound.don(); else api.sound.ka();
+        if (st.solo) {
+          const b = (t - st.kuse) / api.spb;
+          if (b > SOLO - 0.5 && b < SOLO + HALF) { teach(lane, b); return; }
+        }
         const R = st.rounds[st.cur];
         if (!R || R.final) return;
         const p = t / api.spb - R.echo; // まねする区間の中での位置（拍）
@@ -285,6 +329,12 @@
       ];
       st.padEls.forEach(function (p) { pads.appendChild(p); });
 
+      st.flash = function (lane, ms) {
+        const pad = st.padEls[lane];
+        pad.classList.add('demo');
+        setTimeout(function () { pad.classList.remove('demo'); }, ms);
+      };
+
       st.finalize = function (r) {
         const R = st.rounds[r];
         if (!R || R.final) return;
@@ -294,6 +344,7 @@
         R.ok = Math.max(0, m.n - Math.max(0, R.taps.length - R.want.length - 2));
         R.all = m.n === R.want.length && R.taps.length <= R.want.length + 1;
         if (m.n >= 3) st.kuse = Math.max(-0.2, Math.min(0.4, st.kuse * 0.4 + m.shift * 0.6));
+        st.fails = R.all ? 0 : st.fails + 1;
         if (R.all) {
           st.perfectRounds++;
           st.longest = Math.max(st.longest, R.notes.length);
@@ -313,6 +364,17 @@
     // お手本の音を、その拍の中の位置に合わせて予約する
     schedule: function (n, t, api) {
       if (n < 0) return;
+      if (n >= SOLO + HALF && n < SOLO + HALF * 2) { // 先生のリズムを、まねして返す
+        const st = api.state;
+        if (n === SOLO + HALF && !st.solo.length) st.solo = [{ pos: 0, lane: 0 }, { pos: 1, lane: 0 }, { pos: 2, lane: 1 }];
+        st.solo.forEach(function (x) {
+          if (Math.floor(x.pos) !== n - SOLO - HALF) return;
+          const when = t + (x.pos - Math.floor(x.pos)) * api.spb;
+          if (x.lane === 0) api.sound.don(when); else api.sound.ka(when);
+        });
+        return;
+      }
+      if (n >= st0(api)) return;
       const r = Math.floor(n / ROUND);
       const inR = n % ROUND;
       if (inR >= HALF) return;
@@ -333,6 +395,7 @@
       const inR = bb - R.start;
       const end = HALF + R.len;
       const lastRound = r === st.count - 1;
+      if (st.solo && b >= SOLO - 4) { this.teacher(b, api); return; }
 
       if (r !== st.cur) {
         st.cur = r;
@@ -354,19 +417,23 @@
       if (phase !== st.phase) {
         st.phase = phase;
         if (phase === 'rest') st.finalize(r);
+        const fast = R.quick ? R.notes.filter(function (n) { return n.pos % 1 !== 0; })[0] : null;
         const text = {
-          listen: ['👂 きいてね', { first: 'いっしょに 声に出してみよう', grow: '音が 1こ ふえたよ', again: 'さっきと おなじリズムだよ', less: '音を 1こ へらしたよ', finale: 'さいごは これを 2回つづけて！' }[R.kind]],
+          listen: ['👂 きいてね', fast
+            ? '「' + voice(R.notes, Math.floor(fast.pos)) + '」は すばやく 2つ'
+            : { first: 'いっしょに 声に出してみよう', grow: '音が 1こ ふえたよ', again: 'さっきと おなじリズムだよ', less: '音を 1こ へらしたよ', guide: 'こんどは、たいこが 光って教えるよ', finale: 'さいごは これを 2回つづけて！' }[R.kind]],
           cue: ['つぎは あなた！', 'せーの…'],
-          echo: ['🥁 まねして！', R.len > HALF ? '2回 つづけてね（1回目）' : R.hint ? '見ながらで だいじょうぶ' : 'お手本を 思い出して'],
+          echo: ['🥁 まねして！', R.len > HALF ? '2回 つづけてね（1回目）' : R.kind === 'guide' ? 'たいこが 光ったら おしてね' : R.hint ? '見ながらで だいじょうぶ' : 'お手本を 思い出して'],
           echo2: ['🥁 もう1回！', 'そのまま つづけて（2回目）'],
           wait: null,
-          rest: R.all ? ['◎ ぜんぶ合った！', lastRound ? 'おつかれさまでした' : 'おみごと！'] :
-            R.ok * 2 >= R.want.length ? ['○ おしい！', R.want.length + 'こ中 ' + R.ok + 'こ 合ったよ'] :
-            ['🍵 ひとやすみ', lastRound ? 'おつかれさまでした' : 'ゆっくり おぼえよう'],
+          rest: R.all ? ['◎ ぜんぶ合った！', 'おみごと！'] :
+            R.ok ? ['○ ' + R.ok + 'こ 合ったよ！', st.told ? R.want.length + 'こ中 ' + R.ok + 'こ' : '点線は、ぬけた音だよ'] :
+            ['🍵 だいじょうぶ', 'つぎは いっしょに やってみよう'],
           ready: ['👂 つぎ、いくよ',
             r + 1 === st.count - 1 ? 'さいごの リズムだよ' :
             R.all ? '音が 1こ ふえるよ' :
-            R.kind === 'again' && R.notes.length > 3 ? '音を 1こ へらすね' : 'おなじリズムで もういちど'],
+            st.fails === 1 ? 'おなじリズムで もういちど' :
+            R.notes.length > 3 ? '音を 1こ へらすね' : 'たいこが 光って 教えるよ'],
         }[phase];
         if (text) {
           st.phEl.innerHTML = text[0] + '<small>' + (text[1] || '') + '</small>';
@@ -375,6 +442,8 @@
         }
         const echoing = phase === 'echo' || phase === 'echo2' || phase === 'wait';
         if (phase === 'echo2') st.clear(st.mineCells);
+        if (phase === 'rest' && R.ok && !R.all) st.told = true;
+        st.boxEl.classList.toggle('turn', echoing);
         st.voiceEl.classList.toggle('hide', !R.hint && echoing);
         st.coverEl.hidden = R.hint || !echoing; // 「見ないで」の回は、お手本に幕をかける
         st.padsEl.classList.toggle('rest', phase === 'listen' || phase === 'rest' || phase === 'ready');
@@ -388,15 +457,60 @@
         while (R.shown < R.notes.length && R.notes[R.shown].pos <= inR) {
           const n = R.notes[R.shown++];
           st.mark(st.demoCells[n.pos * 2], n.lane);
-          const pad = st.padEls[n.lane];
-          pad.classList.add('demo');
-          setTimeout(function () { pad.classList.remove('demo'); }, 140);
+          st.flash(n.lane, 140);
         }
+      }
+
+      // たいこが光って教える回：たたく瞬間（ほんの少し前）に光らせる
+      if (R.kind === 'guide' && inR >= HALF - 0.2 && inR < end) {
+        while (R.lit < R.want.length && R.want[R.lit].pos <= inR - HALF + 0.12) st.flash(R.want[R.lit++].lane, 220);
       }
 
       // いまの位置をしめす線（マスの中心を通るときが、音の鳴る位置）
       const x = (((bb % HALF) / HALF + 1 / 16) % 1) * 100;
       st.headEl.style.left = x.toFixed(2) + '%';
+    },
+
+    // さいごの「あなたが先生」。音楽は終わっていて、たいこの音だけになる
+    teacher: function (b, api) {
+      const st = api.state;
+      st.finalize(st.cur);
+      const phase = b < SOLO ? 'call' : b < SOLO + HALF + 0.3 ? 'solo' : b < SOLO + HALF * 2 ? 'copy' : 'bye';
+      if (phase !== st.phase) {
+        st.phase = phase;
+        const text = {
+          call: ['🌟 あなたが先生！', 'つぎは、すきなように たたいてね'],
+          solo: ['🥁 どうぞ！', 'どんなリズムでも いいよ'],
+          copy: ['👂 まねします', st.solo.length + 'この音、おぼえました'],
+          bye: ['👏 すてきな リズム！', 'ありがとうございました'],
+        }[phase];
+        st.phEl.innerHTML = text[0] + '<small>' + text[1] + '</small>';
+        st.phEl.className = 'phase ' + (phase === 'solo' ? 'echo' : 'star');
+        if (phase === 'call') {
+          st.clear(st.demoCells.concat(st.mineCells, st.voices));
+          st.voiceEl.classList.remove('hide');
+          st.coverEl.hidden = true;
+          st.rnEl.innerHTML = 'さいごの おたのしみ';
+          st.laEl.textContent = 'アプリ';
+          st.lbEl.textContent = 'あなた（先生）';
+          st.copied = 0;
+        }
+        if (phase === 'copy') st.solo.sort(function (x, y) { return x.pos - y.pos; });
+        st.boxEl.classList.toggle('turn', phase === 'solo');
+        st.padsEl.classList.toggle('rest', phase !== 'solo');
+        st.headEl.style.display = phase === 'solo' || phase === 'copy' ? '' : 'none';
+      }
+      // アプリがまねする：音に合わせて、上の段にしるしと言葉が出る
+      if (phase === 'copy' || phase === 'solo') {
+        const p = b - SOLO - HALF;
+        while (p >= 0 && st.copied < st.solo.length && st.solo[st.copied].pos <= p) {
+          const n = st.solo[st.copied++];
+          st.mark(st.demoCells[n.pos * 2], n.lane);
+          st.flash(n.lane, 140);
+          st.voices[Math.floor(n.pos)].innerHTML = voice(st.solo, Math.floor(n.pos));
+        }
+      }
+      st.headEl.style.left = (((b % HALF) / HALF + 1 / 16) % 1 * 100).toFixed(2) + '%';
     },
 
     result: function (api) {
@@ -411,15 +525,16 @@
         st.longest >= 6 ? '👏 ' + st.longest + 'この音を おぼえられました' :
         st.rounds[n - 1].all ? '🎉 さいごの 2回つづけて、できました！' :
         st.perfectRounds >= 2 ? '👂 よく聞けています' :
-        '👂 「ドン・カッ」と声に出すと おぼえやすいよ';
+        ok ? '👂 「ドン・カッ」と声に出すと<br>おぼえやすいよ' :
+        '👂 お手本のあと、下の<br><b>ドン・カッ</b> を おしてみましょう';
       return {
         rate: all ? ok / all : 0,
-        record: { score: ok * 100 + st.perfectRounds, text: ok + ' / ' + all + ' こ' },
-        rows: [
-          [word, ''],
-          ['まねできた音', ok + ' / ' + all + ' こ'],
-          ['ぜんぶ合った回', st.perfectRounds + ' / ' + n + ' 回'],
-        ].concat(st.longest ? [['いちばん長いリズム', st.longest + ' この音']] : []),
+        record: ok ? { score: ok * 100 + st.perfectRounds, text: ok + ' / ' + all + ' こ' } : null,
+        // できなかった行（0）は出さない
+        rows: [[word, '']].concat(
+          ok ? [['まねできた音', ok + ' / ' + all + ' こ']] : [],
+          st.perfectRounds ? [['ぜんぶ合った回', st.perfectRounds + ' / ' + n + ' 回'], ['いちばん長いリズム', st.longest + ' この音']] : []
+        ),
       };
     },
   });

@@ -80,6 +80,17 @@
   40% { transform: translateY(-16px); }
   100% { transform: translateY(0); }
 }
+/* 「せいかい！」は、問題にかぶらないように 上の数字の行へ */
+.play .say { top: 17px; font-size: 25px; padding: 0 20px; line-height: 1.5; }
+/* できたあと、自分で つぎへ進むまでの 目じるし */
+.narabe-foot .auto { position: relative; overflow: hidden; }
+.narabe-foot .auto::before {
+  content: ''; position: absolute; inset: 0; background: rgba(255, 255, 255, 0.25); transform-origin: left;
+  animation: narabe-fill var(--ms, 2000ms) linear both;
+}
+@keyframes narabe-fill { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+.narabe-spare { font-size: 17px; color: var(--muted); }
+
 /* 結果画面：きょうのことば */
 .narabe-extra { background: #fff; border: 2px solid var(--line); border-radius: var(--r); padding: 12px 16px; }
 .narabe-extra h2 { font-size: 19px; margin: 0 0 8px; }
@@ -89,7 +100,19 @@
 .narabe-flower b { font-size: 24px; color: var(--ng); }
 .narabe-up { margin: 0 0 8px; font-weight: 700; color: var(--a-dark); }
 .narabe-got { display: block; font-size: 19px; font-weight: 700; }
-.lead .narabe-got { color: var(--a-dark); font-size: 18px; line-height: 1.75; }
+.narabe-open {
+  display: block; width: 100%; min-height: 56px; margin-top: 10px; padding: 6px 10px; font-size: 19px; font-weight: 700; line-height: 1.4;
+  color: var(--a-dark); background: #fff; border: 2px solid var(--a); border-radius: 16px;
+}
+.narabe-open b { white-space: nowrap; }
+.narabe-album { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: flex; flex-direction: column; }
+.narabe-album .bar, .narabe-pages { width: 100%; max-width: 560px; margin: 0 auto; }
+.narabe-pages { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 16px calc(40px + env(safe-area-inset-bottom)); }
+.narabe-pages h2 { display: flex; justify-content: space-between; align-items: baseline; font-size: 20px; margin: 18px 0 8px; }
+.narabe-pages h2 small { font-size: 18px; color: var(--muted); }
+.narabe-pages ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.narabe-pages li { font-size: 20px; font-weight: 700; padding: 6px 14px; color: #cdbda8; border: 2px dashed var(--line); border-radius: 999px; }
+.narabe-pages li.on { color: var(--ink); background: #fff; border-style: solid; }
 .narabe-bar { display: block; height: 12px; margin-top: 4px; background: var(--bg); border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
 .narabe-bar i { display: block; height: 100%; background: var(--gold); }
 .narabe-extra ul { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -364,6 +387,37 @@
       '<span class="narabe-bar"><i style="width:' + (n / all * 100).toFixed(1) + '%"></i></span>';
   }
 
+  /** やさしい：こたえに入っていない文字を1つ えらぶ（ひらがな・カタカナは こたえに合わせる） */
+  function spare(q, lv) {
+    const kata = /[ァ-ヺ]/.test(q.w);
+    const chars = DATA[lv].map(function (x) { return x.w; }).join('').split('').filter(function (c) {
+      return /[ァ-ヺ]/.test(c) === kata && !/[ぁぃぅぇぉっゃゅょァィゥェォッャュョーんン]/.test(c) && q.w.indexOf(c) < 0;
+    });
+    return U.pick(chars);
+  }
+
+  /** 作ったことばの アルバム（まだのことばは、文字の数だけ見える） */
+  function openAlbum() {
+    const mem = (Game.store.get('narabe', {}) || {}).got || {};
+    const el = document.createElement('div');
+    el.className = 'narabe-album';
+    el.innerHTML = '<header class="bar"><button type="button" class="back">‹ もどる</button><h1>💬 ことばの アルバム</h1></header>' +
+      '<div class="narabe-pages">' + ['easy', 'normal', 'hard'].map(function (lv) {
+        const g = mem[lv] || [];
+        return '<section><h2>' + Game.KEY_LABEL[lv] + '<small>' + gotCount(lv) + ' / ' + DATA[lv].length + '</small></h2><ul>' +
+          DATA[lv].map(function (q) {
+            return g.indexOf(q.w) >= 0
+              ? '<li class="on">' + q.after + ' ' + q.kanji + '</li>'
+              : '<li>' + q.w.replace(/./g, '○') + '</li>';
+          }).join('') + '</ul></section>';
+      }).join('') + '</div>';
+    el.querySelector('.back').addEventListener('click', function () { el.remove(); });
+    document.body.appendChild(el);
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.narabe-open')) openAlbum();
+  });
+
   function mix(word) {
     let a = word.split('');
     for (let i = 0; i < 60; i++) {
@@ -381,13 +435,13 @@
       const n = Object.keys(DATA).reduce(function (s, lv) { return s + gotCount(lv); }, 0);
       const all = Object.keys(DATA).reduce(function (s, lv) { return s + DATA[lv].length; }, 0);
       return n
-        ? '文字を ならべて、ことばに。<span class="narabe-got">💬 これまでに 作った ことば　' + n + ' / ' + all + '</span>'
+        ? '文字を ならべて、ことばに。<button type="button" class="narabe-open">💬 アルバムを 見る　<b>' + n + ' / ' + all + '</b></button>'
         : 'ばらばらの 文字を ならべて、<br>ことばを 作ります。';
     },
     rules: [
-      '絵と文を見て、なんのことばか考える。',
-      '下の文字を、順におして作る。',
-      'こまったら 💡 をおす。ぜんぶで8問。',
+      '絵と 文が、ことばの ヒント。',
+      '下の 文字を、順に おす。',
+      'こまったら 💡 を おす。8問。',
     ],
 
     build: function (stage, api) {
@@ -398,7 +452,7 @@
       st.think = 0; // 考えていた時間（ミリ秒）
       st.set = draw(api.level);
       st.busy = true;
-      st.timers = [];
+      st.auto = 0;
 
       stage.innerHTML =
         '<div class="hud"><b id="qn">1</b> / ' + TOTAL + ' もんめ　1回で できた <b id="ok">0</b></div>' +
@@ -423,6 +477,7 @@
       let order = []; // 入れた順（もどす用）
 
       function next() {
+        hold();
         if (st.n >= TOTAL) { done(); return; }
         const q = st.set[st.n];
         st.n++;
@@ -435,7 +490,8 @@
 
         card.className = 'narabe-card';
         st.shade = api.level === 'easy';
-        card.innerHTML = '<div class="narabe-icon' + (st.shade ? ' shade' : '') + '">' + q.icon + '</div><div class="narabe-hint">' + q.hint + '</div>';
+        card.innerHTML = '<div class="narabe-icon' + (st.shade ? ' shade' : '') + '">' + q.icon + '</div><div class="narabe-hint">' + q.hint + '</div>' +
+          (st.shade ? '<div class="narabe-spare">（文字は 1つ あまります）</div>' : '');
 
         const n = word.length;
         slotsEl.className = 'narabe-slots';
@@ -451,11 +507,13 @@
           return { el: b, tile: -1, keep: false };
         });
 
-        const per = n <= 4 ? 4 : n <= 6 ? 3 : 4;
+        const letters = mix(word);
+        if (st.shade) letters.splice(U.rnd(0, n), 0, spare(q, api.level));
+        const per = letters.length <= 4 ? 4 : letters.length <= 6 ? 3 : 4;
         tray.className = 'narabe-tray';
-        tray.style.setProperty('--tw', n === 3 ? '96px' : 'calc((100% - ' + (per - 1) * 10 + 'px) / ' + per + ')');
+        tray.style.setProperty('--tw', 'calc((100% - ' + (per - 1) * 10 + 'px) / ' + per + ')');
         tray.innerHTML = '';
-        tiles = mix(word).map(function (ch, i) {
+        tiles = letters.map(function (ch, i) {
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'narabe-tile';
@@ -586,7 +644,25 @@
         api.say(st.tried ? 'できました！' : st.run >= 3 ? st.run + '問 つづけて！' : U.pick(PRAISE), 'good');
         foot.innerHTML = '<button type="button" class="primary" id="next">' + (st.n >= TOTAL ? 'けっかを 見る' : 'つぎへ ›') + '</button>';
         $('next').addEventListener('click', next);
+        goSoon(st.tried ? 3000 : 2400); // できあがりを ながめたら、自分で つぎへ進む
       }
+
+      function goSoon(ms) {
+        const b = $('next');
+        b.style.setProperty('--ms', ms + 'ms');
+        b.classList.add('auto');
+        st.auto = setTimeout(function () {
+          if (st.auto && document.body.contains(card)) next(); // 「やめる」のあとは進まない
+        }, ms);
+      }
+      function hold() {
+        clearTimeout(st.auto);
+        st.auto = 0;
+        if ($('next')) $('next').classList.remove('auto');
+      }
+      [card, slotsEl, tray].forEach(function (el) {
+        el.addEventListener('pointerdown', function () { if (st.auto) hold(); }); // さわったら、そこで止まる
+      });
 
       function done() {
         st.time = st.think / 1000;
@@ -599,7 +675,7 @@
           (st.clean >= TOTAL - 1 && UP[api.level] ? '<p class="narabe-up">この調子なら「' + UP[api.level] + '」も いけそうです！</p>' : '') +
           '<h2>きょう 作った ことば</h2><ul>' +
           st.set.map(function (q) { return '<li>' + q.after + ' ' + q.kanji + '</li>'; }).join('') + '</ul>' +
-          gotHtml(api.level) + '</section>');
+          gotHtml(api.level) + '<button type="button" class="narabe-open">💬 アルバムを 見る</button></section>');
       }
 
       next();

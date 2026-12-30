@@ -22,6 +22,12 @@
 .nakama-why b { font-size: 1.12em; color: var(--ok); }
 .nakama-why span { display: block; text-wrap: balance; }
 .nakama-why .rest { color: var(--b-dark); }
+/* 見方が2つある問題 */
+.nakama-card.two { border-color: var(--gold); background: #fffbea; }
+.nakama-card.two .nakama-why { font-size: min(18px, 4.9vw); line-height: 1.45; }
+.nakama-why .also { color: var(--ink); margin-top: 3px; padding-top: 3px; border-top: 2px dotted #ffd43b; }
+.nakama-why .also b { color: var(--a-dark); }
+.nakama-view em { display: inline-block; font-style: normal; font-size: 17px; font-weight: 700; color: var(--a-dark); background: var(--a-soft); border-radius: 999px; padding: 3px 14px; }
 .nakama-card .pop { animation: nakama-pop 0.28s ease-out; }
 
 .nakama-grid {
@@ -43,6 +49,8 @@
 .nakama-tile.mate { background: var(--b-soft); border-color: transparent; }
 .nakama-tile.odd { background: var(--ok); border-color: var(--ok); color: #fff; animation: nakama-odd 0.45s ease-out; }
 .nakama-tile.odd small { color: #fff; }
+.nakama-tile.odd2 { background: #fff3bf; border-color: var(--gold); color: var(--ink); }
+.nakama-tile.odd2 em { border-color: var(--gold); color: var(--a-dark); }
 .nakama-tile.miss { border-color: var(--ng); }
 .nakama-tile em {
   position: absolute; left: 8px; top: -11px; font-style: normal; font-size: 16px; line-height: 1.3;
@@ -78,10 +86,20 @@
   45% { transform: scale(1.08) rotate(-3deg); }
   100% { transform: scale(1) rotate(0); }
 }
+/* 「せいかい！」は、問題にかぶらないように 上の数字の行へ */
+.play .say { top: 17px; font-size: 25px; padding: 0 20px; line-height: 1.5; }
+/* 正解のあと、自分で つぎへ進むまでの 目じるし */
+.nakama-foot .auto, .nakama-foot.auto { position: relative; overflow: hidden; }
+.nakama-foot .auto::before, .nakama-foot.auto::before {
+  content: ''; position: absolute; inset: 0; background: rgba(255, 255, 255, 0.25); transform-origin: left;
+  animation: nakama-fill var(--ms, 2000ms) linear both;
+}
+@keyframes nakama-fill { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
 /* 結果画面：おさらい と、見つけた数 */
 .nakama-extra { background: #fff; border: 2px solid var(--line); border-radius: var(--r); padding: 12px 16px; }
-.nakama-extra h2 { font-size: 19px; margin: 0 0 6px; }
-.nakama-extra ul { list-style: none; margin: 0 0 10px; padding: 0; }
+.nakama-extra h2 { font-size: 19px; margin: 14px 0 6px; }
+.nakama-extra ul { list-style: none; margin: 0; padding: 0; }
+.nakama-got b { white-space: nowrap; }
 .nakama-got { display: block; font-size: 19px; font-weight: 700; }
 .lead .nakama-got { color: var(--a-dark); font-size: 18px; line-height: 1.75; }
 .nakama-bar { display: block; height: 12px; margin-top: 4px; background: var(--bg); border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
@@ -149,23 +167,23 @@
 はねで 空を とべるのは？|空を とべる|空は とべない|🐝はち 🦋ちょう 🦉ふくろう|🐍へび 🐢かめ 🐸かえる
 「ね、うし、とら…」と いえば？|えとに いる|えとに いない|🐭ねずみ 🐮うし 🐯とら|🐱ねこ
 飲むと よっぱらうのは？|お酒|お酒では ない|🍺ビール 🍶日本酒 🍷ワイン|🍵お茶 🥛ぎゅうにゅう
-むかしから 日本に ある りょうりは？|日本の りょうり|外国から きた りょうり|🍣おすし 🍢おでん 🍙おにぎり|🍕ピザ 🍔ハンバーガー
+むかしから 日本に ある りょうりは？|日本の りょうり|外国から きた りょうり|おすし おにぎり おもち|ピザ ハンバーガー
 おさいふの 中を 思い出して|本当に ある お金|じっさいには ない お金|1円玉 5円玉 10円玉 50円玉 100円玉 500円玉|20円玉 30円玉 200円玉
 季:春の もの？ 秋の もの？|春の もの|秋の もの|🌸さくら 🌼なのはな 🎎ひなまつり|🎑お月見
 季:春の もの？ 秋の もの？|秋の もの|春の もの|🍁もみじ 🌰くり 🎑お月見|🎎ひなまつり
 のるとき、お金を はらうのは？|お金を はらって のる|自分で こぐ|🚃電車 🚄しんかんせん 🚕タクシー|🚲じてんしゃ
 足もとは、雪？ それとも 水？|雪や 氷の 上で する|水の ある ところで する|⛷️スキー ⛸️スケート 🏂スノー_ボード|🏊水泳
 色:くだものの 色を くらべて|赤い|黄色い|🍓いちご 🍎りんご 🍒さくらんぼ|🍋レモン 🍌バナナ
-色:くだものの 色を くらべて|黄色い|赤い|🍌バナナ 🍋レモン 🍍パイナップル|🍓いちご 🍎りんご
+食べる 前に、手で なにを する？|皮を むいて 食べる|皮ごと 食べる|🍌バナナ 🍊みかん 🥝キウイ|🍓いちご
 色:やさいの 色を くらべて|みどり色|みどり色では ない|🥒きゅうり 🥦ブロッコリー 🥬レタス|🥕にんじん:オレンジ色 🍆なす:むらさき色
 なにを する ときの どうぐ？|そうじの どうぐ|りょうりの どうぐ|ほうき ちりとり ぞうきん はたき|しゃもじ おたま
 むかしから ある？ さいきんの もの？|むかしながらの 道具|新しい 道具|黒電話 ちゃぶ台 せんたく板|スマート_フォン
 天気よほうに 出てくるのは？|天気|夜空に 見える もの|☀️晴れ ☁️曇り ☔雨 ❄️雪|🌙月 ⭐星
 体の 大きさを くらべて|大きな どうぶつ|小さな どうぶつ|🐘ぞう 🦒きりん 🦛かば|🐭ねずみ 🐿️りす
-子ども？ それとも おとな？|生きものの 子ども|おとなに なった すがた|ひよこ おたま_じゃくし こねこ|にわとり かえる
+子ども？ それとも おとな？|生きものの 子ども|おとなに なった すがた|ひよこ おたま_じゃくし あおむし|にわとり かえる ちょう
 花が さくのは？|花が さく|花は さかない|🌼たんぽぽ 🌹ばら 🌻ひまわり|🍄きのこ
-上に 着る？ 下に はく？|上に 着る|下に はく|シャツ ブラウス ベスト|ズボン スカート
-すわる とき？ ねる とき？|すわる ための もの|ねる ための もの|いす ざいす ざぶとん|ふとん
+上に 着る？ 下に はく？|上に 着る|下に はく|シャツ セーター ベスト|ズボン スカート
+飲む とき？ 食べる とき？|飲む ときの うつわ|食べる ときの うつわ|ゆのみ コップ グラス|どんぶり
 食べものを 売って いるのは？|食べものを 売る お店|食べものは 売って いない お店|八百屋 魚屋 肉屋|本屋 花屋
 ポストに 関係が あるのは？|ゆうびんで つかう|買いもので つかう|切手 はがき ふうとう|千円札
 あじを つける？ そのまま 飲む？|あじを つける もの|飲む もの|ソース ケチャップ マヨネーズ|ジュース
@@ -180,10 +198,10 @@
 おちちで 子を 育てるのは？|おちちで 子を 育てる どうぶつ|魚|いるか くじら しゃち|さめ まぐろ
 食べるのは 根？ それとも 葉？|根を 食べる やさい|葉を 食べる やさい|だいこん にんじん ごぼう かぶ|キャベツ ほうれんそう
 土の 中に できるのは？|土の 中で できる|土の 上で できる|じゃがいも さつまいも らっかせい さといも|かぼちゃ ピーマン きゅうり
-材:もとの ざいりょうは なに？|大豆から つくる|大豆からでは ない|とうふ みそ しょうゆ|チーズ:牛乳から つくる こんにゃく:いもから つくる
+材:もとの ざいりょうは なに？|大豆から つくる|大豆からでは ない|とうふ みそ しょうゆ|こんにゃく:いもから つくる
 材:もとの ざいりょうは なに？|牛乳から つくる|牛乳からでは ない|チーズ ヨーグルト 生クリーム|マヨネーズ:たまごと 油から つくる
 材:魚から つくるのは？|魚の すり身から つくる|魚からでは ない|ちくわ はんぺん さつまあげ|こんにゃく:いもから つくる がんもどき:とうふから つくる
-暦:その月は、何日まで ある？|31日まで ある 月|30日までの 月|1月 3月 5月 7月|4月 6月
+暦:その月は、何日まで ある？|31日まで ある 月|30日までの 月|1月 3月 5月|6月
 暦:その月は、何日まで ある？|31日まで ある 月|30日までの 月|8月 10月 12月|9月
 楽:どうやって 音を 出す？|いきを ふいて ならす|ふいて ならす ものでは ない|フルート トランペット 尺八 ハーモニカ|三味線:糸を はじいて ならす
 楽:どうやって 音を 出す？|糸（げん）を ならす|糸を ならす ものでは ない|バイオリン 三味線 おこと|フルート:いきを ふいて ならす
@@ -200,7 +218,7 @@
 名前に だまされないで|きのこ|竹の 子ども|しいたけ まいたけ しめじ えのき|たけのこ
 足の 数を かぞえて|足が 6本の こん虫|足が 8本で、こん虫では ない|とんぼ ちょう かぶとむし せみ|くも
 木に なる？ 草に なる？|木に なる|草や つるに なる|りんご かき みかん もも|いちご すいか
-お茶の 葉を つかって いるのは？|お茶の 木の 葉から つくる|お茶の 葉は つかわない|緑茶 ウーロン茶 ほうじ茶|麦茶:麦から つくる
+お茶の 葉を つかって いるのは？|お茶の 木の 葉から つくる|お茶の 葉は つかわない|緑茶 煎茶 番茶|麦茶:麦から つくる
 お札で 見た 顔は？|お札に なった 人|お札には なって いない|福沢諭吉 夏目漱石 野口英世|坂本龍馬 西郷隆盛
 頭に つのが あるのは？|つのが ある|つのは ない|🐮うし 🦌しか 🦏さい|🐴うま
 ねこに 近い？ 犬に 近い？|ねこの なかま|犬の なかま|🐯とら 🦁ライオン 🐆ひょう|🐺オオカミ 🦊キツネ
@@ -215,15 +233,15 @@
 着物の とき？ 洋服の とき？|着物に 合わせる もの|洋服に 合わせる もの|おび たび ぞうり|ネクタイ
 海で とれるのは？|海で とれる 海そう|山で とれる きのこ|わかめ こんぶ ひじき もずく|きくらげ
 遊ぶのは、お正月？ 夏？|お正月の 遊び|夏の 遊び|たこあげ はねつき こままわし|すいかわり きもだめし
-夏の 行事？ 秋の 行事？|夏の 行事|秋の 行事|たなばた お盆 海びらき|お月見
+夏の お楽しみ？ 秋の お楽しみ？|夏の お楽しみ|秋の お楽しみ|すいかわり 花火大会 海びらき|お月見
 どこで はたらく 人？|のりものの しごと|病院の しごと|運転手 車掌 船長|医者
-国:どこの 国の りょうり？|イタリアの りょうり|中国から きた りょうり|ピザ スパゲッティ リゾット|ギョーザ
+国:どこの 国の りょうり？|イタリアの りょうり|中国から きた りょうり|ピザ スパゲッティ ラザニア|ギョーザ
 国:どこの 国の りょうり？|中国から きた りょうり|インドから きた りょうり|ラーメン ギョーザ マーボー_どうふ|カレー
 どこの 名物？|大阪の 名物|秋田の 名物|たこ焼き お好み_焼き 串カツ|きりたんぽ
 字:漢字の 上を よく見て|「草かんむり」の 漢字|「草かんむり」では ない|花 草 葉|枝 根
 字:漢字の 左がわを よく見て|「にんべん」の 漢字|「にんべん」では ない|休 体 作 住|明
 きれいな 声で なくのは？|きれいな 声で なく 虫|なかない 虫|すずむし まつむし こおろぎ|とんぼ ちょう
-うごきだすのは 夜？ 昼？|夜に うごきだす|昼に とびまわる|ふくろう こうもり ほたる|つばめ
+うごきだすのは 夜？ 昼？|夜に うごきだす|昼に とびまわる|ふくろう こうもり むささび|つばめ
 たまごを うむのは？|たまごから 生まれる|おかあさんの おなかから 生まれる|かめ へび かえる|うさぎ 犬
 `,
     hard: `
@@ -234,12 +252,12 @@
 数:どう かぞえる？「1台」かな？|「1台」と かぞえる|「1せき」「1そう」と かぞえる|テレビ ピアノ 車|船
 数:どう かぞえる？「1まい」かな？|「1まい」と かぞえる|「1こ」と かぞえる|お皿 シャツ 食パン|たまご
 数:どう かぞえる？「1わ」かな？|「1わ、2わ」と かぞえる|「1ぴき」と かぞえる|すずめ にわとり うさぎ|ねこ
-諺:ことばの 中の 生きものを さがして|生きものが 出てくる|生きものが 出てこない|さるも+木から+おちる ねこに+小判 馬の+耳に+念仏|石の+上にも+三年 花より+だんご
+諺:ことばの 中の どうぶつを さがして|どうぶつが 出てくる|どうぶつが 出てこない|さるも+木から+おちる ねこに+小判 馬の+耳に+念仏|石の+上にも+三年 花より+だんご
 諺:どんな ときに つかう？|「よさが わからない」こと|「名人でも しくじる」こと|ねこに+小判 ぶたに+真珠 馬の+耳に+念仏|さるも+木から+おちる
 諺:どんな ときに つかう？|「名人でも しくじる」こと|「がまんが 大切」という こと|さるも+木から+おちる かっぱの+川ながれ 弘法にも+筆の+あやまり|石の+上にも+三年
 四:漢字の 中の 数字を さがして|数字が 入っている|数字が 入っていない|一石二鳥 三寒四温 十人十色 四苦八苦|花鳥風月 春夏秋冬
-海:海水よくが できる 県は？|海が ない|海が ある|埼玉 群馬 栃木|千葉 神奈川 茨城
-海:海水よくが できる 県は？|海が ない|海が ある|長野 岐阜 山梨|静岡 新潟 愛知
+海:海水よくが できる 県は？|海が ない|海が ある|埼玉 群馬 栃木|千葉 神奈川
+海:海水よくが できる 県は？|海が ない|海が ある|長野 岐阜 山梨|静岡 愛知
 だれが 書いた 本？|夏目漱石の 本|夏目漱石では ない|坊っちゃん こころ 三四郎|雪国:川端康成の 本 走れメロス:太宰治の 本 羅生門:芥川龍之介の 本
 1月7日の おかゆに 入れるのは？|春の 七草|秋の 七草|せり なずな すずな すずしろ|ききょう はぎ なでしこ
 俳句の 人？ 短歌の 人？|俳句の 人|短歌の 人|松尾芭蕉 小林一茶 与謝蕪村|石川啄木 与謝野晶子
@@ -278,6 +296,47 @@
 `,
   };
 
+  /*
+   * 見方が2つある問題（1回のあそびに1問）。どちらを えらんでも せいかい。
+   *   ヒント|ことば=説明=ほかの3つ|もう1つの答え=説明=ほかの3つ|のこりの2つ
+   * のこりの2つには、もっともな理由が無いことを たしかめる。
+   */
+  const TWO = {
+    easy: `
+お話を 思い出す？ すがたを くらべる？|ねこ=ももたろうに 出てこない=おにたいじの おとも|きじ=鳥=4本足の どうぶつ|いぬ さる
+色を くらべる？ 味を くらべる？|🍎りんご=赤い=黄色い|🍋レモン=すっぱくて、そのままは 食べない=そのまま 食べる|🍌バナナ 🍍パイナップル
+とぶのは？ 鳥は？|🐧ペンギン=空を とべない=空を とべる|🦇こうもり=鳥では ない=鳥の なかま|🐦すずめ 🦅わし
+うごかす 力は？ 走る ところは？|🚲じてんしゃ=自分で こぐ=お金を はらって のる|🚃電車=線路を 走る=道を 走る|🚌バス 🚕タクシー
+なにから つくる？ いつ 食べる？|🍞食パン=小麦粉から つくる=お米から つくる|🍘おせんべい=おかし=ごはんに 食べる もの|🍙おにぎり 🍣おすし
+色を くらべる？ なかまを くらべる？|🍋レモン=黄色い=赤い|🍅トマト=やさい=くだもの|🍓いちご 🍎りんご
+年を くらべる？ 生まれ方を くらべる？|にわとり=おとな=子ども|こねこ=おかあさんの おなかから 生まれる=たまごから 生まれる|ひよこ おたま_じゃくし
+いつの もの？ 食べられる もの？|ひな人形=ひなまつりの もの=お正月の もの|かがみもち=食べられる=食べられない|かどまつ しめかざり
+`,
+    normal: `
+漢字の 左がわ？ めでたい ことば？|竹=「木へん」では ない=「木へん」の 漢字|桜=「松竹梅」に 入らない=めでたい「松竹梅」|松 梅
+なにから つくる？ どこの 国の お茶？|麦茶=お茶の 葉を つかわない=お茶の 葉から つくる|ウーロン茶=中国の お茶=日本の お茶|緑茶 ほうじ茶
+どこの 国の りょうり？ なにから つくる？|ギョーザ=中国から きた りょうり=イタリアの りょうり|リゾット=お米の りょうり=小麦粉の りょうり|ピザ スパゲッティ
+何日まで ある？ きせつは いつ？|4月=30日まで=31日まで ある|1月=冬=春|3月 5月
+もとの ざいりょうは？ つくり方は？|チーズ=牛乳から つくる=大豆から つくる|とうふ=発こうさせない=発こうさせて つくる|みそ しょうゆ
+いつの もの？ 食べる？ 飲む？|かしわもち=こどもの日の もの=ひなまつりの もの|白酒=飲みもの=食べもの|ひしもち ひなあられ
+食べる ところは？ 色は？|はくさい=葉を 食べる=根を 食べる|にんじん=オレンジ色=白い|だいこん かぶ
+どうやって ならす？ どこの がっき？|フルート=いきを ふいて ならす=糸を ならす|三味線=日本の がっき=外国から きた がっき|バイオリン ギター
+お札の 人？ いつの 時代の 人？|西郷隆盛=お札には なって いない=お札に なった 人|聖徳太子=飛鳥時代の 人=江戸の おわりから 明治の 人|福沢諭吉 夏目漱石
+お休みの 日？ だれの 日？|母の日=祝日では ない=祝日（お休みの 日）|山の日=人の 日では ない=人を 大切に する 日|こどもの日 敬老の日
+なんの なかま？ 名前を よく見て|たけのこ=竹の 子ども=きのこ|しめじ=名前に「たけ」が つかない=名前に「たけ」が つく|しいたけ まいたけ
+頭を くらべる？ くらす ところは？|🐴うま=つのが ない=つのが ある|🦌しか=山で くらす=牧場で くらす|🐮うし 🐐やぎ
+`,
+    hard: `
+海は ある？ 地方の よび名は？|茨城=海が ある=海が ない|埼玉=「北関東」では ない=「北関東」の 県|群馬 栃木
+海は ある？ 地方の よび名は？|新潟=海が ある=海が ない|岐阜=「甲信越」では ない=「甲信越」の 県|長野 山梨
+有名な ながめ？ 名前の さいごの 字？|江の島=日本三景では ない=日本三景|天橋立=名前に「島」が つかない=名前に「島」が つく|松島 宮島
+体の つくりは？ 漢字の 左がわは？|鯨〈くじら〉=おちちで 子を 育てる=おちちは のまない|蛸〈たこ〉=「虫へん」=「魚へん」|鯛〈たい〉 鮭〈さけ〉
+貝がらの 形は？ どこで とれる？|さざえ=まき貝=二まい貝|しじみ=川や 湖で とれる=海で とれる|あさり ほたて
+どんな ときに つかう？ だれが 出てくる？|ねこに+小判=「よさが わからない」こと=「名人でも しくじる」こと|弘法にも+筆の+あやまり=人が 出てくる=人では ない ものが 出てくる|さるも+木から+おちる かっぱの+川ながれ
+しあいを する？ 道具を つかう？|書道=筆で 字を 書く=武道|柔道=道具を つかわない=竹刀・弓・筆を つかう|剣道 弓道
+`,
+  };
+
   function parseWord(s, desc) {
     const i = s.indexOf(':');
     const own = i >= 0 ? s.slice(i + 1).replace(/_/g, ' ') : desc;
@@ -303,63 +362,101 @@
       const h = f[0].match(/^(?:(.):)?(.*)$/);
       return {
         id: f[1] + '/' + f[3].split(' ')[0],
+        lv: lv,
         kind: h[1] || '',
         hint: h[2],
-        rest: f[1],
         mates: f[3].split(' ').map(function (w) { return parseWord(w); }),
-        odds: splitOdd(f[4]).map(function (w) { return parseWord(w, f[2]); }),
+        odds: splitOdd(f[4]).map(function (w) { const o = parseWord(w, f[2]); o.rest = f[1]; return o; }),
       };
-    });
+    }).concat(TWO[lv].trim().split('\n').map(function (line) {
+      const f = line.split('|');
+      return {
+        id: '2/' + f[1].split('=')[0] + '/' + f[2].split('=')[0],
+        lv: lv,
+        two: true,
+        kind: '',
+        hint: f[0],
+        odds: [f[1], f[2]].map(function (x) { const p = x.split('='); const o = parseWord(p[0], p[1]); o.rest = p[2]; return o; }),
+        mates: f[3].split(' ').map(function (w) { return parseWord(w); }),
+      };
+    }));
   });
 
-  /* さいきん出した問題をおぼえておき、ひとまわりするまで おなじ問題は出さない */
-  function draw(lv) {
-    const all = DATA[lv];
-    const mem = Game.store.get('nakama', {}) || {};
-    const seen = mem[lv] || [];
-    const isNew = function (q) { return seen.indexOf(q.id) < 0; };
-    const fresh = U.shuffle(all.filter(isNew));
-    let pool = fresh;
-    if (fresh.length < TOTAL) { // もうすぐ ひとまわり：まだ出していない問題を先に、のこりは出した中から
-      pool = fresh.concat(U.shuffle(all.filter(function (q) { return !isNew(q); })));
-      mem[lv] = [];
-      Game.store.set('nakama', mem);
-    }
-    // 同じ種類の問題は、1回のあそびで2つまで
-    const count = {};
-    const picked = [];
-    const later = [];
-    pool.forEach(function (q) {
-      if (picked.length >= TOTAL) return;
-      if (q.kind) count[q.kind] = (count[q.kind] || 0) + 1;
-      if (!q.kind || count[q.kind] <= 2) picked.push(q); else later.push(q);
-    });
-    return U.shuffle(picked.concat(later).slice(0, TOTAL));
+  /* ---- この端末におぼえておくもの ----
+   * easy / normal / hard：さいきん出した問題（ひとまわりするまで おなじ問題は出さない）
+   * got：見つけられた問題 ／ run：つづけて せいかいした数（あそびを またいで 数える） */
+  function memory() {
+    return Game.store.get('nakama', {}) || {};
   }
-  function remember(lv, q, right) {
-    const mem = Game.store.get('nakama', {}) || {};
-    mem[lv] = (mem[lv] || []).concat(q.id);
-    if (right) { // 見つけられた問題（結果画面で数を見せる）
-      const g = mem.got || (mem.got = {});
-      g[lv] = (g[lv] || []).filter(function (id) { return id !== q.id; }).concat(q.id);
-    }
+
+  /** まだ出していない問題を先に並べた一覧。のこりが need より少なければ、ひとまわりしたことにする。 */
+  function lineUp(mem, lv, need) {
+    const seen = mem[lv] || [];
+    const all = U.shuffle(DATA[lv].slice());
+    const isNew = function (q) { return seen.indexOf(q.id) < 0; };
+    const fresh = all.filter(isNew);
+    if (fresh.length >= need) return fresh;
+    mem[lv] = [];
+    return fresh.concat(all.filter(function (q) { return !isNew(q); }));
+  }
+
+  function draw(lv) {
+    const mem = memory();
+    const count = {};
+    const take = function (pool, n) { // 同じ種類の問題は、1回のあそびで2つまで
+      const picked = [];
+      const later = [];
+      pool.forEach(function (q) {
+        if (q.two || picked.length >= n) return;
+        if (q.kind) count[q.kind] = (count[q.kind] || 0) + 1;
+        if (!q.kind || count[q.kind] <= 2) picked.push(q); else later.push(q);
+      });
+      return picked.concat(later).slice(0, n);
+    };
+    const pool = lineUp(mem, lv, TOTAL);
+    const two = pool.filter(function (q) { return q.two; })[0] ||
+      U.pick(DATA[lv].filter(function (q) { return q.two; })); // 見方が2つある問題を、まん中あたりに1つ
+    const last = lv === 'easy' ? take(lineUp(mem, 'normal', 2), 2) : []; // やさしいは、さいごの2問だけ「ふつう」から
+    const set = take(pool, TOTAL - 1 - last.length);
     Game.store.set('nakama', mem);
+    set.splice(U.rnd(3, 6), 0, two);
+    return set.concat(last);
+  }
+
+  /** おぼえておく。つづけて せいかいした数を返す。 */
+  function remember(q, right, level) {
+    const mem = memory();
+    mem[q.lv] = (mem[q.lv] || []).filter(function (id) { return id !== q.id; }).concat(q.id);
+    if (right) {
+      const g = mem.got || (mem.got = {});
+      g[q.lv] = (g[q.lv] || []).filter(function (id) { return id !== q.id; }).concat(q.id);
+    }
+    const run = mem.run || (mem.run = {});
+    run[level] = right ? (run[level] || 0) + 1 : 0;
+    Game.store.set('nakama', mem);
+    return run[level];
   }
   function gotCount(lv) {
-    const g = ((Game.store.get('nakama', {}) || {}).got || {})[lv] || [];
+    const g = (memory().got || {})[lv] || [];
     return DATA[lv].filter(function (q) { return g.indexOf(q.id) >= 0; }).length;
   }
   function gotHtml(lv) {
     const all = DATA[lv].length;
     const n = gotCount(lv);
-    return '<span class="nakama-got">' + (n >= all ? '🎉 ぜんぶ 見つけました！' : 'これまでに 見つけた 仲間はずれ') + '　' + n + ' / ' + all + '</span>' +
+    return '<span class="nakama-got">' + (n >= all ? '🎉 ぜんぶ 見つけました！' : '見つけた 仲間はずれ（' + Game.KEY_LABEL[lv] + '）') + '　<b>' + n + ' / ' + all + '</b></span>' +
       '<span class="nakama-bar"><i style="width:' + (n / all * 100).toFixed(1) + '%"></i></span>';
   }
 
-  function why(q) {
-    const name = q.odd.name.indexOf(' ') >= 0 ? '「' + q.odd.name + '」' : q.odd.name;
-    return '<span><b>' + name + '</b>\u2060は、' + q.odd.desc + '。</span>' +
-      '<span class="rest">ほかは、' + q.rest + '。</span>';
+  /** 理由の文。first が先（えらんだほう）。見方が2つあるときは、もう1つも そえる。 */
+  function why(q, first) {
+    const line = function (o) {
+      const name = o.name.indexOf(' ') >= 0 ? '「' + o.name + '」' : o.name;
+      return '<b>' + name + '</b>\u2060は、' + o.desc + '。';
+    };
+    const a = first || q.odds[0];
+    const b = q.two ? q.odds.filter(function (o) { return o !== a; })[0] : null;
+    return '<span>' + line(a) + '</span><span class="rest">ほかは、' + a.rest + '。</span>' +
+      (b ? '<span class="also">✨ ' + line(b) + 'ほかは、' + b.rest + '。</span>' : '');
   }
 
   const PRAISE = ['せいかい！', 'おみごと！', 'さすが！', 'そのとおり！'];
@@ -383,7 +480,7 @@
     },
     rules: [
       '見くらべて、仲間はずれを1つえらぶ。',
-      'こまったら「ヒント」をおす。',
+      'こまったら「ヒント」。何回でも どうぞ。',
       'ぜんぶで10問。時間はかぎりません。',
     ],
 
@@ -391,9 +488,10 @@
       const st = api.state;
       st.n = 0;
       st.correct = 0;
-      st.run = 0; // つづけて正解した数
-      st.think = 0; // 考えていた時間（ミリ秒）。説明を読んでいる時間は入れない
-      st.missed = [];
+      st.run = 0; // つづけて正解した数（前のあそびからの つづき）
+      st.top = 0; // きょう いちばん長く つづいた数
+      st.auto = 0;
+      st.learn = []; // 結果画面の「なるほど」にのせる問題
       st.set = draw(api.level);
       st.lock = true;
 
@@ -407,24 +505,25 @@
       const grid = $('grid');
       const foot = $('foot');
       let btns = [];
-
-      const ASK = '<div class="nakama-ask">仲間はずれは どれ？</div>';
+      let ask = '';
 
       function next() {
+        hold();
         if (st.n >= TOTAL) { done(); return; }
         const src = st.set[st.n];
         st.n++;
-        const odd = U.pick(src.odds);
-        const q = { src: src, hint: src.hint, rest: src.rest, odd: odd };
-        q.words = U.shuffle(U.shuffle(src.mates.slice()).slice(0, 3).concat(odd));
-        q.answer = q.words.indexOf(odd);
+        const odds = src.two ? src.odds.slice() : [U.pick(src.odds)];
+        const q = { src: src, two: src.two, odds: odds };
+        q.words = U.shuffle(U.shuffle(src.mates.slice()).slice(0, 4 - odds.length).concat(odds));
         st.q = q;
 
         $('qn').textContent = st.n;
         const say = document.getElementById('say');
         if (say) say.classList.remove('show'); // 前の問題の ひとことを 残さない
+        ask = '<div class="nakama-ask">仲間はずれは どれ？</div>' +
+          (src.lv !== api.level ? '<div class="nakama-view"><em>さいごの 2問は、少し 手ごたえ あり</em></div>' : '');
         card.className = 'nakama-card';
-        card.innerHTML = '<div>' + ASK + '</div>';
+        card.innerHTML = '<div>' + ask + '</div>';
 
         // 文字の大きさは、4つの中でいちばん長いことばに合わせてそろえる
         let len = 0;
@@ -435,7 +534,7 @@
           parts.forEach(function (p) { len = Math.max(len, p.length); });
         });
         if (lines >= 3) len = Math.max(len, 6);
-        else if (lines === 2 && odd.icon) len = Math.max(len, 5);
+        else if (lines === 2 && odds[0].icon) len = Math.max(len, 5);
         grid.style.setProperty('--fs', ['38px, 9.6vw', '33px, 8.4vw', '28px, 7.2vw', '24px, 6.1vw', '21px, 5.2vw'][Math.max(3, Math.min(7, len)) - 3]);
         grid.innerHTML = '';
         btns = q.words.map(function (w, i) {
@@ -458,7 +557,7 @@
       }
 
       function hint() {
-        card.innerHTML = '<div>' + ASK + '<div class="nakama-view pop"><b>' + st.q.hint + '</b></div></div>';
+        card.innerHTML = '<div><div class="nakama-ask">仲間はずれは どれ？</div><div class="nakama-view pop"><b>' + st.q.src.hint + '</b></div></div>';
         foot.disabled = true;
         foot.textContent = '💡 上に ヒントが 出ています';
         api.sound.tick();
@@ -467,37 +566,62 @@
       function answer(i) {
         if (st.lock) return;
         st.lock = true;
-        st.think += Math.min(Date.now() - st.t0, 60000); // 席を立っていた時間を入れすぎない
         const q = st.q;
-        const right = i === q.answer;
+        const me = q.words[i];
+        const right = q.odds.indexOf(me) >= 0;
         btns.forEach(function (b, k) {
           b.disabled = true;
+          const w = q.words[k];
           const mark = document.createElement('em');
-          if (k === q.answer) { b.classList.add('odd'); mark.textContent = '○ これ！'; }
-          else { b.classList.add('mate'); mark.textContent = 'なかま'; }
-          if (!right && k === i) b.classList.add('miss');
+          if (q.odds.indexOf(w) >= 0) {
+            const main = right ? w === me : w === q.odds[0];
+            b.classList.add(main ? 'odd' : 'odd2');
+            mark.textContent = main ? '○ これ！' : '✨ こちらも';
+          } else {
+            b.classList.add('mate');
+            mark.textContent = 'なかま';
+          }
+          if (!right && k === i) { b.classList.add('miss'); mark.textContent = 'えらんだ'; }
           b.appendChild(mark);
         });
         card.classList.add('right');
-        card.innerHTML = '<div class="nakama-why pop">' + why(q) + '</div>';
-        remember(api.level, q.src, right);
+        card.classList.toggle('two', !!q.two);
+        card.innerHTML = '<div class="nakama-why pop">' + why(q, right ? me : null) + '</div>';
+        st.run = remember(q.src, right, api.level);
+        st.top = Math.max(st.top, st.run);
+        if (!right || q.two) st.learn.push(q);
         api.progress(st.n / TOTAL);
+        foot.className = 'primary nakama-foot';
+        foot.disabled = false;
+        foot.textContent = st.n >= TOTAL ? 'けっかを 見る' : 'つぎへ ›';
         if (right) {
           st.correct++;
           $('ok').textContent = st.correct;
           api.sound.ok();
-          st.run++;
-          api.say(st.run >= 3 ? st.run + '問 つづけて！' : U.pick(PRAISE), 'good');
+          api.say(q.two ? '見方が 2つ！' : st.run >= 3 ? st.run + '問 つづけて！' : U.pick(PRAISE), 'good');
+          // 正解なら、理由を読みおわるころに自分で つぎへ進む（見方が2つの問題は、ゆっくり味わう）
+          if (!q.two) goSoon(1900 + (me.desc.length + me.rest.length) * 55);
         } else {
-          st.run = 0;
-          st.missed.push(q);
           api.sound.ng();
           api.say('おしい！', 'miss');
         }
-        foot.className = 'primary nakama-foot';
-        foot.disabled = false;
-        foot.textContent = st.n >= TOTAL ? 'けっかを 見る' : 'つぎへ ›';
       }
+
+      function goSoon(ms) {
+        foot.style.setProperty('--ms', ms + 'ms');
+        foot.classList.add('auto');
+        st.auto = setTimeout(function () {
+          if (st.auto && document.body.contains(card)) next(); // 「やめる」のあとは進まない
+        }, ms);
+      }
+      function hold() {
+        clearTimeout(st.auto);
+        st.auto = 0;
+        foot.classList.remove('auto');
+      }
+      // 理由や ことばを さわったら、そこで止めて ゆっくり読める
+      card.addEventListener('pointerdown', hold);
+      grid.addEventListener('pointerdown', function () { if (st.lock) hold(); });
 
       foot.addEventListener('click', function () {
         if (st.lock) next();
@@ -505,19 +629,18 @@
       });
 
       function done() {
-        st.time = st.think / 1000;
         api.finish();
-        // 結果画面に、まちがえた問題の おさらい を足す
+        // 結果画面に、花まる・見つけた数・「なるほど」を足す
         const at = document.querySelector('.result .record') || document.querySelector('.result .rows');
         if (!at) return;
         at.insertAdjacentHTML('afterend',
           '<section class="nakama-extra">' +
           (st.correct === TOTAL ? '<div class="nakama-flower"><i>💮</i><b>たいへん よく できました</b></div>' : '') +
-          levelUp(st.correct, api.level) +
-          (st.missed.length
-            ? '<h2>きょうの「なるほど」</h2><ul>' + st.missed.map(function (q) { return '<li>' + why(q) + '</li>'; }).join('') + '</ul>'
+          levelUp(st.correct, api.level) + gotHtml(api.level) +
+          (st.learn.length
+            ? '<h2>きょうの「なるほど」</h2><ul>' + st.learn.map(function (q) { return '<li>' + why(q) + '</li>'; }).join('') + '</ul>'
             : '') +
-          gotHtml(api.level) + '</section>');
+          '</section>');
       }
 
       next();
@@ -525,14 +648,13 @@
 
     result: function (api) {
       const st = api.state;
-      const t = Math.round(st.time || 0);
       return {
         rate: st.correct / TOTAL,
-        // 正解が多いほど良い。同じなら早いほう。ヒントは何回つかってもよい（記録に関係しない）。
-        record: { score: st.correct * 100000 - t, text: st.correct + ' / ' + TOTAL + ' 問・' + U.time(t) },
+        // ゆっくり考えるあそびなので、時間もヒントも記録に入れない。正解の数、おなじなら つづけて正解した数。
+        record: { score: st.correct * 100000 + Math.min(st.top, 9999), text: st.correct + ' / ' + TOTAL + ' 問・つづけて ' + st.top + '問' },
         rows: [
           ['せいかい', st.correct + ' / ' + TOTAL + ' 問'],
-          ['考えた時間', U.time(t)],
+          ['つづけて せいかい', st.top + ' 問'],
         ],
       };
     },
